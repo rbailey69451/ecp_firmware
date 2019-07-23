@@ -16,3 +16,6 @@ In Eclipse Right click on the project and click build. The console should show t
 
 # Debug a project
 
+From the top left of eclipse select Debug and ECP Debug from the two drop down menus.
+
+Than click the Debug button, and it should start your application in the vector application code. (Note it doesn't start in Main).
