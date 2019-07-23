@@ -26,9 +26,14 @@
 	</natures>
 	<linkedResources>
 		<link>
+			<name>Externals</name>
+			<type>2</type>
+			<locationURI>PARENT-1-PROJECT_LOC/Externals</locationURI>
+		</link>
+		<link>
 			<name>Shared</name>
 			<type>2</type>
-			<locationURI>WORKSPACE_LOC/Shared</locationURI>
+			<locationURI>PARENT-1-PROJECT_LOC/Shared</locationURI>
 		</link>
 	</linkedResources>
 </projectDescription>

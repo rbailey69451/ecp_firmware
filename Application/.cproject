@@ -37,7 +37,7 @@
                             							
                             <targetPlatform id="org.eclipse.cdt.build.core.prefbase.toolchain.1341181049.1531444394" name=""/>
                             							
-                            <builder buildPath="${workspace_loc}/Application/Debug" command="ninja" id="org.eclipse.cdt.build.core.settings.default.builder.262880931" keepEnvironmentInBuildfile="false" managedBuildOn="false" name="Gnu Make Builder" superClass="org.eclipse.cdt.build.core.settings.default.builder"/>
+                            <builder buildPath="${ProjDirPath}\Debug" command="ninja" id="org.eclipse.cdt.build.core.settings.default.builder.262880931" keepEnvironmentInBuildfile="false" managedBuildOn="false" name="Gnu Make Builder" superClass="org.eclipse.cdt.build.core.settings.default.builder"/>
                             							
                             <tool id="org.eclipse.cdt.build.core.settings.holder.libs.856679013" name="holder for library settings" superClass="org.eclipse.cdt.build.core.settings.holder.libs"/>
                             							
@@ -105,7 +105,7 @@
                             							
                             <targetPlatform id="org.eclipse.cdt.build.core.prefbase.toolchain.210433748.1150765458" name=""/>
                             							
-                            <builder buildPath="${workspace_loc}/Application/Release" command="ninja" id="org.eclipse.cdt.build.core.settings.default.builder.1477170690" keepEnvironmentInBuildfile="false" managedBuildOn="false" name="Gnu Make Builder" superClass="org.eclipse.cdt.build.core.settings.default.builder"/>
+                            <builder buildPath="${ProjDirPath}\Release" command="ninja" id="org.eclipse.cdt.build.core.settings.default.builder.1477170690" keepEnvironmentInBuildfile="false" managedBuildOn="false" name="Gnu Make Builder" superClass="org.eclipse.cdt.build.core.settings.default.builder"/>
                             							
                             <tool id="org.eclipse.cdt.build.core.settings.holder.libs.359927620" name="holder for library settings" superClass="org.eclipse.cdt.build.core.settings.holder.libs"/>
                             							
