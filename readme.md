@@ -21,14 +21,14 @@ git push upstream <branch>
 ```
 # Loading Projects into Eclipse
 * Open Eclipse (2019-06-R)
-* Choose the workspace as the git repo </Bootloader OR /ecp_firmware>
+* Choose the workspace as the git repo */Bootloader* OR */ecp_firmware*
 * File->Import  General->Existing Projects into Workspace
-* Select the Root Directory as the </Bootloader OR /ecp_firmware>folder (Should be default)
+* Select the Root Directory as the */Bootloader* OR */ecp_firmware* folder (Should be default)
 * In Projects window, select the projects you want to import (Application AND Bootloader)
 * Click Finish
 
 # Building a Project from Eclipse
-Open a windows shell and Navigate to </Bootloader OR /ecp_firmware>/<Application OR Bootloader>:
+Open a windows shell and Navigate to */Bootloader* OR */ecp_firmware* / *Application* OR *Bootloader*:
 ```
 mkdir Debug
 cd Debug
@@ -38,6 +38,6 @@ In Eclipse Right click on the project and click **Build Project**. The console s
 
 # Debug a project
 
-From the top left of eclipse select **Debug** and **<ECP OR Bootloader> Debug** from the two drop down menus.
+From the top left of eclipse select **Debug** and ** *ECP* OR *Bootloader* Debug** from the two drop down menus.
 
 Than click the **Debug** button, and it should start your application in the vector application code. (Note it doesn't start in Main).
