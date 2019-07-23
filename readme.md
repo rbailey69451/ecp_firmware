@@ -17,20 +17,20 @@ Open Eclipse (2019-06-R)
 Choose the workspace as the git repo /ecp_firmware
 File->Import  General->Existing Projects into Workspace
 Select the Root Directory as the /ecp_firmware folder (Should be default)
-In Projects window, select the projects you want to import (Application, Bootloader)
+In Projects window, select the projects you want to import (Application AND Bootloader)
 Click Finish
 
 # Building a Project from Eclipse
-Open a windows shell and Navigate to /ecp_firmware/Application:
+Open a windows shell and Navigate to /ecp_firmware/<Application OR Bootloader>:
 ```
 mkdir Debug
 cd Debug
 cmake -G Ninja .. -DCMAKE_TOOLCHAIN_FILE=../arm-gcc-toolchain.cmake -DCMAKE_BUILD_TYPE=Debug
 ```
-In Eclipse Right click on the project and click build. The console should show the progress of the project being built
+In Eclipse Right click on the project and click **Build Project**. The console should show the progress of the project being built
 
 # Debug a project
 
-From the top left of eclipse select **Debug** and **ECP Debug** from the two drop down menus.
+From the top left of eclipse select **Debug** and **<ECP OR Bootloader> Debug** from the two drop down menus.
 
 Than click the **Debug** button, and it should start your application in the vector application code. (Note it doesn't start in Main).
