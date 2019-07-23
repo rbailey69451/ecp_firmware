@@ -9,8 +9,9 @@ git remote add upstream  https://bitbucket.org/ldanzer/ecp_firmware
 ```
 
 # Pushing to IMI
+```
 git push upstream <branch>
-
+```
 # Loading Projects into Eclipse
 Open Eclipse (2019-06-R)
 Choose the workspace as the git repo /ecp_firmware
@@ -26,11 +27,10 @@ mkdir Debug
 cd Debug
 cmake -G Ninja .. -DCMAKE_TOOLCHAIN_FILE=../arm-gcc-toolchain.cmake -DCMAKE_BUILD_TYPE=Debug
 ```
-
 In Eclipse Right click on the project and click build. The console should show the progress of the project being built
 
 # Debug a project
 
-From the top left of eclipse select Debug and ECP Debug from the two drop down menus.
+From the top left of eclipse select **Debug** and **ECP Debug** from the two drop down menus.
 
-Than click the Debug button, and it should start your application in the vector application code. (Note it doesn't start in Main).
+Than click the **Debug** button, and it should start your application in the vector application code. (Note it doesn't start in Main).
