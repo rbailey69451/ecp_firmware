@@ -28,7 +28,7 @@
 		<link>
 			<name>Shared</name>
 			<type>2</type>
-			<location>C:/Users/jcrannell-ash/Documents/IMI/repo2/ecp_firmware/Shared</location>
+			<locationURI>WORKSPACE_LOC/Shared</locationURI>
 		</link>
 	</linkedResources>
 </projectDescription>
