@@ -28,7 +28,7 @@ git push upstream <branch>
 * Click Finish
 
 # Building a Project from Eclipse
-Open a windows shell and Navigate to */Bootloader* OR */ecp_firmware* / *Application* OR *Bootloader*:
+Open a windows shell and Navigate to */Bootloader* OR */ecp_firmware* / *Application* OR *Bootloader* (For example: `cd /Bootloader/Application`):
 ```
 mkdir Debug
 cd Debug
@@ -38,6 +38,6 @@ In Eclipse Right click on the project and click **Build Project**. The console s
 
 # Debug a project
 
-From the top left of eclipse select **Debug** and ** *ECP* OR *Bootloader* Debug** from the two drop down menus.
+From the top left of eclipse select **Debug** and ***ECP* OR *Bootloader* Debug** from the two drop down menus.
 
 Than click the **Debug** button, and it should start your application in the vector application code. (Note it doesn't start in Main).
