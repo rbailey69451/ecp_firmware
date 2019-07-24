@@ -13,6 +13,7 @@
 #include "task.h"
 #include "queue.h"
 #include "timers.h"
+#include "flashLoader.h"
 
 /* SDK includes. */
 #include "interrupt_manager.h"
@@ -45,7 +46,7 @@ the queue empty. */
 
 TaskHandle_t	can1_send = NULL;
 TaskHandle_t	can1_rec = NULL;
-
+TaskHandle_t	FlashLoader = NULL;
 TaskHandle_t	ECP_UDS1 = NULL;
 
 uint8_t sleep_flag;
@@ -97,8 +98,7 @@ void rtos_start( void )
 	xTaskCreate(CAN1_SendStatus, "CAN1_SendStatus", 256, NULL, 2, &can1_send);
 
 
-
-/*															       */
+	xTaskCreate(FlashLoader_main, "Flash Loader Main Task", 256, NULL, 2, &FlashLoader);
 
 	xTaskCreate(CAN1_RecieveMessage, "CAN receive Task", 256, ( void * ) xQueue1, 2, &can1_rec);
 
