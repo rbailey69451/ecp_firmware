@@ -41,7 +41,6 @@ SET(SRC
 	src/rtos.c
 	src/osif_freertos.c
 	src/flashLoader.c
-	src/fsl_flash_driver_c90tfs.c
 )
 
 include_directories(

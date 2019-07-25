@@ -41,6 +41,7 @@ typedef struct fl_message {
 
 void FlashLoader_main(void * argument);
 
+int flashloader_SendMessage(fl_message_t* message);
 
 
 #endif /* SRC_FLASHLOADER_H_ */
