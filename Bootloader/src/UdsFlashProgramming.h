@@ -5,8 +5,8 @@
  *      Author: jcrannell-ash
  */
 
-#ifndef SRC_FLASHLOADER_H_
-#define SRC_FLASHLOADER_H_
+#ifndef SRC_UDSFLASHPROGRAMMING_H_
+#define SRC_UDSFLASHPROGRAMMING_H_
 
 /* Data buffer pool */
 typedef struct data_buffer {
