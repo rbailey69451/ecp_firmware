@@ -40,7 +40,8 @@ SET(SRC
 	src/main.c
 	src/rtos.c
 	src/osif_freertos.c
-	src/flashLoader.c
+	src/UdsFlashProgramming.c
+    src/securityAccess.c
 )
 
 include_directories(

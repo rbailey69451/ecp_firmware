@@ -50,10 +50,4 @@ int flashloader_SendMessage(fl_message_t* message);
 void flashloader_ReturnBufferToPool ( data_buffer_t * buffer );
 data_buffer_t * flashloader_GetBufferFromPool ( void );
 
-
-uint16_t flashloader_GetSeed( void );
-uint8_t  flashloader_CheckKey( uint16_t Key );
-uint8_t  flashloader_isLocked( void );
-
-
 #endif /* SRC_FLASHLOADER_H_ */

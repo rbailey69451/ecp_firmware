@@ -22,7 +22,8 @@
 
 #include "ECP_UDS.h"
 // VANTEON ADDED
-#include "flashloader.h"
+#include "UdsFlashProgramming.h"
+#include "securityAccess.h"
 // end VANTEON ADDED
 /*--Defines--*/
 
@@ -209,7 +210,7 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 						// Requirements: UDS-646
 						// Requirements: UDS-655 - Does this satisfy the requirement? Should same key be resent?
 						// QUESTION on UDS 655 If two requests for seed come in prior to Send Key, which seed to to use?
-						PositiveResponseMessageSecurityAccess(SecurityAccess, flashloader_GetSeed());
+						PositiveResponseMessageSecurityAccess(SecurityAccess, securityAccess_RequestSeed());
 						break;
 					case SecurityAccessSendKeyProgrammingPPR:
 						// Requirements UDS-648
@@ -231,7 +232,7 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 					// NOTE: may be better to use switch for the various dataIdentifiers
 					if (dataIdentifier == WriteSWFingerPrint) {
 						// TODO QUestion does a test to see if in flash load mode need to be done
-						if (flashloader_isLocked() ) {
+						if (securityAccess_isLocked() ) {
 							// FlashLoader is locked
 							// TODO negative response ConditionsNotCorrect 0x22
 						} else {

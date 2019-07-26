@@ -9,7 +9,7 @@
 #include <stdio.h> //debug
 #include <string.h>
 
-#include "flashLoader.h"
+#include "UdsFlashProgramming.h"
 #include "flash_driver.h"
 #include "flash1.h"
 /* Free rtos includes */
@@ -295,81 +295,4 @@ void flashloader_ReturnBufferToPool ( data_buffer_t * buffer )
 			}
 		}
 	}
-}
-
-/* API call to generate the key from a Seed
-*
- * Function: flashloader_genKey
- * Input: 	seed
- * Return: 	Key
- * Notes:
- */
-static uint16_t flashloader_genKey(uint16_t Seed)
-{
-	// TODO add Key generation here
-	// Requirement DPRS 2149 unique Security formula
-
-	return Seed+1;
-}
-
-
-/* API call to return a Seed
-*
- * Function: flashloader_GetSeed
- * Input: 	none
- * Return: 	2 byte random number
- * Notes: a seed of zero indicates programming is unlocked
- */
-
-uint16_t flashloader_GetSeed( void )
-{
-
-	if (ProgrammingIsLocked)
-	{ // generate key
-		lastSeedSent ++;
-	} else {
-		// Requirement UDS-649
-		return 0;
-	}
-
-	return lastSeedSent;
-}
-
-/* API call to validate key
-*
- * Function: flashloader_CheckKey
- * Input: 	key to be validated
- * Return: 	0 if valid, 1 if invalid
- * Notes:
- */
-uint8_t  flashloader_CheckKey( uint16_t Key )
-{
-	uint8_t valid = 1;
-	uint16_t internalKey = flashloader_genKey(lastSeedSent);
-
-	// TODO uncomment out test when seed and key are working, for now unlock
-	// requirement UDS-648
-	// Requirements DPRS-1203, DPRS 1205
-	// TDOD Requirement DPRS 2149 - store finger print of last tester to access
-	// Requirement DPRS 1231, DPRS 1232, DPRS 1233, DPRS 1234, DPRS 1235, DPRS 1236
-	//if (key == internalKey )
-	{
-		// valid key unlock for programming
-		ProgrammingIsLocked = 0;
-		valid = 0;
-	}
-
-	return valid;
-}
-
-/* API call to see if flashloader is locked
-*
- * Function: flashloader_isLocked
- * Input: 	none
- * Return: 	1 if locked, 0 if unlocked
- * Notes:
- */
-uint8_t  flashloader_isLocked( void )
-{
-	return ProgrammingIsLocked;
 }
