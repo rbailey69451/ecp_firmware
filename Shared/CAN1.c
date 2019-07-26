@@ -48,16 +48,15 @@
  */
   /* Write your local variable definition here */
     status_t ret;        /* Store the driver APIs return code */
-    uint32_t address;
-    uint32_t size;
+//    uint32_t address;
+//    uint32_t size;
     uint32_t failAddr;
     uint32_t i,j;
     TickType_t	temp1;
     flash_callback_t pCallBack;
 
 
-/* Declare a FLASH config struct which initialized by FlashInit, and will be used by all flash operations */
-flash_ssd_config_t flashSSDConfig;
+
 
 /* Data source for program operation */
 #define BUFFER_SIZE         0x100u          /* Size of data source */

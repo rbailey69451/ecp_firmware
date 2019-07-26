@@ -93,6 +93,14 @@ BaseType_t xTimer1Started;
 status_t MCALstatus,retV;
 uint8_t solenoidMap[20];
 
+
+//status_t ret;        /* Store the driver APIs return code */
+uint32_t address;
+uint32_t size;
+/* Declare a FLASH config struct which initialized by FlashInit, and will be used by all flash operations */
+flash_ssd_config_t flashSSDConfig;
+
+
 //check if valid input
 AppStatusTypeDef CAN1_Init(void);
 void CAN1_Rec_Init(void);

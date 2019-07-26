@@ -42,6 +42,11 @@ typedef enum {
 	EnableRxAndDisableTx,
 } CommunicationControlTypes;
 
+/* data Identifiers Types */
+typedef enum {
+	VESPTable = 0x200,
+	WaitForSleep = 0x201,
+} DataIdentifierTypes;
 
 /* Control DTC Setting */
 typedef enum {
@@ -106,6 +111,7 @@ typedef enum {
 	ControlDTCSettingOffNPPR = 0x82,
 
 } UdsSubFunctions;
+
 
 /* Alloc IsoTpLink  */
 IsoTpLink g_phylink, g_funclink;

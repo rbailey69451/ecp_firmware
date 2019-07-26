@@ -52,7 +52,8 @@ void PositiveResponseMessageTesterPresent(uint8_t);
 void NegativeResponseMessageTesterPresent(uint8_t);
 void PositiveResponseMessageControlDTCSetting(uint8_t);
 void NegativeResponseMessageControlDTCSetting(uint8_t);
-
+void PositiveResponseMessageWriteDataByIdentifier(uint8_t,uint8_t);
+void NegativeResponseMessageWriteDataByIdentifier(uint8_t);
 /*--CODE--*/
 
 
@@ -87,8 +88,7 @@ payload_size = 0;
     payload_size = 512;
     ret = isotp_receive(&g_phylink, g_isotpPhyRecvBuf, payload_size, &out_size);
     if (ISOTP_RET_OK == ret) {
-    	tempp++;
-    	 payload_size = 0;
+    	UDS_parse(g_isotpPhyRecvBuf,&out_size);
         /* Handle physical addressing message */
     } else
     {
@@ -111,8 +111,36 @@ payload_size = 0;
 
 void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 {
-	switch (data[0])
+	uint16_t	DataIdentifier,ServiceIdentifier;
+
+	ServiceIdentifier = data[0];
+	switch (ServiceIdentifier)
 	{
+		case WriteDataByIdentifier:
+			DataIdentifier=data[1]*256 + data[2];
+			switch (DataIdentifier)
+			{
+				case VESPTable:
+					memcpy (solenoidMap,&data[3],(size_t)(*Msg_Size-3));
+
+					address = flashSSDConfig.EERAMBase;
+					size = sizeof(solenoidMap);
+					ret = FLASH_DRV_EEEWrite(&flashSSDConfig, address, size, solenoidMap);
+					DEV_ASSERT(STATUS_SUCCESS == ret);
+
+					for(uint32_t i = 0; i < TOT_NUM_SOLINOIDS; i++)
+					{
+						//for each in the VEPSING table check if this valve exists in the ECP
+							valveCurrentStates[i].valveState = VALVE_UNKNOWN;
+							valveCurrentStates[i].valveTransitionState = VALVE_IDLE;
+							valveCurrentStates[i].controlName = solenoidMap[i];
+					}
+					PositiveResponseMessageWriteDataByIdentifier(data[1], data[2]);
+					break;
+				default:
+					NegativeResponseMessageWriteDataByIdentifier(RequestOutOfRange);
+					break;
+			}
 		case DiagnosticSessionControl:
 			switch (data[1])
 			{
@@ -153,42 +181,45 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 					NegativeResponseMessageCommunicationControl(SubFunctionNotSupported);
 					break;
 			}
-			case TesterPresent:
-				switch (data[1])
-				{
-					case TesterPresentPPR:
-						TesterPresentStat = true;
-						PositiveResponseMessageTesterPresent(TesterPresentPPR);
-						break;
-					case TesterPresentNPPR:
-						TesterPresentStat = false;
-						break;
-					default:
-						NegativeResponseMessageTesterPresent(SubFunctionNotSupported);
-						break;
-				}
-			case ControlDtcSetting:
-				switch (data[1])
-				{
-					case ControlDTCSettingOnPPR:
-						DTCSetting = On;
-						PositiveResponseMessageControlDTCSetting(ControlDTCSettingOnPPR);
-						break;
-					case ControlDTCSettingOffPPR:
-						DTCSetting = Off;
-						PositiveResponseMessageControlDTCSetting(ControlDTCSettingOffPPR);
-						break;
-					case ControlDTCSettingOnNPPR:
-						DTCSetting = On;
-						break;
-					case ControlDTCSettingOffNPPR:
-						DTCSetting = Off;
-						break;
-					default:
-						NegativeResponseMessageControlDTCSetting(SubFunctionNotSupported);
-						break;
-				}
-		break;
+		case TesterPresent:
+			switch (data[1])
+			{
+				case TesterPresentPPR:
+					TesterPresentStat = true;
+					PositiveResponseMessageTesterPresent(TesterPresentPPR);
+					break;
+				case TesterPresentNPPR:
+					TesterPresentStat = false;
+					break;
+				default:
+					NegativeResponseMessageTesterPresent(SubFunctionNotSupported);
+					break;
+			}
+		case ControlDtcSetting:
+			switch (data[1])
+			{
+				case ControlDTCSettingOnPPR:
+					DTCSetting = On;
+					PositiveResponseMessageControlDTCSetting(ControlDTCSettingOnPPR);
+					break;
+				case ControlDTCSettingOffPPR:
+					DTCSetting = Off;
+					PositiveResponseMessageControlDTCSetting(ControlDTCSettingOffPPR);
+					break;
+				case ControlDTCSettingOnNPPR:
+					DTCSetting = On;
+					break;
+				case ControlDTCSettingOffNPPR:
+					DTCSetting = Off;
+					break;
+				default:
+					NegativeResponseMessageControlDTCSetting(SubFunctionNotSupported);
+					break;
+			}
+
+		default:
+			NegativeResponseMessageTesterPresent(SubFunctionNotSupported);
+			break;
 	}
 }
 
@@ -258,6 +289,23 @@ void NegativeResponseMessageControlDTCSetting(uint8_t SubFunction)
 {
 	g_isotpPhySendBuf[0]= 0x7F;
 	g_isotpPhySendBuf[1]= ControlDtcSetting;
+	g_isotpPhySendBuf[2]= SubFunction;
+	payload_size = 3;
+	ret = isotp_send(&g_phylink, g_isotpPhySendBuf, payload_size);
+}
+void PositiveResponseMessageWriteDataByIdentifier(uint8_t msb, uint8_t lsb)
+{
+	g_isotpPhySendBuf[0]= 0x6E;
+	g_isotpPhySendBuf[1]= msb;
+	g_isotpPhySendBuf[2]= lsb;
+	payload_size = 3;
+	ret = isotp_send(&g_phylink, g_isotpPhySendBuf, payload_size);
+}
+
+void NegativeResponseMessageWriteDataByIdentifier(uint8_t SubFunction)
+{
+	g_isotpPhySendBuf[0]= 0x7F;
+	g_isotpPhySendBuf[1]= WriteDataByIdentifier;
 	g_isotpPhySendBuf[2]= SubFunction;
 	payload_size = 3;
 	ret = isotp_send(&g_phylink, g_isotpPhySendBuf, payload_size);
