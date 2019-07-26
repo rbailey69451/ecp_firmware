@@ -43,11 +43,11 @@ typedef struct fl_message {
 
 } fl_message_t;
 
-void FlashLoader_main(void * argument);
+void UdsFlashProgramming_main(void * argument);
 
-int flashloader_SendMessage(fl_message_t* message);
+int UdsFlashProgramming_SendMessage(fl_message_t* message);
 
-void flashloader_ReturnBufferToPool ( data_buffer_t * buffer );
-data_buffer_t * flashloader_GetBufferFromPool ( void );
+void UdsFlashProgramming_ReturnBufferToPool ( data_buffer_t * buffer );
+data_buffer_t * UdsFlashProgramming_GetBufferFromPool ( void );
 
-#endif /* SRC_FLASHLOADER_H_ */
+#endif /* SRC_UDSFLASHPROGRAMMING_H_ */

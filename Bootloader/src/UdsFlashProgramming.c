@@ -79,21 +79,21 @@ static fl_message_t messageIn;
 
 
 /* static functions */
-static void flashloader_BufferPoolInit ( void );
-static uint16_t flashloader_genKey(uint16_t Seed);
+static void UdsFlashProgramming_BufferPoolInit ( void );
+static uint16_t UdsFlashProgramming_genKey(uint16_t Seed);
 
 /* RTOS task that implements the UDS Application up date
 *
- * Function: FlashLoader_main
+ * Function: UdsFlashProgramming_main
  * Input: 	RTOS parameters (none)
  * Return: 	none
  * Notes: 	Execute ISO-TP polling and check for received messages
  */
-void FlashLoader_main(void * argument)
+void UdsFlashProgramming_main(void * argument)
 {
 	TickType_t waitTime = IDLE_WAIT_TIME_MS;
 
-	flashloader_BufferPoolInit();
+	UdsFlashProgramming_BufferPoolInit();
 
 	FL_message_queue = xQueueCreate( 10, sizeof( fl_message_t ) );
 		if( FL_message_queue == 0 )
@@ -104,7 +104,7 @@ void FlashLoader_main(void * argument)
 
 		// TEST code
 		fl_message_t testMessage;
-		data_buffer_t * testBuffer = flashloader_GetBufferFromPool();
+		data_buffer_t * testBuffer = UdsFlashProgramming_GetBufferFromPool();
 
 
 		if (testBuffer == NULL) {
@@ -124,12 +124,12 @@ void FlashLoader_main(void * argument)
 		testMessage.ID = FL_MESS_ADDRESS;
 		testMessage.payload.address.start_address = 0x00040000;
 
-		flashloader_SendMessage(&testMessage);
+		UdsFlashProgramming_SendMessage(&testMessage);
 
 		testMessage.ID = FL_MESS_DATA;
 		testMessage.payload.data.data_buffer = testBuffer;
 
-		flashloader_SendMessage(&testMessage);
+		UdsFlashProgramming_SendMessage(&testMessage);
 
 		// *** end TEST code
 
@@ -217,12 +217,12 @@ void FlashLoader_main(void * argument)
 
 /* API call to send message to flashloader task
 *
- * Function: flashloader_SendMessage
+ * Function: UdsFlashProgramming_SendMessage
  * Input: 	message - message to send
  * Return: 	0 if success, 1 if message couldn't be set
  * Notes: 	The message is copied upon success
  */
-int flashloader_SendMessage(fl_message_t* message)
+int UdsFlashProgramming_SendMessage(fl_message_t* message)
 {
 	int ret_val = 1; // assume failure
 
@@ -237,12 +237,12 @@ int flashloader_SendMessage(fl_message_t* message)
 
 /* API call to initialize buffer pool
 *
- * Function: flashloader_BufferPoolInit
+ * Function: UdsFlashProgramming_BufferPoolInit
  * Input: 	none
  * Return: 	none
  * Notes:
  */
-static void flashloader_BufferPoolInit ( void )
+static void UdsFlashProgramming_BufferPoolInit ( void )
 {
 	for (int i=0; i <BUFFERS_IN_POOL; i++) {
 		bufferPoolFree[i] = BUFFER_FREE;
@@ -257,12 +257,12 @@ static void flashloader_BufferPoolInit ( void )
 
 /* API call to get buffer from buffer pool
 *
- * Function: flashloader_GetBufferFromPool
+ * Function: UdsFlashProgramming_GetBufferFromPool
  * Input: 	none
  * Return: 	pointer to buffer or NULL if none
  * Notes:
  */
-data_buffer_t * flashloader_GetBufferFromPool ( void )
+data_buffer_t * UdsFlashProgramming_GetBufferFromPool ( void )
 {
 	data_buffer_t * buffer = NULL;
 	if (bufferPoolInitialized) {
@@ -281,12 +281,12 @@ data_buffer_t * flashloader_GetBufferFromPool ( void )
 
 /* API call to return buffer to buffer pool
 *
- * Function: flashloader_ReturnBufferToPool
+ * Function: UdsFlashProgramming_ReturnBufferToPool
  * Input: 	pointer to buffer to return
  * Return: 	none
  * Notes:
  */
-void flashloader_ReturnBufferToPool ( data_buffer_t * buffer )
+void UdsFlashProgramming_ReturnBufferToPool ( data_buffer_t * buffer )
 {
 	if (bufferPoolInitialized) {
 		for (int i=0; i <BUFFERS_IN_POOL; i++) {
