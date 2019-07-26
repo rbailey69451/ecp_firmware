@@ -21,7 +21,9 @@
 #include "isotp.h"
 
 #include "ECP_UDS.h"
-
+// VANTEON ADDED
+#include "flashloader.h"
+// end VANTEON ADDED
 /*--Defines--*/
 
 
@@ -52,7 +54,11 @@ void PositiveResponseMessageTesterPresent(uint8_t);
 void NegativeResponseMessageTesterPresent(uint8_t);
 void PositiveResponseMessageControlDTCSetting(uint8_t);
 void NegativeResponseMessageControlDTCSetting(uint8_t);
-
+// VANTEON ADDED
+void PositiveResponseMessageSecurityAccess(uint8_t, uint16_t);
+void NegativeResponseMessageSecurityAccess(uint8_t);
+void PositiveResponseMessageWriteDataByIdentifier( uint16_t dataIdentifier);
+// END VANTEON ADDED
 /*--CODE--*/
 
 
@@ -188,6 +194,62 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 						NegativeResponseMessageControlDTCSetting(SubFunctionNotSupported);
 						break;
 				}
+				// VANTEON ADDED
+			case SecurityAccess:
+				// Security Access sub-functions described in table found in 10746 section 11.2
+				switch (data[1])
+				{
+					// TODO QUestion does a test to see if in flash load mode need to be done, or compile time code?
+					/* May want to consider calling security functions i.e SecurityAccessFlashProgramming(data)
+					 * and let each function test the Security sub-function with each function returning 1 if handled or 0 if not.
+					 * If handled the function would be responsible for sending the appropriate positive or negative response
+					 */
+
+					case SecurityAccessRequestSeedProgrammingPPR:
+						// Requirements: UDS-646
+						// Requirements: UDS-655 - Does this satisfy the requirement? Should same key be resent?
+						// QUESTION on UDS 655 If two requests for seed come in prior to Send Key, which seed to to use?
+						PositiveResponseMessageSecurityAccess(SecurityAccess, flashloader_GetSeed());
+						break;
+					case SecurityAccessSendKeyProgrammingPPR:
+						// Requirements UDS-648
+						break;
+					default:
+						NegativeResponseMessageSecurityAccess(data[1]);
+						break;
+				}
+			case WriteDataByIdentifier:
+				{
+					uint16_t dataIdentifier;
+
+					/* May want to consider calling Write data functions i.e WriteSWFingerPrint(data)
+					 * and let each function test the data Identifier with each function returning 1 if handled or 0 if not.
+					 * If handled the function would be responsible for sending the appropriate positive or negative response
+					 */
+					dataIdentifier = ((uint16_t)data[1]) << 8 | ((uint16_t)data[2]);
+
+					// NOTE: may be better to use switch for the various dataIdentifiers
+					if (dataIdentifier == WriteSWFingerPrint) {
+						// TODO QUestion does a test to see if in flash load mode need to be done
+						if (flashloader_isLocked() ) {
+							// FlashLoader is locked
+							// TODO negative response ConditionsNotCorrect 0x22
+						} else {
+							fl_message_t message;
+							message.ID = FL_MESS_ADDRESS;
+							message.payload.address.start_address =
+									(((uint32_t)data[3]) << 24) | (((uint32_t)data[4]) << 16) | (((uint32_t)data[5]) << 8) | ((uint32_t)data[6]);
+							flashloader_SendMessage(&message);
+							PositiveResponseMessageWriteDataByIdentifier(dataIdentifier);
+						}
+					}
+
+				}
+				break;
+			case RoutineControl:
+				break;
+
+				// end VANTEON ADDED
 		break;
 	}
 }
@@ -262,3 +324,40 @@ void NegativeResponseMessageControlDTCSetting(uint8_t SubFunction)
 	payload_size = 3;
 	ret = isotp_send(&g_phylink, g_isotpPhySendBuf, payload_size);
 }
+
+// VANTEON ADDED
+void PositiveResponseMessageSecurityAccess(uint8_t SubFunction, uint16_t Seed)
+{
+	g_isotpPhySendBuf[0]= 0x67;
+	g_isotpPhySendBuf[1]= SubFunction;
+	// NOTE: seed is sent high byte first
+	g_isotpPhySendBuf[2] = (uint8_t)((Seed & 0xFF00) >> 8) ;
+	g_isotpPhySendBuf[3] = (uint8_t)((Seed & 0x00FF)) ;
+	payload_size = 4;
+	ret = isotp_send(&g_phylink, g_isotpPhySendBuf, payload_size);
+}
+
+void NegativeResponseMessageSecurityAccess(uint8_t SubFunction)
+{
+	g_isotpPhySendBuf[0]= 0x7F;
+	g_isotpPhySendBuf[1]= SecurityAccess;
+	if (SubFunction == SecurityAccessSendKeyProgrammingPPR) {
+		g_isotpPhySendBuf[2]= InvalidKey;
+	} else {
+		g_isotpPhySendBuf[2]= SubFunctionNotSupported;
+	}
+	payload_size = 3;
+	ret = isotp_send(&g_phylink, g_isotpPhySendBuf, payload_size);
+}
+
+void PositiveResponseMessageWriteDataByIdentifier( uint16_t dataIdentifier)
+{
+	g_isotpPhySendBuf[0]= 0x6E;
+	// NOTE: dataIdentifier is sent high byte first
+	g_isotpPhySendBuf[1] = (uint8_t)((dataIdentifier & 0xFF00) >> 8) ;
+	g_isotpPhySendBuf[2] = (uint8_t)((dataIdentifier & 0x00FF)) ;
+	payload_size = 3;
+	ret = isotp_send(&g_phylink, g_isotpPhySendBuf, payload_size);
+}
+
+// END VANTEON ADDED

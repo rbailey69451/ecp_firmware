@@ -36,6 +36,16 @@ typedef enum {
 	RequestOutOfRange = 0x31,
 } DiagnosticSessionControlNegativeResponseTroubleCode;
 
+// VANTEON ADDED
+/* Negative Response Message Definition - Security Access */
+typedef enum {
+	//SubFunctionNotSupported = 0x12,
+	//IncorrectMessageLengthOrInvalidFormat = 0x13,
+	//ConditionsNotCorrect = 0x22,
+	InvalidKey = 0x31,
+} SecurityAccessNegativeResponseTroubleCode;
+// end VANTEON ADDED
+
 /* Communication Control Types */
 typedef enum {
 	EnableRxAndTx,
@@ -105,7 +115,40 @@ typedef enum {
 	ControlDTCSettingOnNPPR = 0x81,
 	ControlDTCSettingOffNPPR = 0x82,
 
+	// VANTEON ADDED
+	SecurityAccessRequestSeedProgrammingPPR = 0x11,
+	SecurityAccessSendKeyProgrammingPPR = 0x12,
+	// End VANTEON ADDED
+
 } UdsSubFunctions;
+
+// VANTEON ADDED
+// Data Identifiers section 12.1 Table 12.1-1 in 10761
+typedef enum {
+	ActiveDiagnosticInfo = 0xF100,  // same for application and boot mode
+	// HW and SW part numbers need further definition ( see table 12.1-1 in 10761 )
+	HardwarePartNumber = 0xF110,	// defined as 0xF11x
+	SoftwarePartNumber = 0xF120,	// defined as 0xF12x
+	HardwareVersionInformation = 0xF150,
+	SoftwareVersionInformation = 0xF151,
+	BootSoftwareVersionInformation = 0xF153,
+	SoftwareSupplierIdentification = 0xF154,
+	HardwareSupplierIdentification = 0xF155,
+	WriteSWFingerPrint = 0xF15A,
+	ReadSWFingerPrint  = 0xF15B,
+	ProgrammingAttemptCounter = 0x0100,
+	StandardFBLSWPackageInformation = 0xEF02,
+	BootloaderImplementationSpecification = 0xF10D,
+	BootloaderImplementationSpecificationSDD = 0xF1A2,
+} UdsDataIdentifier;
+
+typedef enum {
+	StartRouteinEraseMemoryPPR = 0x01FF00,
+	StartRouteinCheckMemoryPPR = 0x01FF04,
+	StartRouteinControlFailSafeReactionPPR = 0x01FF05,
+
+}UdsRoutineControl;
+// end VANTEON ADDED
 
 /* Alloc IsoTpLink  */
 IsoTpLink g_phylink, g_funclink;

@@ -19,22 +19,26 @@ typedef struct data_buffer {
 
 /* message */
 typedef enum FL_MESSAGE_ID {
-	FL_MESS_0 = 0,
-	FL_MESS_1 = 1,
-	FL_MESS_4K = 5,			/* message with 4K block to write */
+	FL_MESS_ADDRESS = 0,
+	FL_MESS_DATA = 1,			/* message with data to write */
+	FL_MESS_ERASE = 2,
+	FL_MESS_ABORT = 3,
 
 } eFL_MESSAGE_ID_t;
 
-typedef struct fl_mess_4k_data {
-	int starting_address;
-	data_buffer_t * data_buffer;
+typedef struct fl_mess_addres {
+	uint32_t start_address;
+} fl_mess_addres_t;
 
-} fl_mess_4k_data_t;
+typedef struct fl_mess_data {
+	data_buffer_t * data_buffer;
+} fl_mess_data_t;
 
 typedef struct fl_message {
 	eFL_MESSAGE_ID_t ID;
 	union {
-		fl_mess_4k_data_t mess_4k;
+		fl_mess_data_t data;
+		fl_mess_addres_t address;
 	}payload;
 
 } fl_message_t;
@@ -42,6 +46,14 @@ typedef struct fl_message {
 void FlashLoader_main(void * argument);
 
 int flashloader_SendMessage(fl_message_t* message);
+
+void flashloader_ReturnBufferToPool ( data_buffer_t * buffer );
+data_buffer_t * flashloader_GetBufferFromPool ( void );
+
+
+uint16_t flashloader_GetSeed( void );
+uint8_t  flashloader_CheckKey( uint16_t Key );
+uint8_t  flashloader_isLocked( void );
 
 
 #endif /* SRC_FLASHLOADER_H_ */
