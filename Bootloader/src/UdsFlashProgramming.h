@@ -5,8 +5,8 @@
  *      Author: jcrannell-ash
  */
 
-#ifndef SRC_FLASHLOADER_H_
-#define SRC_FLASHLOADER_H_
+#ifndef SRC_UDSFLASHPROGRAMMING_H_
+#define SRC_UDSFLASHPROGRAMMING_H_
 
 /* Data buffer pool */
 typedef struct data_buffer {
@@ -56,4 +56,4 @@ uint8_t  flashloader_CheckKey( uint16_t Key );
 uint8_t  flashloader_isLocked( void );
 
 
-#endif /* SRC_FLASHLOADER_H_ */
+#endif /* SRC_UDSFLASHPROGRAMMING_H_ */
