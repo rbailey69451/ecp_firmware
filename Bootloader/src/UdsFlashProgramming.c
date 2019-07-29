@@ -20,7 +20,8 @@
 
 /* local variables */
 /* Data buffer pool */
-#define BUFFER_SIZE 256
+// TODO: Determine correct size
+#define BUFFER_SIZE 512
 #define BUFFERS_IN_POOL	2
 #define BUFFER_FREE   1
 #define BUFFER_INUSE  0
@@ -183,7 +184,7 @@ int UdsFlashProgramming_SendMessage(fl_message_t* message)
 {
 	int ret_val = 1; // assume failure
 
-	if(!FL_message_queue) {
+	if(FL_message_queue != 0) {
 		if (xQueueSend( FL_message_queue, message, 0 ) == pdTRUE) {
 			ret_val = 0;
 		}
