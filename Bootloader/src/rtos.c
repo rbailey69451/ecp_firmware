@@ -13,7 +13,7 @@
 #include "task.h"
 #include "queue.h"
 #include "timers.h"
-#include "UdsFlashProgramming.h"
+#include "flashLoader.h"
 
 /* SDK includes. */
 #include "interrupt_manager.h"
@@ -33,9 +33,6 @@
 
 #include "ECP_UDS.h"
 
-/*** VANTEON ADDED TEST CODE ****/
-void TestTask_main(void * argument);
-/*** End VANTEON ADDED TEST CODE ****/
 
 
 /* The number of items the queue can hold.  This is 1 as the receive task
@@ -49,7 +46,7 @@ the queue empty. */
 
 TaskHandle_t	can1_send = NULL;
 TaskHandle_t	can1_rec = NULL;
-TaskHandle_t	UdsFlashProgram = NULL;
+TaskHandle_t	FlashLoader = NULL;
 TaskHandle_t	ECP_UDS1 = NULL;
 
 uint8_t sleep_flag;
@@ -77,6 +74,7 @@ static QueueHandle_t xQueue1 = NULL;
 
 void rtos_start( void )
 {
+	uint32_t	ddd;
 	/* Configure the NVIC, LED outputs and button inputs. */
 	prvSetupHardware();
     CAN1_Init();
@@ -100,19 +98,13 @@ void rtos_start( void )
 	xTaskCreate(CAN1_SendStatus, "CAN1_SendStatus", 256, NULL, 2, &can1_send);
 
 
-	xTaskCreate(UdsFlashProgramming_main, "Flash programming Main Task", 256, NULL, 2, &UdsFlashProgram);
+	xTaskCreate(FlashLoader_main, "Flash Loader Main Task", 256, NULL, 2, &FlashLoader);
 
 	xTaskCreate(CAN1_RecieveMessage, "CAN receive Task", 256, ( void * ) xQueue1, 2, &can1_rec);
 
 
 	/*			start the Valve transition monitoring task             */
 	xTaskCreate(IMI_UDS, "ECP UDS task", 256, NULL, 2, &ECP_UDS1);
-
-	/*** VANTEON ADDED TEST CODE ****/
-	/* use lower priority */
-	xTaskCreate(TestTask_main, "Test task Task", 256, NULL, 2, NULL);
-	/*** End VANTEON ADDED TEST CODE ****/
-
 
 	/* Start the tasks and timer running. */
 	vTaskStartScheduler();
