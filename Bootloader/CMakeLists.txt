@@ -42,6 +42,7 @@ SET(SRC
 	src/osif_freertos.c
 	src/UdsFlashProgramming.c
     src/securityAccess.c
+    src/bootloaderEEPROM.c
 )
 
 include_directories(

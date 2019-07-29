@@ -118,6 +118,8 @@ payload_size = 0;
 
 void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 {
+	/* Required Variables */
+	SecurityAccessResponse_t outputResponse;
 	switch (data[0])
 	{
 		case DiagnosticSessionControl:
@@ -210,7 +212,8 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 						// Requirements: UDS-646
 						// Requirements: UDS-655 - Does this satisfy the requirement? Should same key be resent?
 						// QUESTION on UDS 655 If two requests for seed come in prior to Send Key, which seed to to use?
-						PositiveResponseMessageSecurityAccess(SecurityAccess, securityAccess_RequestSeed());
+
+						PositiveResponseMessageSecurityAccess(SecurityAccess, securityAccess_RequestSeed(SA_ECU_FLASH_MEMORY_REPROGRAMMING,&outputResponse));
 						break;
 					case SecurityAccessSendKeyProgrammingPPR:
 						// Requirements UDS-648
@@ -231,8 +234,8 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 
 					// NOTE: may be better to use switch for the various dataIdentifiers
 					if (dataIdentifier == WriteSWFingerPrint) {
-						// TODO QUestion does a test to see if in flash load mode need to be done
-						if (securityAccess_isLocked() ) {
+						// TODO Question does a test to see if in flash load mode need to be done
+						if (securityAccess_isLocked(SA_LEVEL_MANUFACTURING_PRODUCTION) ) {
 							// FlashLoader is locked
 							// TODO negative response ConditionsNotCorrect 0x22
 						} else {
