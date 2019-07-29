@@ -84,7 +84,7 @@ typedef enum {
 	HardwareSupplierIdentification = 0xf154,
 	SoftwareSupplierIdentification = 0xf155,
 	ECUModelType = 0xf159,
-	WriteSWFingerPrint = 0xF15A,
+	WriteSoftwareFingerprint = 0xf15a,
 	ReadSoftwareFingerprint = 0xf15b,
 	WriteConfigurationFingerprint = 0xf15c,
 	ReadConfigurationFingerprint = 0xf15d,
@@ -178,7 +178,6 @@ typedef enum {
 
 // VANTEON ADDED
 // Data Identifiers section 12.1 Table 12.1-1 in 10761
-/*
 typedef enum {
 	ActiveDiagnosticInfo = 0xF100,  // same for application and boot mode
 	// HW and SW part numbers need further definition ( see table 12.1-1 in 10761 )
@@ -196,7 +195,6 @@ typedef enum {
 	BootloaderImplementationSpecification = 0xF10D,
 	BootloaderImplementationSpecificationSDD = 0xF1A2,
 } UdsDataIdentifier;
-*/
 
 typedef enum {
 	RoutineEraseMemory = 0xFF00,
