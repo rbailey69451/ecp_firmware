@@ -130,7 +130,12 @@ payload_size = 0;
 void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 {
 	/* Required Variables */
+	// VANTEON ADDED
+#ifdef FLASHLOADER
+	// VANTEON ADDED
 	SecurityAccessResponse_t outputResponse;
+#endif
+
 	uint16_t	DataIdentifier,ServiceIdentifier;
 
 	ServiceIdentifier = data[0];
