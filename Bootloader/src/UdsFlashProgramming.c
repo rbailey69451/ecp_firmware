@@ -167,7 +167,6 @@ void UdsFlashProgramming_main(void * argument)
 			printf("Optimize this you cow! %d %d", ret, checkData[44]);
 			ret = -1;
 		}
-		vTaskDelay(5000);
 	}
 }
 

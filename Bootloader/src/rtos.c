@@ -111,7 +111,7 @@ void rtos_start( void )
 
 	/*** VANTEON ADDED TEST CODE ****/
 	/* use lower priority */
-	xTaskCreate(TestTask_main, "Test task Task", 256, NULL, 1, NULL);
+	xTaskCreate(TestTask_main, "Test task Task", 256, NULL, 2, NULL);
 	/*** End VANTEON ADDED TEST CODE ****/
 
 
