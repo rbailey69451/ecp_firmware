@@ -42,7 +42,7 @@ void TestTask_main(void * argument)
 {
 
 	// wait a bit for other tasks to start
-	vTaskDelay(500/portTICK_PERIOD_MS);
+	vTaskDelay(1000/portTICK_PERIOD_MS);
 
 	// TEST code
 	fl_message_t testMessage;
