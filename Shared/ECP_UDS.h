@@ -42,8 +42,14 @@ typedef enum {
 	//SubFunctionNotSupported = 0x12,
 	//IncorrectMessageLengthOrInvalidFormat = 0x13,
 	//ConditionsNotCorrect = 0x22,
-	InvalidKey = 0x31,
-} SecurityAccessNegativeResponseTroubleCode;
+	RequestSequenceError =0x24,
+	SecurityAccessDenied = 0x33,
+	InvalidKey = 0x35,
+	RequestCorrectRecievedResponsePending = 0x78,
+	ServiceNotSupportedInActiveSession = 0x7F,
+} ExtendedNegativeResponseTroubleCode;
+
+
 // end VANTEON ADDED
 
 /* Communication Control Types */
@@ -118,6 +124,9 @@ typedef enum {
 	// VANTEON ADDED
 	SecurityAccessRequestSeedProgrammingPPR = 0x11,
 	SecurityAccessSendKeyProgrammingPPR = 0x12,
+	StopRoutinePPR  = 0x02,
+	RequestRoutineResults = 0x03,
+	StopRoutineNPPR  = 0x82,
 	// End VANTEON ADDED
 
 } UdsSubFunctions;
@@ -143,11 +152,14 @@ typedef enum {
 } UdsDataIdentifier;
 
 typedef enum {
-	StartRouteinEraseMemoryPPR = 0x01FF00,
-	StartRouteinCheckMemoryPPR = 0x01FF04,
-	StartRouteinControlFailSafeReactionPPR = 0x01FF05,
+	RoutineEraseMemory = 0xFF00,
+	RoutineCheckMemory = 0xFF04,
+	RoutineControlFailSafeReaction = 0xFF05,
+	RoutineCheckCompatibilityDependencies = 0xFF06,
 
-}UdsRoutineControl;
+}UdsRoutineIdentifier;
+
+
 // end VANTEON ADDED
 
 /* Alloc IsoTpLink  */

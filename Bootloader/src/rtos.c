@@ -33,6 +33,9 @@
 
 #include "ECP_UDS.h"
 
+/*** VANTEON ADDED TEST CODE ****/
+void TestTask_main(void * argument);
+/*** End VANTEON ADDED TEST CODE ****/
 
 
 /* The number of items the queue can hold.  This is 1 as the receive task
@@ -98,13 +101,19 @@ void rtos_start( void )
 	xTaskCreate(CAN1_SendStatus, "CAN1_SendStatus", 256, NULL, 2, &can1_send);
 
 
-	xTaskCreate(UdsFlashProgramming_main, "Flash Loader Main Task", 256, NULL, 2, &UdsFlashProgram);
+	xTaskCreate(UdsFlashProgramming_main, "Flash programming Main Task", 256, NULL, 2, &UdsFlashProgram);
 
 	xTaskCreate(CAN1_RecieveMessage, "CAN receive Task", 256, ( void * ) xQueue1, 2, &can1_rec);
 
 
 	/*			start the Valve transition monitoring task             */
 	xTaskCreate(IMI_UDS, "ECP UDS task", 256, NULL, 2, &ECP_UDS1);
+
+	/*** VANTEON ADDED TEST CODE ****/
+	/* use lower priority */
+	xTaskCreate(TestTask_main, "Test task Task", 256, NULL, 1, NULL);
+	/*** End VANTEON ADDED TEST CODE ****/
+
 
 	/* Start the tasks and timer running. */
 	vTaskStartScheduler();
