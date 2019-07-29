@@ -22,8 +22,11 @@
 
 #include "ECP_UDS.h"
 // VANTEON ADDED
+#ifdef FLASHLOADER
 #include "UdsFlashProgramming.h"
+// TODO: Should Security be in shared code ??
 #include "securityAccess.h"
+#endif
 // end VANTEON ADDED
 /*--Defines--*/
 
@@ -59,6 +62,17 @@ void NegativeResponseMessageControlDTCSetting(uint8_t);
 void PositiveResponseMessageSecurityAccess(uint8_t, uint16_t);
 void NegativeResponseMessageSecurityAccess(uint8_t);
 void PositiveResponseMessageWriteDataByIdentifier( uint16_t dataIdentifier);
+void NegativeResponseMessageWriteDataByIdentifier( uint8_t responseCode);
+void PositiveResponseMessageRoutineControl( uint8_t SubFunction, uint16_t RoutineIdentifier, uint8_t * status, uint8_t statusLen);
+void NegativeResponseMessageRoutineControl( uint8_t responseCode);
+
+void WriteDataByIdentifierWriteSWFingerPrint(  uint8_t * data  );
+void RoutineControlRoutineEraseMemory( uint8_t * data );
+void RoutineControlRoutineCheckMemory( uint8_t * data );
+void RoutineControlRoutineControlFailSafeReaction( uint8_t * data );
+void RoutineControlRoutineCheckCompatibilityDependencies( uint8_t * data );
+
+
 // END VANTEON ADDED
 /*--CODE--*/
 
@@ -160,45 +174,47 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 					NegativeResponseMessageCommunicationControl(SubFunctionNotSupported);
 					break;
 			}
-			case TesterPresent:
-				switch (data[1])
-				{
-					case TesterPresentPPR:
-						TesterPresentStat = true;
-						PositiveResponseMessageTesterPresent(TesterPresentPPR);
-						break;
-					case TesterPresentNPPR:
-						TesterPresentStat = false;
-						break;
-					default:
-						NegativeResponseMessageTesterPresent(SubFunctionNotSupported);
-						break;
-				}
-			case ControlDtcSetting:
-				switch (data[1])
-				{
-					case ControlDTCSettingOnPPR:
-						DTCSetting = On;
-						PositiveResponseMessageControlDTCSetting(ControlDTCSettingOnPPR);
-						break;
-					case ControlDTCSettingOffPPR:
-						DTCSetting = Off;
-						PositiveResponseMessageControlDTCSetting(ControlDTCSettingOffPPR);
-						break;
-					case ControlDTCSettingOnNPPR:
-						DTCSetting = On;
-						break;
-					case ControlDTCSettingOffNPPR:
-						DTCSetting = Off;
-						break;
-					default:
-						NegativeResponseMessageControlDTCSetting(SubFunctionNotSupported);
-						break;
-				}
-				// VANTEON ADDED
-			case SecurityAccess:
+		case TesterPresent:
+			switch (data[1])
+			{
+				case TesterPresentPPR:
+					TesterPresentStat = true;
+					PositiveResponseMessageTesterPresent(TesterPresentPPR);
+					break;
+				case TesterPresentNPPR:
+					TesterPresentStat = false;
+					break;
+				default:
+					NegativeResponseMessageTesterPresent(SubFunctionNotSupported);
+					break;
+			}
+		case ControlDtcSetting:
+			switch (data[1])
+			{
+				case ControlDTCSettingOnPPR:
+					DTCSetting = On;
+					PositiveResponseMessageControlDTCSetting(ControlDTCSettingOnPPR);
+					break;
+				case ControlDTCSettingOffPPR:
+					DTCSetting = Off;
+					PositiveResponseMessageControlDTCSetting(ControlDTCSettingOffPPR);
+					break;
+				case ControlDTCSettingOnNPPR:
+					DTCSetting = On;
+					break;
+				case ControlDTCSettingOffNPPR:
+					DTCSetting = Off;
+					break;
+				default:
+					NegativeResponseMessageControlDTCSetting(SubFunctionNotSupported);
+					break;
+			}
+		// VANTEON ADDED
+		case SecurityAccess:
+			{
+				uint8_t accessType = data[1];
 				// Security Access sub-functions described in table found in 10746 section 11.2
-				switch (data[1])
+				switch (accessType)
 				{
 					// TODO QUestion does a test to see if in flash load mode need to be done, or compile time code?
 					/* May want to consider calling security functions i.e SecurityAccessFlashProgramming(data)
@@ -210,7 +226,10 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 						// Requirements: UDS-646
 						// Requirements: UDS-655 - Does this satisfy the requirement? Should same key be resent?
 						// QUESTION on UDS 655 If two requests for seed come in prior to Send Key, which seed to to use?
+#ifdef FLASHLOADER
+						// TODO: Should security access be in shared code ?
 						PositiveResponseMessageSecurityAccess(SecurityAccess, securityAccess_RequestSeed());
+#endif
 						break;
 					case SecurityAccessSendKeyProgrammingPPR:
 						// Requirements UDS-648
@@ -219,40 +238,99 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 						NegativeResponseMessageSecurityAccess(data[1]);
 						break;
 				}
-			case WriteDataByIdentifier:
+			}
+			break;
+		case WriteDataByIdentifier:
+			{
+				uint16_t dataIdentifier;
+				dataIdentifier = ((uint16_t)data[2]) << 8 | ((uint16_t)data[3]);
+
+				switch ( dataIdentifier )
 				{
-					uint16_t dataIdentifier;
+				case WriteSWFingerPrint: WriteDataByIdentifierWriteSWFingerPrint(data); break;
+				}
 
-					/* May want to consider calling Write data functions i.e WriteSWFingerPrint(data)
-					 * and let each function test the data Identifier with each function returning 1 if handled or 0 if not.
-					 * If handled the function would be responsible for sending the appropriate positive or negative response
-					 */
-					dataIdentifier = ((uint16_t)data[1]) << 8 | ((uint16_t)data[2]);
-
-					// NOTE: may be better to use switch for the various dataIdentifiers
-					if (dataIdentifier == WriteSWFingerPrint) {
-						// TODO QUestion does a test to see if in flash load mode need to be done
-						if (securityAccess_isLocked() ) {
-							// FlashLoader is locked
-							// TODO negative response ConditionsNotCorrect 0x22
-						} else {
-							fl_message_t message;
-							message.ID = FL_MESS_ADDRESS;
-							message.payload.address.start_address =
-									(((uint32_t)data[3]) << 24) | (((uint32_t)data[4]) << 16) | (((uint32_t)data[5]) << 8) | ((uint32_t)data[6]);
-							UdsFlashProgramming_SendMessage(&message);
-							PositiveResponseMessageWriteDataByIdentifier(dataIdentifier);
-						}
-					}
+			}
+			break;
+		case RoutineControl:
+			{
+				uint16_t RoutineIdentifier;
+				RoutineIdentifier = (((uint32_t)data[2]) << 8) | ((uint32_t)data[3]);
+				switch (RoutineIdentifier)
+				{
+				case RoutineEraseMemory: RoutineControlRoutineEraseMemory(data); break;
+				case RoutineCheckMemory: RoutineControlRoutineCheckMemory(data); break;
+				case RoutineControlFailSafeReaction: RoutineControlRoutineControlFailSafeReaction(data); break;
+				case RoutineCheckCompatibilityDependencies: RoutineControlRoutineCheckCompatibilityDependencies(data);
 
 				}
-				break;
-			case RoutineControl:
-				break;
+			}
+			break;
 
-				// end VANTEON ADDED
+			// end VANTEON ADDED
 		break;
 	}
+}
+
+void WriteDataByIdentifierWriteSWFingerPrint( uint8_t * data )
+{
+
+	uint16_t dataIdentifier;
+
+	dataIdentifier = ((uint16_t)data[2]) << 8 | ((uint16_t)data[3]);
+	// TODO Security is 0x11 for Flashloader
+#ifdef FLASHLOADER
+	if (securityAccess_isLocked() ) {
+		// FlashLoader is locked
+		NegativeResponseMessageWriteDataByIdentifier(SecurityAccessDenied);
+	} else {
+
+		fl_message_t message;
+		message.ID = FL_MESS_ADDRESS;
+		message.payload.address.start_address =
+				(((uint32_t)data[3]) << 24) | (((uint32_t)data[4]) << 16) | (((uint32_t)data[5]) << 8) | ((uint32_t)data[6]);
+		UdsFlashProgramming_SendMessage(&message);
+		PositiveResponseMessageWriteDataByIdentifier(dataIdentifier);
+	}
+#else
+	// Application handling goes here
+#endif
+}
+
+void RoutineControlRoutineEraseMemory( uint8_t * data )
+{
+	uint8_t subFunction = data[1];
+	uint8_t RoutineIdentifier;
+
+	RoutineIdentifier = (((uint32_t)data[2]) << 8) | ((uint32_t)data[3]);
+
+#ifdef FLASHLOADER
+	if (securityAccess_isLocked() ) {
+		// FlashLoader is locked
+		NegativeResponseMessageRoutineControl(SecurityAccessDenied);
+	} else {
+
+		fl_message_t message;
+		message.ID = FL_MESS_ERASE;
+		// TODO: DOes a finger print need to be extracted?
+		UdsFlashProgramming_SendMessage(&message);
+		// TODO Probably should be Negative Response with pending
+		PositiveResponseMessageRoutineControl(subFunction, RoutineIdentifier, NULL, 0);
+	}
+
+#endif
+}
+void RoutineControlRoutineCheckMemory( uint8_t * data )
+{
+
+}
+void RoutineControlRoutineControlFailSafeReaction( uint8_t * data )
+{
+
+}
+void RoutineControlRoutineCheckCompatibilityDependencies( uint8_t * data )
+{
+
 }
 
 void PositiveResponseMessageDiagnosticSessionControl(uint8_t SubFunction)
@@ -353,6 +431,7 @@ void NegativeResponseMessageSecurityAccess(uint8_t SubFunction)
 
 void PositiveResponseMessageWriteDataByIdentifier( uint16_t dataIdentifier)
 {
+	// requirements UDS 795, UDS 798
 	g_isotpPhySendBuf[0]= 0x6E;
 	// NOTE: dataIdentifier is sent high byte first
 	g_isotpPhySendBuf[1] = (uint8_t)((dataIdentifier & 0xFF00) >> 8) ;
@@ -361,4 +440,44 @@ void PositiveResponseMessageWriteDataByIdentifier( uint16_t dataIdentifier)
 	ret = isotp_send(&g_phylink, g_isotpPhySendBuf, payload_size);
 }
 
+void NegativeResponseMessageWriteDataByIdentifier( uint8_t responseCode)
+{
+	// requirements UDS 799
+	g_isotpPhySendBuf[0]= 0x7F;
+	g_isotpPhySendBuf[1]= WriteDataByIdentifier;
+	g_isotpPhySendBuf[2]= responseCode;
+	payload_size = 3;
+	ret = isotp_send(&g_phylink, g_isotpPhySendBuf, payload_size);
+}
+
+void PositiveResponseMessageRoutineControl( uint8_t subFunction, uint16_t routineIdentifier, uint8_t * status, uint8_t statusLen)
+{
+	// requirements UDS 1452, UDS 887, UDS 888,
+	g_isotpPhySendBuf[0]= 0x71;
+	g_isotpPhySendBuf[1]= subFunction;
+	// NOTE: routineIdentifier is sent high byte first
+	g_isotpPhySendBuf[2] = (uint8_t)((routineIdentifier & 0xFF00) >> 8) ;
+	g_isotpPhySendBuf[3] = (uint8_t)((routineIdentifier & 0x00FF)) ;
+	payload_size = 4;
+	if (status != NULL) {
+		if (statusLen > (sizeof(g_isotpPhySendBuf)-payload_size)) {
+			// status too big trim
+			statusLen = sizeof(g_isotpPhySendBuf)-payload_size;
+		}
+		for (int i=0; i < statusLen; i++){
+			g_isotpPhySendBuf[payload_size++] = status[i];
+		}
+	}
+	ret = isotp_send(&g_phylink, g_isotpPhySendBuf, payload_size);
+}
+
+void NegativeResponseMessageRoutineControl( uint8_t responseCode)
+{
+	// requirements UDS 889, UDS 892
+	g_isotpPhySendBuf[0]= 0x7F;
+	g_isotpPhySendBuf[1]= RoutineControl;
+	g_isotpPhySendBuf[2]= responseCode;
+	payload_size = 3;
+	ret = isotp_send(&g_phylink, g_isotpPhySendBuf, payload_size);
+}
 // END VANTEON ADDED
