@@ -26,9 +26,9 @@
 #define BUFFER_FREE   1
 #define BUFFER_INUSE  0
 static data_buffer_t bufferPool[BUFFERS_IN_POOL];
-static char bufferPoolData[ BUFFER_SIZE * BUFFERS_IN_POOL ];
-static char bufferPoolFree[BUFFERS_IN_POOL];
-static char bufferPoolInitialized = 0;
+static uint8_t bufferPoolData[ BUFFER_SIZE * BUFFERS_IN_POOL ];
+static uint8_t bufferPoolFree[BUFFERS_IN_POOL];
+static uint8_t bufferPoolInitialized = 0;
 
 /* Seed and Key */
 uint16_t lastSeedSent = 2019;
@@ -53,7 +53,6 @@ typedef enum fl_state {
 } fl_state_t;
 
 static uint32_t addressStart = 0x00040000;   // set to half way mark
-static uint32_t addressCurrent = 0x00040000;
 static data_buffer_t * dataBufferTowrite = NULL;
 static fl_state_t currentState = FL_STATE_IDLE;
 static fl_state_t nextState = FL_STATE_IDLE;
@@ -67,7 +66,6 @@ static fl_message_t messageIn;
 
 /* static functions */
 static void UdsFlashProgramming_BufferPoolInit ( void );
-static uint16_t UdsFlashProgramming_genKey(uint16_t Seed);
 
 /* RTOS task that implements the UDS Application up date
 *

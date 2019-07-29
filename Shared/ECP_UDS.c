@@ -136,31 +136,6 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 	ServiceIdentifier = data[0];
 	switch (ServiceIdentifier)
 	{
-		case WriteDataByIdentifier:
-			DataIdentifier=data[1]*256 + data[2];
-			switch (DataIdentifier)
-			{
-				case VESPTable:
-					memcpy (solenoidMap,&data[3],(size_t)(*Msg_Size-3));
-
-					address = flashSSDConfig.EERAMBase;
-					size = sizeof(solenoidMap);
-					ret = FLASH_DRV_EEEWrite(&flashSSDConfig, address, size, solenoidMap);
-					DEV_ASSERT(STATUS_SUCCESS == ret);
-
-					for(uint32_t i = 0; i < TOT_NUM_SOLINOIDS; i++)
-					{
-						//for each in the VEPSING table check if this valve exists in the ECP
-							valveCurrentStates[i].valveState = VALVE_UNKNOWN;
-							valveCurrentStates[i].valveTransitionState = VALVE_IDLE;
-							valveCurrentStates[i].controlName = solenoidMap[i];
-					}
-					PositiveResponseMessageWriteDataByIdentifier(data[1], data[2]);
-					break;
-				default:
-					NegativeResponseMessageWriteDataByIdentifier(RequestOutOfRange);
-					break;
-			}
 		case DiagnosticSessionControl:
 			switch (data[1])
 			{
@@ -270,34 +245,33 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 			break;
 		case WriteDataByIdentifier:
 			{
-				uint16_t dataIdentifier;
-				dataIdentifier = ((uint16_t)data[2]) << 8 | ((uint16_t)data[3]);
+				DataIdentifier = ((uint16_t)data[2]) << 8 | ((uint16_t)data[3]);
 
-				switch ( dataIdentifier )
+				switch ( DataIdentifier )
 				{
 				case WriteSWFingerPrint: WriteDataByIdentifierWriteSWFingerPrint(data); break;
-				}
-					/* May want to consider calling Write data functions i.e WriteSWFingerPrint(data)
-					 * and let each function test the data Identifier with each function returning 1 if handled or 0 if not.
-					 * If handled the function would be responsible for sending the appropriate positive or negative response
-					 */
-					dataIdentifier = ((uint16_t)data[1]) << 8 | ((uint16_t)data[2]);
 
-					// NOTE: may be better to use switch for the various dataIdentifiers
-					if (dataIdentifier == WriteSWFingerPrint) {
-						// TODO Question does a test to see if in flash load mode need to be done
-						if (securityAccess_isLocked(SA_LEVEL_MANUFACTURING_PRODUCTION) ) {
-							// FlashLoader is locked
-							// TODO negative response ConditionsNotCorrect 0x22
-						} else {
-							fl_message_t message;
-							message.ID = FL_MESS_ADDRESS;
-							message.payload.address.start_address =
-									(((uint32_t)data[3]) << 24) | (((uint32_t)data[4]) << 16) | (((uint32_t)data[5]) << 8) | ((uint32_t)data[6]);
-							UdsFlashProgramming_SendMessage(&message);
-							PositiveResponseMessageWriteDataByIdentifier(dataIdentifier);
-						}
+				case VESPTable:
+					memcpy (solenoidMap,&data[3],(size_t)(*Msg_Size-3));
+
+					address = flashSSDConfig.EERAMBase;
+					size = sizeof(solenoidMap);
+					ret = FLASH_DRV_EEEWrite(&flashSSDConfig, address, size, solenoidMap);
+					DEV_ASSERT(STATUS_SUCCESS == ret);
+
+					for(uint32_t i = 0; i < TOT_NUM_SOLINOIDS; i++)
+					{
+						//for each in the VEPSING table check if this valve exists in the ECP
+							valveCurrentStates[i].valveState = VALVE_UNKNOWN;
+							valveCurrentStates[i].valveTransitionState = VALVE_IDLE;
+							valveCurrentStates[i].controlName = solenoidMap[i];
 					}
+					PositiveResponseMessageWriteDataByIdentifier(DataIdentifier);
+					break;
+				default:
+					NegativeResponseMessageWriteDataByIdentifier(RequestOutOfRange);
+					break;
+				}
 			}
 			break;
 		case RoutineControl:

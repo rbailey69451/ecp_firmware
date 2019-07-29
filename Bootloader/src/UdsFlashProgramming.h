@@ -13,7 +13,7 @@ typedef struct data_buffer {
 	int buffer_size;		/* size of actual buffer in bytes */
 	int data_size;			/* size of actual data in buffer in bytes */
 	unsigned int status;    /* status of buffer */
-	char * data;			/* pointer to actual data buffer */
+	uint8_t * data;			/* pointer to actual data buffer */
 }data_buffer_t;
 
 

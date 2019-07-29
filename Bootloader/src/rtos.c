@@ -77,7 +77,6 @@ static QueueHandle_t xQueue1 = NULL;
 
 void rtos_start( void )
 {
-	uint32_t	ddd;
 	/* Configure the NVIC, LED outputs and button inputs. */
 	prvSetupHardware();
     CAN1_Init();

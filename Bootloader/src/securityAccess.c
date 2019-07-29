@@ -13,6 +13,7 @@
 #include "task.h"
 
 #include "securityAccess.h"
+#include "bootloaderEEPROM.h"
 
 /* Private Structures/Enums */
 typedef enum
@@ -508,4 +509,5 @@ bool isFeaturedAllowed(SecurityAccessTypes_t accessType, SecurityLevel_t securit
 		return AccessTypes[accessType].isAccess_Service;
 	if(securityLevel == SA_LEVEL_OTHER)
 		return AccessTypes[accessType].isAccess_Other;
+	return false;
 }
