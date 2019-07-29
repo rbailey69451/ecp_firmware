@@ -58,6 +58,11 @@ typedef enum {
 	EnableRxAndDisableTx,
 } CommunicationControlTypes;
 
+/* data Identifiers Types */
+typedef enum {
+	VESPTable = 0x200,
+	WaitForSleep = 0x201,
+} DataIdentifierTypes;
 
 /* Control DTC Setting */
 typedef enum {

@@ -71,8 +71,6 @@ void RoutineControlRoutineEraseMemory( uint8_t * data );
 void RoutineControlRoutineCheckMemory( uint8_t * data );
 void RoutineControlRoutineControlFailSafeReaction( uint8_t * data );
 void RoutineControlRoutineCheckCompatibilityDependencies( uint8_t * data );
-
-
 // END VANTEON ADDED
 /*--CODE--*/
 
@@ -108,8 +106,7 @@ payload_size = 0;
     payload_size = 512;
     ret = isotp_receive(&g_phylink, g_isotpPhyRecvBuf, payload_size, &out_size);
     if (ISOTP_RET_OK == ret) {
-    	tempp++;
-    	 payload_size = 0;
+    	UDS_parse(g_isotpPhyRecvBuf,&out_size);
         /* Handle physical addressing message */
     } else
     {
@@ -134,8 +131,36 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 {
 	/* Required Variables */
 	SecurityAccessResponse_t outputResponse;
-	switch (data[0])
+	uint16_t	DataIdentifier,ServiceIdentifier;
+
+	ServiceIdentifier = data[0];
+	switch (ServiceIdentifier)
 	{
+		case WriteDataByIdentifier:
+			DataIdentifier=data[1]*256 + data[2];
+			switch (DataIdentifier)
+			{
+				case VESPTable:
+					memcpy (solenoidMap,&data[3],(size_t)(*Msg_Size-3));
+
+					address = flashSSDConfig.EERAMBase;
+					size = sizeof(solenoidMap);
+					ret = FLASH_DRV_EEEWrite(&flashSSDConfig, address, size, solenoidMap);
+					DEV_ASSERT(STATUS_SUCCESS == ret);
+
+					for(uint32_t i = 0; i < TOT_NUM_SOLINOIDS; i++)
+					{
+						//for each in the VEPSING table check if this valve exists in the ECP
+							valveCurrentStates[i].valveState = VALVE_UNKNOWN;
+							valveCurrentStates[i].valveTransitionState = VALVE_IDLE;
+							valveCurrentStates[i].controlName = solenoidMap[i];
+					}
+					PositiveResponseMessageWriteDataByIdentifier(data[1], data[2]);
+					break;
+				default:
+					NegativeResponseMessageWriteDataByIdentifier(RequestOutOfRange);
+					break;
+			}
 		case DiagnosticSessionControl:
 			switch (data[1])
 			{
@@ -292,6 +317,10 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 
 			// end VANTEON ADDED
 		break;
+
+		default:
+			NegativeResponseMessageTesterPresent(SubFunctionNotSupported);
+			break;
 	}
 }
 
@@ -463,12 +492,12 @@ void PositiveResponseMessageWriteDataByIdentifier( uint16_t dataIdentifier)
 	ret = isotp_send(&g_phylink, g_isotpPhySendBuf, payload_size);
 }
 
-void NegativeResponseMessageWriteDataByIdentifier( uint8_t responseCode)
+void NegativeResponseMessageWriteDataByIdentifier( uint8_t SubFunction)
 {
 	// requirements UDS 799
 	g_isotpPhySendBuf[0]= 0x7F;
 	g_isotpPhySendBuf[1]= WriteDataByIdentifier;
-	g_isotpPhySendBuf[2]= responseCode;
+	g_isotpPhySendBuf[2]= SubFunction;
 	payload_size = 3;
 	ret = isotp_send(&g_phylink, g_isotpPhySendBuf, payload_size);
 }
