@@ -72,6 +72,7 @@ void RoutineControlRoutineCheckMemory( uint8_t * data );
 void RoutineControlRoutineControlFailSafeReaction( uint8_t * data );
 void RoutineControlRoutineCheckCompatibilityDependencies( uint8_t * data );
 // END VANTEON ADDED
+void NegativeResponseMessageWriteDataByIdentifier(uint8_t);
 /*--CODE--*/
 
 
@@ -141,6 +142,32 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 	ServiceIdentifier = data[0];
 	switch (ServiceIdentifier)
 	{
+		case WriteDataByIdentifier:
+			DataIdentifier=data[1]*256 + data[2];
+			switch (DataIdentifier)
+			{
+				case VESPTable:
+					memcpy (solenoidMap,&data[3],(size_t)(*Msg_Size-3));
+
+					address = flashSSDConfig.EERAMBase;
+					size = sizeof(solenoidMap);
+					ret = FLASH_DRV_EEEWrite(&flashSSDConfig, address, size, solenoidMap);
+					DEV_ASSERT(STATUS_SUCCESS == ret);
+
+					for(uint32_t i = 0; i < TOT_NUM_SOLINOIDS; i++)
+					{
+						//for each in the VEPSING table check if this valve exists in the ECP
+							valveCurrentStates[i].valveState = VALVE_UNKNOWN;
+							valveCurrentStates[i].valveTransitionState = VALVE_IDLE;
+							valveCurrentStates[i].controlName = solenoidMap[i];
+					}
+					PositiveResponseMessageWriteDataByIdentifier(data[1], data[2]);
+					break;
+				default:
+					NegativeResponseMessageWriteDataByIdentifier(RequestOutOfRange);
+					break;
+			}
+			break;
 		case DiagnosticSessionControl:
 			switch (data[1])
 			{
@@ -163,6 +190,7 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 					NegativeResponseMessageDiagnosticSessionControl(SubFunctionNotSupported);
 					break;
 			}
+			break;
 		case CommunicationControl:
 			switch (data[1])
 			{
@@ -181,6 +209,7 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 					NegativeResponseMessageCommunicationControl(SubFunctionNotSupported);
 					break;
 			}
+			break;
 		case TesterPresent:
 			switch (data[1])
 			{
@@ -195,6 +224,7 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 					NegativeResponseMessageTesterPresent(SubFunctionNotSupported);
 					break;
 			}
+			break;
 		case ControlDtcSetting:
 			switch (data[1])
 			{
