@@ -268,6 +268,7 @@ SecurityAccessResponse_t securityAccess_StateMachine(securityAccessCommands_t co
 	{
 		bootloaderEEPROM_SetFlaseAccessAttempt(false);
 		currentState = LOCKED_TIMER_INACTIVE;
+		nextState = currentState;
 	}
 
 	switch(currentState)
@@ -343,8 +344,14 @@ SecurityAccessResponse_t securityAccess_StateMachine(securityAccessCommands_t co
 		//DPRS 1744
 		if(command == SA_SEND_KEY) // && security access level is same
 		{
+			//DPRS 1929
+			if(seedGeneratedForWhichAccessType != accessType)
+			{
+				//Return Request Sequence Error
+				response = SA_REQUEST_SEQUENCE_ERROR;
+			}
 			//DPRS 1744
-			if(isKeyCorrect(accessType, givenKey))
+			else if(isKeyCorrect(accessType, givenKey))
 			{
 				//Return Positive Response
 				response = SA_POSITIVE_RESPONSE;
@@ -379,13 +386,6 @@ SecurityAccessResponse_t securityAccess_StateMachine(securityAccessCommands_t co
 			//Return Request Sequence Error
 			response = SA_REQUEST_SEQUENCE_ERROR;
 		}
-
-		//DPRS 1929
-		if(command == SA_SEND_KEY && seedGeneratedForWhichAccessType != accessType) // && Different Security Level
-		{
-			//Return Request Sequence Error
-			response = SA_REQUEST_SEQUENCE_ERROR;
-		}
 		break;
 	case UNLOCKED:
 		//DPRS 1385: TODO
@@ -409,12 +409,12 @@ SecurityAccessResponse_t securityAccess_StateMachine(securityAccessCommands_t co
 			response = SA_REQUEST_SEQUENCE_ERROR;
 		}
 		//DPRS 1390
-		if(command == SA_IS_LOCKED && isFeaturedAllowed(accessType, securityLevel)) // && Feature is for us
+		if(command == SA_IS_LOCKED && isFeaturedAllowed(seedGeneratedForWhichAccessType, securityLevel)) // && Feature is for us
 		{
 			response = SA_ACCESS_ALLOWED;
 		}
 		//DPRS 1391
-		if(command == SA_IS_LOCKED && seedGeneratedForWhichAccessType != accessType) // && different security access level
+		if(command == SA_IS_LOCKED && !isFeaturedAllowed(seedGeneratedForWhichAccessType, securityLevel)) // && different security access level
 		{
 			//return negative response message --> Security Access Denied
 			response = SA_DENIED;
