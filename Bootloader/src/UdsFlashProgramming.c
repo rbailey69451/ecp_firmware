@@ -53,6 +53,9 @@ typedef enum fl_state {
 } fl_state_t;
 
 static uint32_t addressStart = 0x00040000;   // set to half way mark
+static uint32_t addressCurrent = 0x00040000;   // set to half way mark
+static uint16_t	bytesToWrite = 0;
+static uint8_t * dataToWrite = NULL;
 static data_buffer_t * dataBufferTowrite = NULL;
 static fl_state_t currentState = FL_STATE_IDLE;
 static fl_state_t nextState = FL_STATE_IDLE;
@@ -77,6 +80,7 @@ static void UdsFlashProgramming_BufferPoolInit ( void );
 void UdsFlashProgramming_main(void * argument)
 {
 	TickType_t waitTime = IDLE_WAIT_TIME_MS;
+	int ret = STATUS_SUCCESS;
 
 	UdsFlashProgramming_BufferPoolInit();
 
@@ -90,6 +94,13 @@ void UdsFlashProgramming_main(void * argument)
 		}
 	}
 
+	ret = FLASH_DRV_Init(&Flash1_InitConfig0, &flashSSDConfig);
+	if (ret != STATUS_SUCCESS){
+		// TODO: handle error
+		while(1) {
+
+		}
+	}
 
 	while(1)
 	{
@@ -103,12 +114,30 @@ void UdsFlashProgramming_main(void * argument)
 			{
 				case FL_MESS_ADDRESS:
 					addressStart = messageIn.payload.address.start_address;
+					addressCurrent = addressStart;
+					break;
+
+				case FL_MESS_ERASE:
+					currentState = FL_STATE_ERASE;
 					break;
 
 				case FL_MESS_DATA:
 					dataBufferTowrite = messageIn.payload.data.data_buffer;
+					bytesToWrite = dataBufferTowrite->data_size;
+					dataToWrite = dataBufferTowrite->data;
 					currentState = FL_STATE_INIT;
 					nextState = FL_STATE_WRITE;
+					break;
+
+				case FL_MESS_VERIFY:
+					if ( currentState == FL_STATE_IDLE) {
+						currentState = FL_STATE_VERIFY;
+						addressCurrent = addressStart;
+					} else {
+						// TODO: for now place back in queue
+						UdsFlashProgramming_SendMessage(&messageIn);
+					}
+
 					break;
 
 				default:
@@ -117,8 +146,6 @@ void UdsFlashProgramming_main(void * argument)
 		}
 
 
-		int ret = STATUS_SUCCESS;
-		static uint8_t checkData[200];
 
 		switch(currentState)
 		{
@@ -129,7 +156,7 @@ void UdsFlashProgramming_main(void * argument)
 			/*Initialize the Memory unit*/
 			case FL_STATE_INIT:
 			    /* Always initialize the driver before calling other functions */
-			    ret = FLASH_DRV_Init(&Flash1_InitConfig0, &flashSSDConfig);
+			    //ret = FLASH_DRV_Init(&Flash1_InitConfig0, &flashSSDConfig);
 			    // address = flashSSDConfig.PFlashBase + (flashSSDConfig.PFlashSize/2);
 			    //DEV_ASSERT(STATUS_SUCCESS == ret);
 			    waitTime = NO_WAIT_TIME;
@@ -137,34 +164,94 @@ void UdsFlashProgramming_main(void * argument)
 				break;
 			/* Erase the data at the section */
 			case FL_STATE_ERASE:
-				ret = FLASH_DRV_EraseSector(&flashSSDConfig, addressStart, FEATURE_FLS_PF_BLOCK_SECTOR_SIZE);
+			{
+				uint32_t size = FEATURE_FLS_PF_BLOCK_SECTOR_SIZE *(messageIn.payload.address.size/FEATURE_FLS_PF_BLOCK_SECTOR_SIZE + 1);
+
+				//ret = FLASH_DRV_Init(&Flash1_InitConfig0, &flashSSDConfig);
+
+				// TODO: address and size must be 16 bytes for P flash and 8 for D Flash
+				// INterrupts must be disabled.
+				taskDISABLE_INTERRUPTS();
+				ret = FLASH_DRV_EraseSector(&flashSSDConfig, messageIn.payload.address.start_address, size);
+				taskENABLE_INTERRUPTS();
+				ret = STATUS_ERROR;
+				if (ret != STATUS_SUCCESS){
+					// TODO: handle failure case
+					ret = FLASH_DRV_EraseSector(&flashSSDConfig, messageIn.payload.address.start_address, FEATURE_FLS_PF_BLOCK_SECTOR_SIZE);
+				}
 				currentState = FL_STATE_IDLE;
+			}
 				break;
 			/*Write some Data*/
 			case FL_STATE_WRITE:
-				ret = FLASH_DRV_Program(&flashSSDConfig, addressStart, FEATURE_FLS_PF_BLOCK_WRITE_UNIT_SIZE, dataBufferTowrite->data);
-				currentState = FL_STATE_IDLE;
+			{
+				uint32_t size = FEATURE_FLS_PF_BLOCK_WRITE_UNIT_SIZE;
+				if ( size > bytesToWrite)
+				{
+					size = bytesToWrite;
+				}
+				taskDISABLE_INTERRUPTS();
+				ret = FLASH_DRV_Program(&flashSSDConfig, addressCurrent, size, dataToWrite);
+				taskENABLE_INTERRUPTS();
+				if (ret == STATUS_SUCCESS) {
+					// decrement count and advance address and data pointers
+					bytesToWrite -= size;
+					dataToWrite += size;
+					addressCurrent += size;
+				} else {
+					// TODO: handle failure case
+				}
+
+				if ( bytesToWrite == 0 ) {
+					// TODO Send positive response
+
+					// release buffer
+					// DEBUG Hold on to buffer until verify
+					//UdsFlashProgramming_ReturnBufferToPool(dataBufferTowrite);
+					currentState = FL_STATE_IDLE;
+				}
+			}
 				break;
 			/*Check the data at the block we wrote */
 			case FL_STATE_VERIFY:
-				for(int i=0;i<200;i++)
+			{
+				// DEBUG validate contents
+				// Real code will use CRC
+				// Brute force way
+				uint16_t errorCount = 0;
+				uint8_t * flashData = (uint8_t*)addressStart;
+				dataToWrite = dataBufferTowrite->data;
+
+				for(int i=0;i<dataBufferTowrite->data_size;i++)
 				{
-					checkData[i] = 0;
+					if(flashData[i] != dataToWrite[i]) {
+						errorCount++;
+					}
 				}
-				memcpy(checkData,(void *)addressStart,200);
+				//printf("DEBUG: Verify err cnt %d\n", errorCount);
+
+#if 0			// Not sure it is working
+				uint32_t failedAddress = 0;
+
+			    ret = FLASH_DRV_Init(&Flash1_InitConfig0, &flashSSDConfig);
+				FLASH_DRV_ProgramCheck(&flashSSDConfig, addressStart, dataBufferTowrite->data_size, dataBufferTowrite->data, &failedAddress, 0x01);
+				if ( failedAddress != 0 ) {
+					FLASH_DRV_ProgramCheck(&flashSSDConfig, addressStart, dataBufferTowrite->data_size, dataBufferTowrite->data, &failedAddress, 0x02);
+				}
+#endif
+
+				// DEBUG release buffer should be released in write
+				UdsFlashProgramming_ReturnBufferToPool(dataBufferTowrite);
 				currentState = FL_STATE_IDLE;
+			}
 				break;
+
 			case FL_STATE_ABORT:
 				// do any clean up required that can't be done in command parsing above
 				break;
 			default:
 				currentState = FL_STATE_IDLE;
 				break;
-		}
-		if(ret != STATUS_SUCCESS)
-		{
-			printf("Optimize this you cow! %d %d", ret, checkData[44]);
-			ret = -1;
 		}
 	}
 }

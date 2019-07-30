@@ -237,13 +237,16 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 #ifdef FLASHLOADER
                         // TODO: Should security access be in shared code ?
 						PositiveResponseMessageSecurityAccess(SecurityAccess, securityAccess_RequestSeed(SA_ECU_FLASH_MEMORY_REPROGRAMMING,&outputResponse));
+#else
+						// TODO: make sure correct response code is sent
+						NegativeResponseMessageSecurityAccess(accessType);
 #endif
 						break;
 					case SecurityAccessSendKeyProgrammingPPR:
 						// Requirements UDS-648
 						break;
 					default:
-						NegativeResponseMessageSecurityAccess(data[1]);
+						NegativeResponseMessageSecurityAccess(accessType);
 						break;
 				}
 			}

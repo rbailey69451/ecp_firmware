@@ -23,11 +23,14 @@ typedef enum FL_MESSAGE_ID {
 	FL_MESS_DATA = 1,			/* message with data to write */
 	FL_MESS_ERASE = 2,
 	FL_MESS_ABORT = 3,
+	FL_MESS_VERIFY = 4,
 
 } eFL_MESSAGE_ID_t;
 
 typedef struct fl_mess_addres {
 	uint32_t start_address;
+	uint16_t size;
+	uint16_t format;
 } fl_mess_addres_t;
 
 typedef struct fl_mess_data {
