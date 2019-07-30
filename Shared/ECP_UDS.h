@@ -60,6 +60,46 @@ typedef enum {
 
 /* data Identifiers Types */
 typedef enum {
+	ReprogrammingAttemptCounter = 0x100,
+	HistoricalInterrogationRecord = 0x101,
+	VINOdometerCounter = 0x103,
+	VINOdometerCounterLimit = 0x104,
+	ConfigurationWriteCounter = 0x109,
+	AdjustBlockSizeandSTminParameter = 0x10b,
+	NumberOfAvailableAnalogValues = 0x1d00,
+	NumberOfAvailableDiscreteValueBytes = 0x1e00,
+	CompatibilityList = 0xe000,
+	ActiveDiagnosticInformation = 0xf100,
+	ECUConfiguration = 0xf10b,
+	DiagnosticSpecificationInformation = 0xf10d,
+	MBTruckECUIdentificationHW = 0xf116,
+	FreightlinerECUIdentificationHW = 0xf117,
+	MFTBCECUIdentificationHW = 0xf118,
+	MBTruckECUIdentificationSW = 0xf126,
+	FreightlinerECUIdentificationSW = 0xf127,
+	MFTBCECUIdentificationSW = 0xf128,
+	HardwareVersionInformation = 0xf150,
+	SoftwareVersionInformation = 0xf151,
+	BootSoftwareVersionInformation = 0xf153,
+	HardwareSupplierIdentification = 0xf154,
+	SoftwareSupplierIdentification = 0xf155,
+	ECUModelType = 0xf159,
+	WriteSWFingerPrint = 0xf15a,
+	ReadSoftwareFingerprint = 0xf15b,
+	WriteConfigurationFingerprint = 0xf15c,
+	ReadConfigurationFingerprint = 0xf15d,
+	ECUSerialNumber = 0xF18c,
+	VINOriginal = 0xF190,
+	SystemSupplierECUHardwarePartNumber = 0xF192,
+	SystemSupplierECUHardwareVersionNumber = 0xF193,
+	SystemSupplierECUSoftwarePartNumber = 0xF194,
+	SystemSupplierECUSoftwareVersionNumber = 0xF195,
+	VINCurrent = 0xF1a0,
+	DiagnosticSpecificationVersionInformationStandardizedDiagnosticData = 0xF1a2,
+	RemoteDiagnosisInformation = 0xF200,
+
+
+
 	VESPTable = 0x200,
 	WaitForSleep = 0x201,
 } DataIdentifierTypes;
@@ -138,6 +178,7 @@ typedef enum {
 
 // VANTEON ADDED
 // Data Identifiers section 12.1 Table 12.1-1 in 10761
+/*
 typedef enum {
 	ActiveDiagnosticInfo = 0xF100,  // same for application and boot mode
 	// HW and SW part numbers need further definition ( see table 12.1-1 in 10761 )
@@ -155,7 +196,7 @@ typedef enum {
 	BootloaderImplementationSpecification = 0xF10D,
 	BootloaderImplementationSpecificationSDD = 0xF1A2,
 } UdsDataIdentifier;
-
+*/
 typedef enum {
 	RoutineEraseMemory = 0xFF00,
 	RoutineCheckMemory = 0xFF04,

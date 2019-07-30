@@ -72,6 +72,7 @@ void RoutineControlRoutineCheckMemory( uint8_t * data );
 void RoutineControlRoutineControlFailSafeReaction( uint8_t * data );
 void RoutineControlRoutineCheckCompatibilityDependencies( uint8_t * data );
 // END VANTEON ADDED
+void NegativeResponseMessageWriteDataByIdentifier(uint8_t);
 /*--CODE--*/
 
 
@@ -163,6 +164,7 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 					NegativeResponseMessageDiagnosticSessionControl(SubFunctionNotSupported);
 					break;
 			}
+			break;
 		case CommunicationControl:
 			switch (data[1])
 			{
@@ -181,6 +183,7 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 					NegativeResponseMessageCommunicationControl(SubFunctionNotSupported);
 					break;
 			}
+			break;
 		case TesterPresent:
 			switch (data[1])
 			{
@@ -195,6 +198,7 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 					NegativeResponseMessageTesterPresent(SubFunctionNotSupported);
 					break;
 			}
+			break;
 		case ControlDtcSetting:
 			switch (data[1])
 			{
