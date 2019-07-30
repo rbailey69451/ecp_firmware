@@ -8,12 +8,21 @@
 #ifndef BOOTLOADER_EEPROM_H_
 #define BOOTLOADER_EEPROM_H_
 
-#define EEPROM_BOOTLOADER_OFFSET 1024
+#include <stdbool.h>
+#include <stdint.h>
 
-typedef struct
+#define EEPROM_BOOTLOADER_OFFSET 0x100
+
+#define SIZE_OF_BOOTLOADER_EEPROM_DATA 1
+
+typedef union
 {
-	uint8_t Security_FalseAccessAttempt; //DPRS 1352
-} bootloaderEEPROMData_t;
+	uint8_t packedData[SIZE_OF_BOOTLOADER_EEPROM_DATA];
+	struct{
+		bool Security_FalseAccessAttempt; //DPRS 1352
+		//If more data is added to the EEPROM, incremement the packedData size above.
+	} dataStruct;
+}bootloaderEEPROMData_t;
 
 bool bootloaderEEPROM_GetFalseAccessAttempt();
 void bootloaderEEPROM_SetFlaseAccessAttempt(bool input);
