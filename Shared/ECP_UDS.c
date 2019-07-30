@@ -59,7 +59,8 @@ void NegativeResponseMessageTesterPresent(uint8_t);
 void PositiveResponseMessageControlDTCSetting(uint8_t);
 void NegativeResponseMessageControlDTCSetting(uint8_t);
 // VANTEON ADDED
-void PositiveResponseMessageSecurityAccess(uint8_t, uint16_t);
+void PositiveResponseMessageSecurityAccess(uint8_t);
+void PositiveResponseMessageSecurityAccessWithSeed(uint8_t, uint16_t);
 void NegativeResponseMessageSecurityAccess(uint8_t);
 void PositiveResponseMessageWriteDataByIdentifier( uint16_t dataIdentifier);
 void NegativeResponseMessageWriteDataByIdentifier( uint8_t responseCode);
@@ -130,13 +131,6 @@ payload_size = 0;
 
 void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 {
-	/* Required Variables */
-	// VANTEON ADDED
-#ifdef FLASHLOADER
-	// VANTEON ADDED
-	SecurityAccessResponse_t outputResponse;
-#endif
-
 	uint16_t	DataIdentifier,ServiceIdentifier;
 
 	ServiceIdentifier = data[0];
@@ -220,6 +214,7 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 					NegativeResponseMessageControlDTCSetting(SubFunctionNotSupported);
 					break;
 			}
+			break;
 		// VANTEON ADDED
 		case SecurityAccess:
 			{
@@ -234,23 +229,76 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 					 */
 
 					case SecurityAccessRequestSeedProgrammingPPR:
+					{
 						// Requirements: UDS-646
-						// Requirements: UDS-655 - Does this satisfy the requirement? Should same key be resent?
-						// QUESTION on UDS 655 If two requests for seed come in prior to Send Key, which seed to to use?
-
 #ifdef FLASHLOADER
-                        // TODO: Should security access be in shared code ?
-						PositiveResponseMessageSecurityAccess(SecurityAccess, securityAccess_RequestSeed(SA_ECU_FLASH_MEMORY_REPROGRAMMING,&outputResponse));
+						SecurityAccessResponse_t outputResponse;
+						uint16_t seed = securityAccess_RequestSeed(SA_ECU_FLASH_MEMORY_REPROGRAMMING,&outputResponse);
+
+						switch(outputResponse)
+						{
+							case SA_SEED_GENERATED:
+								PositiveResponseMessageSecurityAccessWithSeed(accessType, seed);
+								break;
+							case SA_TIME_DELAY_NOT_EXPIRED:
+								NegativeResponseMessageSecurityAccess(RequiredTimeDelayNotExpired);
+								break;
+							case SA_DENIED:
+								//This error will appear if the system is asked to generate a
+								//seed for a not implemented/allowed security access.
+								//UDS 677
+								NegativeResponseMessageSecurityAccess(SubFunctionNotSupported);
+								break;
+							case SA_REQUEST_SEQUENCE_ERROR:
+								NegativeResponseMessageSecurityAccess(RequestSequenceError);
+								break;
+							default:
+								NegativeResponseMessageSecurityAccess(ConditionsNotCorrect);
+								break;
+						}
 #else
 						// TODO: make sure correct response code is sent
-						NegativeResponseMessageSecurityAccess(accessType);
+						NegativeResponseMessageSecurityAccess(SubFunctionNotSupported);
 #endif
 						break;
+					}
 					case SecurityAccessSendKeyProgrammingPPR:
+					{
 						// Requirements UDS-648
+#ifdef FLASHLOADER
+						if(*Msg_Size != 4)
+						{
+							NegativeResponseMessageSecurityAccess(IncorrectMessageLengthOrInvalidFormat);
+							break;
+						}
+						uint16_t key = data[2]<<8 | data[3];
+						SecurityAccessResponse_t response;
+						response = securityAccess_SendKey(SA_ECU_FLASH_MEMORY_REPROGRAMMING, key);
+
+						switch(response)
+						{
+						case SA_POSITIVE_RESPONSE:
+							PositiveResponseMessageSecurityAccess(accessType);
+							break;
+						case SA_INVALID_KEY:
+							NegativeResponseMessageSecurityAccess(InvalidKey);
+							break;
+						case SA_REQUEST_SEQUENCE_ERROR:
+							NegativeResponseMessageSecurityAccess(RequestSequenceError);
+							break;
+						default:
+							NegativeResponseMessageSecurityAccess(ConditionsNotCorrect);
+							break;
+						}
 						break;
+#else
+						// TODO: make sure correct response code is sent
+						NegativeResponseMessageSecurityAccess(SubFunctionNotSupported);
+#endif
+					}
 					default:
-						NegativeResponseMessageSecurityAccess(accessType);
+						//UDS 677
+						NegativeResponseMessageSecurityAccess(SubFunctionNotSupported);
 						break;
 				}
 			}
@@ -443,7 +491,15 @@ void NegativeResponseMessageControlDTCSetting(uint8_t SubFunction)
 }
 
 // VANTEON ADDED
-void PositiveResponseMessageSecurityAccess(uint8_t SubFunction, uint16_t Seed)
+void PositiveResponseMessageSecurityAccess(uint8_t SubFunction)
+{
+	g_isotpPhySendBuf[0]= 0x67;
+	g_isotpPhySendBuf[1]= SubFunction;
+	payload_size = 2;
+	ret = isotp_send(&g_phylink, g_isotpPhySendBuf, payload_size);
+}
+
+void PositiveResponseMessageSecurityAccessWithSeed(uint8_t SubFunction, uint16_t Seed)
 {
 	g_isotpPhySendBuf[0]= 0x67;
 	g_isotpPhySendBuf[1]= SubFunction;
@@ -458,11 +514,7 @@ void NegativeResponseMessageSecurityAccess(uint8_t SubFunction)
 {
 	g_isotpPhySendBuf[0]= 0x7F;
 	g_isotpPhySendBuf[1]= SecurityAccess;
-	if (SubFunction == SecurityAccessSendKeyProgrammingPPR) {
-		g_isotpPhySendBuf[2]= InvalidKey;
-	} else {
-		g_isotpPhySendBuf[2]= SubFunctionNotSupported;
-	}
+	g_isotpPhySendBuf[2]= SubFunction;
 	payload_size = 3;
 	ret = isotp_send(&g_phylink, g_isotpPhySendBuf, payload_size);
 }

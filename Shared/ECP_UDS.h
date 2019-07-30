@@ -39,12 +39,13 @@ typedef enum {
 // VANTEON ADDED
 /* Negative Response Message Definition - Security Access */
 typedef enum {
-	//SubFunctionNotSupported = 0x12,
-	//IncorrectMessageLengthOrInvalidFormat = 0x13,
-	//ConditionsNotCorrect = 0x22,
+	//SubFunctionNotSupported = 0x12, //ALREADY DECLARED ABOVE
+	//IncorrectMessageLengthOrInvalidFormat = 0x13, //ALREADY DECLARED ABOVE
+	//ConditionsNotCorrect = 0x22, //ALREADY DECLARED ABOVE
 	RequestSequenceError =0x24,
 	SecurityAccessDenied = 0x33,
 	InvalidKey = 0x35,
+	RequiredTimeDelayNotExpired = 0x37,
 	RequestCorrectRecievedResponsePending = 0x78,
 	ServiceNotSupportedInActiveSession = 0x7F,
 } ExtendedNegativeResponseTroubleCode;
