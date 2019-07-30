@@ -63,7 +63,9 @@ void PositiveResponseMessageSecurityAccess(uint8_t);
 void PositiveResponseMessageSecurityAccessWithSeed(uint8_t, uint16_t);
 void NegativeResponseMessageSecurityAccess(uint8_t);
 void PositiveResponseMessageWriteDataByIdentifier( uint16_t dataIdentifier);
-void NegativeResponseMessageWriteDataByIdentifier( uint8_t responseCode);
+void NegativeResponseMessageWriteDataByIdentifier( uint8_t SubFunction);
+void PositiveResponseMessageReadDataByIdentifier( uint16_t dataIdentifier, uint8_t *data, int dataSize);
+void NegativeResponseMessageReadDataByIdentifier( uint8_t SubFunction);
 void PositiveResponseMessageRoutineControl( uint8_t SubFunction, uint16_t RoutineIdentifier, uint8_t * status, uint8_t statusLen);
 void NegativeResponseMessageRoutineControl( uint8_t responseCode);
 
@@ -334,6 +336,18 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 				}
 			}
 			break;
+		case ReadDataByIdentifier:
+			{
+				uint16_t DataIdentifier;
+				DataIdentifier = ((uint16_t)data[1]) << 8 | ((uint16_t)data[2]);
+				switch(DataIdentifier)
+				{
+					default:
+						NegativeResponseMessageWriteDataByIdentifier(RequestOutOfRange);
+						break;
+				}
+			}
+			break;
 		case RoutineControl:
 			{
 				uint16_t RoutineIdentifier;
@@ -348,10 +362,7 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 				}
 			}
 			break;
-
 			// end VANTEON ADDED
-		break;
-
 		default:
 			NegativeResponseMessageTesterPresent(SubFunctionNotSupported);
 			break;
@@ -535,6 +546,30 @@ void NegativeResponseMessageWriteDataByIdentifier( uint8_t SubFunction)
 	// requirements UDS 799
 	g_isotpPhySendBuf[0]= 0x7F;
 	g_isotpPhySendBuf[1]= WriteDataByIdentifier;
+	g_isotpPhySendBuf[2]= SubFunction;
+	payload_size = 3;
+	ret = isotp_send(&g_phylink, g_isotpPhySendBuf, payload_size);
+}
+
+void PositiveResponseMessageReadDataByIdentifier( uint16_t dataIdentifier, uint8_t* data, int dataSize)
+{
+	// requirements UDS 579
+	g_isotpPhySendBuf[0]= 0x62;
+	// NOTE: dataIdentifier is sent high byte first
+	g_isotpPhySendBuf[1] = (uint8_t)((dataIdentifier & 0xFF00) >> 8) ;
+	g_isotpPhySendBuf[2] = (uint8_t)((dataIdentifier & 0x00FF)) ;
+
+	//TODO: Perform some error checking around dataSize
+	memcpy(&g_isotpPhySendBuf[3],data,dataSize);
+	payload_size = 3 + dataSize;
+	ret = isotp_send(&g_phylink, g_isotpPhySendBuf, payload_size);
+}
+
+void NegativeResponseMessageReadDataByIdentifier( uint8_t SubFunction)
+{
+	// requirements UDS 799
+	g_isotpPhySendBuf[0]= 0x7F;
+	g_isotpPhySendBuf[1]= ReadDataByIdentifier;
 	g_isotpPhySendBuf[2]= SubFunction;
 	payload_size = 3;
 	ret = isotp_send(&g_phylink, g_isotpPhySendBuf, payload_size);
