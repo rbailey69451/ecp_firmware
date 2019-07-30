@@ -173,12 +173,11 @@ void UdsFlashProgramming_main(void * argument)
 				// INterrupts must be disabled.
 				taskDISABLE_INTERRUPTS();
 				ret = FLASH_DRV_EraseSector(&flashSSDConfig, messageIn.payload.address.start_address, size);
-				taskENABLE_INTERRUPTS();
-				ret = STATUS_ERROR;
 				if (ret != STATUS_SUCCESS){
 					// TODO: handle failure case
 					ret = FLASH_DRV_EraseSector(&flashSSDConfig, messageIn.payload.address.start_address, FEATURE_FLS_PF_BLOCK_SECTOR_SIZE);
 				}
+				taskENABLE_INTERRUPTS();
 				currentState = FL_STATE_IDLE;
 			}
 				break;
