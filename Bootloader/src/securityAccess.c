@@ -71,7 +71,10 @@ int TimerInit = 0;
 void securityAccess_Init()
 {
 	/* Set the Random number seed */
-	srand(xTaskGetTickCount());
+	srand(xTaskGetTickCount() + bootloaderEEPROM_GetExtraSeedValueForRand());
+
+	/* For future randomness add the first rand() to the EEPROM */
+	bootloaderEEPROM_SetExtraSeedValueForRand(rand());
 
 	/*SA_PROTECTED_ENGINEERING_ACCESS*/
 	AccessTypes[SA_PROTECTED_ENGINEERING_ACCESS].isSupported=false;

@@ -13,19 +13,22 @@
 
 #define EEPROM_BOOTLOADER_OFFSET 0x100
 
-#define SIZE_OF_BOOTLOADER_EEPROM_DATA 1
+#define SIZE_OF_BOOTLOADER_EEPROM_DATA 5
 
 typedef union
 {
 	uint8_t packedData[SIZE_OF_BOOTLOADER_EEPROM_DATA];
 	struct{
 		bool Security_FalseAccessAttempt; //DPRS 1352
+		int Security_ExtraSeedValueForRand;
 		//If more data is added to the EEPROM, incremement the packedData size above.
 	} dataStruct;
 }bootloaderEEPROMData_t;
 
 bool bootloaderEEPROM_GetFalseAccessAttempt();
 void bootloaderEEPROM_SetFlaseAccessAttempt(bool input);
+int bootloaderEEPROM_GetExtraSeedValueForRand();
+void bootloaderEEPROM_SetExtraSeedValueForRand(int value);
 
 
 #endif /* BOOTLOADER_EEPROM_H_ */

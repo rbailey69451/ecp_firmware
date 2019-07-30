@@ -55,6 +55,30 @@ void bootloaderEEPROM_SetFlaseAccessAttempt(bool input)
 	writeBootloaderEEPROM();
 }
 
+
+int bootloaderEEPROM_GetExtraSeedValueForRand()
+{
+	if(haveWePerformedTheInitialRead == false)
+	{
+		readBootloaderEEPROM();
+	}
+
+	return bootloaderEEPROMData.dataStruct.Security_ExtraSeedValueForRand;
+}
+
+void bootloaderEEPROM_SetExtraSeedValueForRand(int value)
+{
+	if(haveWePerformedTheInitialRead == false)
+	{
+		readBootloaderEEPROM();
+	}
+
+	bootloaderEEPROMData.dataStruct.Security_ExtraSeedValueForRand = value;
+
+	writeBootloaderEEPROM();
+}
+
+
 /* Private Function implementations */
 
 /**
