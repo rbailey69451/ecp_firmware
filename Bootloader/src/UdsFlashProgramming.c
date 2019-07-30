@@ -22,7 +22,7 @@
 /* Data buffer pool */
 // TODO: Determine correct size
 #define BUFFER_SIZE 512
-#define BUFFERS_IN_POOL	2
+#define BUFFERS_IN_POOL	1
 #define BUFFER_FREE   1
 #define BUFFER_INUSE  0
 static data_buffer_t bufferPool[BUFFERS_IN_POOL];
@@ -59,7 +59,32 @@ static uint8_t * dataToWrite = NULL;
 static data_buffer_t * dataBufferTowrite = NULL;
 static fl_state_t currentState = FL_STATE_IDLE;
 static fl_state_t nextState = FL_STATE_IDLE;
+volatile TickType_t flashStart = 0;
+volatile TickType_t flashEnd = 0;
+volatile TickType_t flashTime = 0;
+volatile TickType_t flashMin = 100000;
+volatile TickType_t flashMax = 0;
+volatile float flashNum = 0;
+volatile float flashTotal = 0;
+volatile float flashAve = 0;
 
+volatile TickType_t flashPhaseStart = 0;
+volatile TickType_t flashPhaseEnd = 0;
+volatile TickType_t flashPhaseTime = 0;
+volatile TickType_t flashPhaseMin = 100000;
+volatile TickType_t flashPhaseMax = 0;
+volatile float flashPhaseNum = 0;
+volatile float flashPhaseTotal = 0;
+volatile float flashPhaseAve = 0;
+
+volatile TickType_t flashEraseStart = 0;
+volatile TickType_t flashEraseEnd = 0;
+volatile TickType_t flashEraseTime = 0;
+volatile TickType_t flashEraseMin = 100000;
+volatile TickType_t flashEraseMax = 0;
+volatile float flashEraseNum = 0;
+volatile float flashEraseTotal = 0;
+volatile float flashEraseAve = 0;
 
 
 /* message */
@@ -127,6 +152,7 @@ void UdsFlashProgramming_main(void * argument)
 					dataToWrite = dataBufferTowrite->data;
 					currentState = FL_STATE_INIT;
 					nextState = FL_STATE_WRITE;
+					flashStart = xTaskGetTickCount();
 					break;
 
 				case FL_MESS_VERIFY:
@@ -171,6 +197,7 @@ void UdsFlashProgramming_main(void * argument)
 
 				// TODO: address and size must be 16 bytes for P flash and 8 for D Flash
 				// INterrupts must be disabled.
+				flashEraseStart = xTaskGetTickCount();
 				taskDISABLE_INTERRUPTS();
 				ret = FLASH_DRV_EraseSector(&flashSSDConfig, messageIn.payload.address.start_address, size);
 				if (ret != STATUS_SUCCESS){
@@ -178,6 +205,13 @@ void UdsFlashProgramming_main(void * argument)
 					ret = FLASH_DRV_EraseSector(&flashSSDConfig, messageIn.payload.address.start_address, FEATURE_FLS_PF_BLOCK_SECTOR_SIZE);
 				}
 				taskENABLE_INTERRUPTS();
+				flashEraseEnd = xTaskGetTickCount();
+				flashEraseTime = flashEraseEnd - flashEraseStart;
+				if (flashEraseTime < flashEraseMin ) flashEraseMin = flashEraseTime;
+				if (flashEraseTime > flashEraseMax ) flashEraseMax = flashEraseTime;
+				flashEraseTotal += (float)flashEraseTime;
+				flashEraseNum += 1.0;
+				flashEraseAve = flashEraseTotal/flashEraseNum;
 				currentState = FL_STATE_IDLE;
 			}
 				break;
@@ -207,6 +241,14 @@ void UdsFlashProgramming_main(void * argument)
 					// release buffer
 					// DEBUG Hold on to buffer until verify
 					//UdsFlashProgramming_ReturnBufferToPool(dataBufferTowrite);
+					flashEnd = xTaskGetTickCount();
+					flashTime = flashEnd-flashStart;
+					if (flashTime < flashMin ) flashMin = flashTime;
+					if (flashTime > flashMax ) flashMax = flashTime;
+					flashTotal += (float)flashTime;
+					flashNum += 1.0;
+					flashAve = flashTotal/flashNum;
+
 					currentState = FL_STATE_IDLE;
 				}
 			}
