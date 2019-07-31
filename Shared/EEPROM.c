@@ -51,15 +51,47 @@ void EEPROM_SetFlaseAccessAttempt(bool input)
 	writeEEPROM();
 }
 
-
+/**
+ * Access function for getting some extra randomness for
+ * rand() seed value.
+ *
+ * @return The extra seed value
+ */
 int EEPROM_GetExtraSeedValueForRand()
 {
 	return EEPROMData.dataStruct.Security_ExtraSeedValueForRand;
 }
 
+/**
+ * Set the extra random seed value for rand
+ *
+ * @param value to write.
+ */
 void EEPROM_SetExtraSeedValueForRand(int value)
 {
 	EEPROMData.dataStruct.Security_ExtraSeedValueForRand = value;
+	writeEEPROM();
+}
+
+/**
+ * get the Solenoid Map from the EEPROM
+ *
+ * @param solenoidMap this is the output value for the solenoid map.
+ */
+void EEPROM_GetSolenoidMap(uint8_t* solenoidMap)
+{
+	memcpy(solenoidMap, EEPROMData.dataStruct.solenoidMap, SOLENOID_MAP_SIZE);
+}
+
+/**
+ * Set the solenoid map to EEPROM
+ *
+ * @param solenoidMap This is the input for the
+ * storing data in the EEPROM.
+ */
+void EEPROM_SetSolenoidMap(uint8_t* solenoidMap)
+{
+	memcpy(EEPROMData.dataStruct.solenoidMap, solenoidMap, SOLENOID_MAP_SIZE);
 	writeEEPROM();
 }
 
@@ -85,6 +117,8 @@ void readEEPROM()
 void writeEEPROM()
 {
 	int address = flashSSDConfig.EERAMBase;
+	int ret;
 	FLASH_DRV_Init(&Flash1_InitConfig0, &flashSSDConfig);
-    FLASH_DRV_EEEWrite(&flashSSDConfig, address, sizeof(EEPROMData_t), EEPROMData.packedData);
+    ret = FLASH_DRV_EEEWrite(&flashSSDConfig, address, sizeof(EEPROMData_t), EEPROMData.packedData);
+    DEV_ASSERT(STATUS_SUCCESS == ret);
 }

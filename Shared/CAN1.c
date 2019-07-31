@@ -28,6 +28,7 @@
 #include "isotp.h"
 #include "IMI_NM.h"
 #include "ECP_UDS.h"
+#include "EEPROM.h"
 
 /*--Defines--*/
 
@@ -735,6 +736,7 @@ void CAN1_RecieveMessage(void * parameters)
 		}
 		else if(messageStruct.messageID == ECP_CAL)
 		{
+			uint8_t solenoidMap[SOLENOID_MAP_SIZE];
 			solenoidMap[0] = messageStruct.data.data0_32bits.ecp_cal.values.Sol_Cal1;
 			solenoidMap[1] = messageStruct.data.data0_32bits.ecp_cal.values.Sol_Cal2;
 			solenoidMap[2] = messageStruct.data.data0_32bits.ecp_cal.values.Sol_Cal3;
@@ -745,10 +747,7 @@ void CAN1_RecieveMessage(void * parameters)
 	// This is really ugly but good enough for now to remember the delay prior to sleep
 			solenoidMap[19] = messageStruct.data.data32_64bits.ecp_cal.values.Ignition_Time_Cal;
 
-		    address = flashSSDConfig.EERAMBase;
-		    size = sizeof(solenoidMap);
-		    ret = FLASH_DRV_EEEWrite(&flashSSDConfig, address, size, solenoidMap);
-		    DEV_ASSERT(STATUS_SUCCESS == ret);
+			EEPROM_SetSolenoidMap(solenoidMap);
 
 
 			for(uint32_t i = 0; i < TOT_NUM_SOLINOIDS; i++)
@@ -794,6 +793,9 @@ void checkForValve(uint8_t bitFieldValue, controlTypeNames commandName)
 	controlTypeNames solenoidControlName;
 	valveStartParam controlMessage;
 	BaseType_t sent;
+
+	uint8_t solenoidMap[SOLENOID_MAP_SIZE];
+	EEPROM_GetSolenoidMap(solenoidMap);
 
 	for(uint32_t i = 0; i < NUM_SOLENOIDS_BOARD; i++)
 	{
@@ -849,6 +851,8 @@ void initVEPS()
 	physicalID = ecp_ids[0].physicalID;
 	functionalID = 0xA68403023;
 
+	uint8_t solenoidMap[SOLENOID_MAP_SIZE];
+	EEPROM_GetSolenoidMap(solenoidMap);
 
     address = flashSSDConfig.EERAMBase;
     for (i=0; i<20; i++)

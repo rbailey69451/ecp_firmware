@@ -91,8 +91,6 @@
 TimerHandle_t  xOneShotTimer, xOneShotTimer2,mstimer;
 BaseType_t xTimer1Started;
 status_t MCALstatus,retV;
-uint8_t solenoidMap[20];
-
 
 //status_t ret;        /* Store the driver APIs return code */
 uint32_t address;

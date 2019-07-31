@@ -69,6 +69,7 @@
 
 #include "flash_driver.h"
 #include "interrupt_manager.h"
+#include "S32K144_features.h" //Helps eclipse see the #defines
 
 START_FUNCTION_DECLARATION_RAMSECTION
 static status_t FLASH_DRV_CommandSequence(const flash_ssd_config_t * pSSDConfig)

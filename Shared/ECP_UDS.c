@@ -19,7 +19,7 @@
 #include "flash_driver.h"
 #include "isotp_user.h"
 #include "isotp.h"
-
+#include "EEPROM.h"
 #include "ECP_UDS.h"
 // VANTEON ADDED
 #ifdef FLASHLOADER
@@ -88,44 +88,39 @@ void NegativeResponseMessageWriteDataByIdentifier(uint8_t);
  */
 
 void IMI_UDS(void * argument)
-
 {
-
-
-payload_size = 0;
+	payload_size = 0;
 
 	UDSMode = DefaultSession;
 	ComMode = EnableRxAndTx;
 	TesterPresentStat = false;
 	DTCSetting = On;
 
-
 	for( ;; )
 	{
+		/* Poll link to handle multiple frame transmission */
+		isotp_poll(&g_phylink);
+		isotp_poll(&g_funclink);
 
-    /* Poll link to handle multiple frame transmission */
-    isotp_poll(&g_phylink);
-    isotp_poll(&g_funclink);
+		payload_size = 512;
+		ret = isotp_receive(&g_phylink, g_isotpPhyRecvBuf, payload_size, &out_size);
+		if (ISOTP_RET_OK == ret) {
+			UDS_parse(g_isotpPhyRecvBuf,&out_size);
+			/* Handle physical addressing message */
+		} else
+		{
+			 payload_size = 8;
+		}
 
-    payload_size = 512;
-    ret = isotp_receive(&g_phylink, g_isotpPhyRecvBuf, payload_size, &out_size);
-    if (ISOTP_RET_OK == ret) {
-    	UDS_parse(g_isotpPhyRecvBuf,&out_size);
-        /* Handle physical addressing message */
-    } else
-    {
-    	 payload_size = 8;
-    }
-
-    payload_size = 8;
-    ret = isotp_receive(&g_funclink, g_isotpFuncRecvBuf, payload_size, &out_size);
-    if (ISOTP_RET_OK == ret) {
-        /* Handle functional addressing message */
-    	UDS_parse(g_isotpFuncRecvBuf,&out_size);
-    } else
-    {
-    	 payload_size = 0;
-    }
+		payload_size = 8;
+		ret = isotp_receive(&g_funclink, g_isotpFuncRecvBuf, payload_size, &out_size);
+		if (ISOTP_RET_OK == ret) {
+			/* Handle functional addressing message */
+			UDS_parse(g_isotpFuncRecvBuf,&out_size);
+		} else
+		{
+			 payload_size = 0;
+		}
 
 	}
 }
@@ -159,7 +154,7 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 				default:
 					NegativeResponseMessageDiagnosticSessionControl(SubFunctionNotSupported);
 					break;
-			}
+			} //End Switch data[1]
 			break;
 		case CommunicationControl:
 			switch (data[1])
@@ -178,7 +173,7 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 				default:
 					NegativeResponseMessageCommunicationControl(SubFunctionNotSupported);
 					break;
-			}
+			} //End Switch data[1]
 			break;
 		case TesterPresent:
 			switch (data[1])
@@ -193,7 +188,7 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 				default:
 					NegativeResponseMessageTesterPresent(SubFunctionNotSupported);
 					break;
-			}
+			} //End Switch data[1]
 			break;
 		case ControlDtcSetting:
 			switch (data[1])
@@ -215,75 +210,40 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 				default:
 					NegativeResponseMessageControlDTCSetting(SubFunctionNotSupported);
 					break;
-			}
+			} //End Switch data[1]
 			break;
 		// VANTEON ADDED
 		case SecurityAccess:
+		{
+			uint8_t accessType = data[1];
+			// Security Access sub-functions described in table found in 10746 section 11.2
+			switch (accessType)
 			{
-				uint8_t accessType = data[1];
-				// Security Access sub-functions described in table found in 10746 section 11.2
-				switch (accessType)
+				// TODO QUestion does a test to see if in flash load mode need to be done, or compile time code?
+				/* May want to consider calling security functions i.e SecurityAccessFlashProgramming(data)
+				 * and let each function test the Security sub-function with each function returning 1 if handled or 0 if not.
+				 * If handled the function would be responsible for sending the appropriate positive or negative response
+				 */
+				case SecurityAccessRequestSeedProgrammingPPR:
 				{
-					// TODO QUestion does a test to see if in flash load mode need to be done, or compile time code?
-					/* May want to consider calling security functions i.e SecurityAccessFlashProgramming(data)
-					 * and let each function test the Security sub-function with each function returning 1 if handled or 0 if not.
-					 * If handled the function would be responsible for sending the appropriate positive or negative response
-					 */
-
-					case SecurityAccessRequestSeedProgrammingPPR:
-					{
-						// Requirements: UDS-646
+					// Requirements: UDS-646
 #ifdef FLASHLOADER
-						SecurityAccessResponse_t outputResponse;
-						uint16_t seed = securityAccess_RequestSeed(SA_ECU_FLASH_MEMORY_REPROGRAMMING,&outputResponse);
+					SecurityAccessResponse_t outputResponse;
+					uint16_t seed = securityAccess_RequestSeed(SA_ECU_FLASH_MEMORY_REPROGRAMMING,&outputResponse);
 
-						switch(outputResponse)
-						{
-							case SA_SEED_GENERATED:
-								PositiveResponseMessageSecurityAccessWithSeed(accessType, seed);
-								break;
-							case SA_TIME_DELAY_NOT_EXPIRED:
-								NegativeResponseMessageSecurityAccess(RequiredTimeDelayNotExpired);
-								break;
-							case SA_DENIED:
-								//This error will appear if the system is asked to generate a
-								//seed for a not implemented/allowed security access.
-								//UDS 677
-								NegativeResponseMessageSecurityAccess(SubFunctionNotSupported);
-								break;
-							case SA_REQUEST_SEQUENCE_ERROR:
-								NegativeResponseMessageSecurityAccess(RequestSequenceError);
-								break;
-							default:
-								NegativeResponseMessageSecurityAccess(ConditionsNotCorrect);
-								break;
-						}
-#else
-						// TODO: make sure correct response code is sent
-						NegativeResponseMessageSecurityAccess(SubFunctionNotSupported);
-#endif
-						break;
-					}
-					case SecurityAccessSendKeyProgrammingPPR:
+					switch(outputResponse)
 					{
-						// Requirements UDS-648
-#ifdef FLASHLOADER
-						if(*Msg_Size != 4)
-						{
-							NegativeResponseMessageSecurityAccess(IncorrectMessageLengthOrInvalidFormat);
+						case SA_SEED_GENERATED:
+							PositiveResponseMessageSecurityAccessWithSeed(accessType, seed);
 							break;
-						}
-						uint16_t key = data[2]<<8 | data[3];
-						SecurityAccessResponse_t response;
-						response = securityAccess_SendKey(SA_ECU_FLASH_MEMORY_REPROGRAMMING, key);
-
-						switch(response)
-						{
-						case SA_POSITIVE_RESPONSE:
-							PositiveResponseMessageSecurityAccess(accessType);
+						case SA_TIME_DELAY_NOT_EXPIRED:
+							NegativeResponseMessageSecurityAccess(RequiredTimeDelayNotExpired);
 							break;
-						case SA_INVALID_KEY:
-							NegativeResponseMessageSecurityAccess(InvalidKey);
+						case SA_DENIED:
+							//This error will appear if the system is asked to generate a
+							//seed for a not implemented/allowed security access.
+							//UDS 677
+							NegativeResponseMessageSecurityAccess(SubFunctionNotSupported);
 							break;
 						case SA_REQUEST_SEQUENCE_ERROR:
 							NegativeResponseMessageSecurityAccess(RequestSequenceError);
@@ -291,35 +251,63 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 						default:
 							NegativeResponseMessageSecurityAccess(ConditionsNotCorrect);
 							break;
-						}
-						break;
-#else
-						// TODO: make sure correct response code is sent
-						NegativeResponseMessageSecurityAccess(SubFunctionNotSupported);
-#endif
 					}
-					default:
-						//UDS 677
-						NegativeResponseMessageSecurityAccess(SubFunctionNotSupported);
-						break;
+#else
+					// TODO: make sure correct response code is sent
+					NegativeResponseMessageSecurityAccess(SubFunctionNotSupported);
+#endif
+					break;
 				}
-			}
-			break;
-		case WriteDataByIdentifier:
-			{
-				DataIdentifier = ((uint16_t)data[2]) << 8 | ((uint16_t)data[3]);
-
-				switch ( DataIdentifier )
+				case SecurityAccessSendKeyProgrammingPPR:
 				{
+					// Requirements UDS-648
+#ifdef FLASHLOADER
+					if(*Msg_Size != 4)
+					{
+						NegativeResponseMessageSecurityAccess(IncorrectMessageLengthOrInvalidFormat);
+						break;
+					}
+					uint16_t key = data[2]<<8 | data[3];
+					SecurityAccessResponse_t response;
+					response = securityAccess_SendKey(SA_ECU_FLASH_MEMORY_REPROGRAMMING, key);
+
+					switch(response)
+					{
+					case SA_POSITIVE_RESPONSE: 		PositiveResponseMessageSecurityAccess(accessType); 				break;
+					case SA_INVALID_KEY: 			NegativeResponseMessageSecurityAccess(InvalidKey); 				break;
+					case SA_REQUEST_SEQUENCE_ERROR: NegativeResponseMessageSecurityAccess(RequestSequenceError); 	break;
+					default: 						NegativeResponseMessageSecurityAccess(ConditionsNotCorrect); 	break;
+					}
+
+#else
+					// TODO: make sure correct response code is sent
+					NegativeResponseMessageSecurityAccess(SubFunctionNotSupported);
+#endif
+					break;
+				}
+				default:
+					//UDS 677
+					NegativeResponseMessageSecurityAccess(SubFunctionNotSupported);
+					break;
+			} //End Switch
+			break;
+		} //End CaseSecurityAccess
+		case WriteDataByIdentifier:
+		{
+			DataIdentifier = ((uint16_t)data[2]) << 8 | ((uint16_t)data[3]);
+
+			switch ( DataIdentifier )
+			{
 				case WriteSWFingerPrint: WriteDataByIdentifierWriteSWFingerPrint(data); break;
 
 				case VESPTable:
+				{
+					uint8_t solenoidMap[SOLENOID_MAP_SIZE];
+					EEPROM_GetSolenoidMap(solenoidMap);
+
 					memcpy (solenoidMap,&data[3],(size_t)(*Msg_Size-3));
 
-					address = flashSSDConfig.EERAMBase;
-					size = sizeof(solenoidMap);
-					ret = FLASH_DRV_EEEWrite(&flashSSDConfig, address, size, solenoidMap);
-					DEV_ASSERT(STATUS_SUCCESS == ret);
+					EEPROM_SetSolenoidMap(solenoidMap);
 
 					for(uint32_t i = 0; i < TOT_NUM_SOLINOIDS; i++)
 					{
@@ -330,12 +318,13 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 					}
 					PositiveResponseMessageWriteDataByIdentifier(DataIdentifier);
 					break;
+				}
 				default:
 					NegativeResponseMessageWriteDataByIdentifier(RequestOutOfRange);
 					break;
-				}
-			}
+			} //End Switch DataIdentifier
 			break;
+		} //End Case WriteDataByIdentifier
 		case ReadDataByIdentifier:
 			{
 				uint16_t DataIdentifier;

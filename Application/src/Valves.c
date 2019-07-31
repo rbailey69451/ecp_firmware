@@ -27,6 +27,7 @@
 #include "ADC.h"
 #include "FreeRTOS.h"
 #include "pin_mux.h"
+#include "EEPROM.h"
 
 /*--Variables--*/
 	AppStatusTypeDef AppStatus = APP_OK;
@@ -68,6 +69,10 @@ AppStatusTypeDef valveInit(void)
 	valveIndexPinDefs[4].selChannel = 10;
 	valveIndexPinDefs[5].pinPointer = PTA;
 	valveIndexPinDefs[5].selChannel = 1;
+
+	uint8_t solenoidMap[SOLENOID_MAP_SIZE];
+	EEPROM_GetSolenoidMap(solenoidMap);
+
 	/*
 	** intitialize/map all the valve states,
 	** set up the valves from the VEPSING table

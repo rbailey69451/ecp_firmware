@@ -62,6 +62,7 @@ SET(SRC
 	${SHRD}/ECP_UDS.c
 	${SHRD}/IMI_NM.c
 	${SHRD}/irq.c
+    ${SHRD}/EEPROM.c
 	)
 
 include_directories(
