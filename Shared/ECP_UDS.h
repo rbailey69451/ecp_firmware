@@ -16,7 +16,22 @@
 #include "flash1.h"
 #include "isotp.h"
 
+/*
+ * Defines for hardware and software version number
+ */
+#define HWYEAR	19
+#define HWWEEK	31
+#define HWPATCH	0
 
+#define SWYEAR	19
+#define SWWEEK	31
+#define SWPATCH	0
+
+#define	ECUModel_NUMBER 1
+
+/*
+ * Variable declares
+ */
 uint8_t	UDSMode,ComMode,TesterPresentStat,DTCSetting;
 
 void IMI_UDS(void * argument);
@@ -79,12 +94,12 @@ typedef enum {
 	MBTruckECUIdentificationSW = 0xf126,
 	FreightlinerECUIdentificationSW = 0xf127,
 	MFTBCECUIdentificationSW = 0xf128,
-	HardwareVersionInformation = 0xf150,
-	SoftwareVersionInformation = 0xf151,
+	HardwareVersionInformation = 0xf150,	//done
+	SoftwareVersionInformation = 0xf151,	//done
 	BootSoftwareVersionInformation = 0xf153,
 	HardwareSupplierIdentification = 0xf154,
 	SoftwareSupplierIdentification = 0xf155,
-	ECUModelType = 0xf159,
+	ECUModelType = 0xf159,	//done
 	WriteSWFingerPrint = 0xf15a,
 	ReadSoftwareFingerprint = 0xf15b,
 	WriteConfigurationFingerprint = 0xf15c,
@@ -101,7 +116,7 @@ typedef enum {
 
 
 
-	VESPTable = 0x200,
+	VESPTable = 0x200,	//done
 	WaitForSleep = 0x201,
 } DataIdentifierTypes;
 

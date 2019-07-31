@@ -331,6 +331,47 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 				DataIdentifier = ((uint16_t)data[1]) << 8 | ((uint16_t)data[2]);
 				switch(DataIdentifier)
 				{
+					case HardwareVersionInformation:
+					{
+						uint8_t HWdata[3];
+						HWdata[0] = HWYEAR;
+						HWdata[1] = HWWEEK;
+						HWdata[2] = HWPATCH;
+						PositiveResponseMessageReadDataByIdentifier(DataIdentifier, HWdata, 3);
+						break;
+					}
+					case SoftwareVersionInformation:
+					{
+						uint8_t SWdata[3];
+						SWdata[0] = SWYEAR;
+						SWdata[1] = SWWEEK;
+						SWdata[2] = SWPATCH;
+						PositiveResponseMessageReadDataByIdentifier(DataIdentifier, SWdata, 3);
+						break;
+					}
+					case ECUModelType:
+					{
+						uint8_t ECUModel[1];
+						ECUModel[0] = ECUModel_NUMBER;
+						PositiveResponseMessageReadDataByIdentifier(DataIdentifier, ECUModel, 1);
+						break;
+					}
+					case ECUSerialNumber:
+					{
+						uint8_t ECUSN[10];
+						ECUSN[0] = 1;
+						ECUSN[1] = 0;
+						ECUSN[2] = 0x0f;
+						ECUSN[3] = 0x0e;
+						ECUSN[4] = 0x0e;
+						ECUSN[5] = 0x0b;
+						ECUSN[6] = 0x0d;
+						ECUSN[7] = 0x0a;
+						ECUSN[8] = 0x0e;
+						ECUSN[9] = 0x0d;
+						PositiveResponseMessageReadDataByIdentifier(DataIdentifier, ECUSN, 10);
+						break;
+					}
 					default:
 						NegativeResponseMessageWriteDataByIdentifier(RequestOutOfRange);
 						break;
