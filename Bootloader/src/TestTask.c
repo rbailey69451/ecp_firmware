@@ -19,7 +19,7 @@
 /* make a size a multiple of 16 */
 
 #define TEST_START_ADDRESS   0x00040000
-#define TEST_INC_ADDRESS     0x00001000
+#define TEST_INC_ADDRESS     0x00000200
 #define TEST_MAX_ADDRESS     0x0007FFFF
 
 
@@ -35,17 +35,28 @@ void TestTask_main(void * argument)
 {
 
 	// wait a bit for other tasks to start
-	vTaskDelay(1000/portTICK_PERIOD_MS);
+	vTaskDelay(pdMS_TO_TICKS(1000));
 
 	// TEST code
 	fl_message_t testMessage;
 	data_buffer_t * testBuffer = NULL;
 	uint32_t testCurrentAddress = TEST_START_ADDRESS;
 
+	testMessage.ID = FL_MESS_ADDRESS;
+	testMessage.payload.address.start_address = testCurrentAddress;
+	testMessage.payload.address.size = testBuffer->buffer_size;
+
+	UdsFlashProgramming_SendMessage(&testMessage);
+
+	testMessage.ID = FL_MESS_ERASE;
+	testMessage.payload.address.index = MemoryAddressIndexApplication;
+
+	UdsFlashProgramming_SendMessage(&testMessage);
+
 	while (testCurrentAddress < TEST_MAX_ADDRESS) {
 		while((testBuffer = UdsFlashProgramming_GetBufferFromPool()) == NULL)
 		{
-			vTaskDelay(10 / portTICK_PERIOD_MS);
+			vTaskDelay(pdMS_TO_TICKS(10));
 		}
 
 
@@ -55,31 +66,19 @@ void TestTask_main(void * argument)
 		testBuffer->data_size = testBuffer->buffer_size;
 
 
-		testMessage.ID = FL_MESS_ADDRESS;
-		testMessage.payload.address.start_address = testCurrentAddress;
-		testMessage.payload.address.size = testBuffer->buffer_size;
-
-		UdsFlashProgramming_SendMessage(&testMessage);
-
-		testMessage.ID = FL_MESS_ERASE;
-		testMessage.payload.address.start_address = testCurrentAddress;
-		testMessage.payload.address.size = testBuffer->buffer_size;
-
-		UdsFlashProgramming_SendMessage(&testMessage);
-
-
 		testMessage.ID = FL_MESS_DATA;
 		testMessage.payload.data.data_buffer = testBuffer;
 
 		UdsFlashProgramming_SendMessage(&testMessage);
 
-		vTaskDelay(200 / portTICK_PERIOD_MS);
+		vTaskDelay(pdMS_TO_TICKS(100));
+
 		testMessage.ID = FL_MESS_VERIFY;
 		testMessage.payload.address.start_address = testCurrentAddress;
 		testMessage.payload.address.size = testBuffer->buffer_size;
 		UdsFlashProgramming_SendMessage(&testMessage);
 
-		vTaskDelay(10 / portTICK_PERIOD_MS);
+		vTaskDelay(pdMS_TO_TICKS(10));
 		testCurrentAddress += TEST_INC_ADDRESS;
 	}
 
@@ -92,7 +91,7 @@ void TestTask_main(void * argument)
 	{
 		//wait here
 
-		vTaskDelay(10000 / portTICK_PERIOD_MS);
+		vTaskDelay(pdMS_TO_TICKS(10000));
 	}
 
 }

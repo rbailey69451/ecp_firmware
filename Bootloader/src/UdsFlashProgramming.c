@@ -19,6 +19,20 @@
 
 
 /* local variables */
+/* Memory Access Index mapping */
+typedef struct {
+	MemoryAddressIndex index;
+	uint32_t StartAddress;
+	uint32_t Length;
+}MemoryIndexMap;
+
+#define MEMORY_INDEX_MAP_SIZE 1
+// Start address and size must be based on sectors size of 4096 (0x1000)
+MemoryIndexMap fl_MemoryIndexMap[1] = {
+		{ MemoryAddressIndexApplication, 0x00040000, 0x00040000},
+};
+
+
 /* Data buffer pool */
 // TODO: Determine correct size
 #define BUFFER_SIZE 512
@@ -38,8 +52,8 @@ uint8_t  ProgrammingIsLocked = 1;
 flash_ssd_config_t flashSSDConfig;
 
 /* task control */
-#define IDLE_WAIT_TIME_MS      (100/portTICK_PERIOD_MS)
-#define WRITE_WAIT_TIME_MS     (5/portTICK_PERIOD_MS)
+#define IDLE_WAIT_TIME_MS      pdMS_TO_TICKS(100)
+#define WRITE_WAIT_TIME_MS     pdMS_TO_TICKS(5)
 #define NO_WAIT_TIME           0
 
 typedef enum fl_state {
@@ -52,13 +66,16 @@ typedef enum fl_state {
 
 } fl_state_t;
 
-static uint32_t addressStart = 0x00040000;   // set to half way mark
-static uint32_t addressCurrent = 0x00040000;   // set to half way mark
-static uint16_t	bytesToWrite = 0;
-static uint8_t * dataToWrite = NULL;
+static uint32_t addressStart = 0;
+static uint32_t addressCurrent = 0;
+static uint32_t downloadBytesToWrite = 0;
+static uint32_t	transfreBytesToWrite = 0;
+static uint8_t * ptrDataToWrite = NULL;
 static data_buffer_t * dataBufferTowrite = NULL;
 static fl_state_t currentState = FL_STATE_IDLE;
 static fl_state_t nextState = FL_STATE_IDLE;
+
+
 volatile TickType_t flashStart = 0;
 volatile TickType_t flashEnd = 0;
 volatile TickType_t flashTime = 0;
@@ -90,10 +107,12 @@ volatile float flashEraseAve = 0;
 /* message */
 static QueueHandle_t FL_message_queue = 0;
 static fl_message_t messageIn;
+static uint32_t numMessages = 0;
 
 
 /* static functions */
 static void UdsFlashProgramming_BufferPoolInit ( void );
+static bool UdsFlashProgramming_GetMemoryMap( uint16_t index, uint32_t * startAddress, uint32_t * Length);
 
 /* RTOS task that implements the UDS Application up date
 *
@@ -135,21 +154,26 @@ void UdsFlashProgramming_main(void * argument)
 		if (xQueueReceive(FL_message_queue, &messageIn, waitTime ) )
 		{
 			// message received
+			numMessages++;
 			switch(messageIn.ID)
 			{
 				case FL_MESS_ADDRESS:
+					// save start address and size
+					// TODO: Does format need to be handled?
 					addressStart = messageIn.payload.address.start_address;
 					addressCurrent = addressStart;
+					downloadBytesToWrite = messageIn.payload.address.size;
 					break;
 
 				case FL_MESS_ERASE:
 					currentState = FL_STATE_ERASE;
+
 					break;
 
 				case FL_MESS_DATA:
 					dataBufferTowrite = messageIn.payload.data.data_buffer;
-					bytesToWrite = dataBufferTowrite->data_size;
-					dataToWrite = dataBufferTowrite->data;
+					transfreBytesToWrite = dataBufferTowrite->data_size;
+					ptrDataToWrite = dataBufferTowrite->data;
 					currentState = FL_STATE_INIT;
 					nextState = FL_STATE_WRITE;
 					flashStart = xTaskGetTickCount();
@@ -158,7 +182,6 @@ void UdsFlashProgramming_main(void * argument)
 				case FL_MESS_VERIFY:
 					if ( currentState == FL_STATE_IDLE) {
 						currentState = FL_STATE_VERIFY;
-						addressCurrent = addressStart;
 					} else {
 						// TODO: for now place back in queue
 						UdsFlashProgramming_SendMessage(&messageIn);
@@ -191,9 +214,15 @@ void UdsFlashProgramming_main(void * argument)
 			/* Erase the data at the section */
 			case FL_STATE_ERASE:
 			{
-				uint32_t size = FEATURE_FLS_PF_BLOCK_SECTOR_SIZE *(messageIn.payload.address.size/FEATURE_FLS_PF_BLOCK_SECTOR_SIZE + 1);
+				uint32_t startAddress;
+				uint32_t size;
+				// get start address and length to erase from memory map
+				if (!UdsFlashProgramming_GetMemoryMap(messageIn.payload.address.index,&startAddress, &size)) {
+					// TODO handle error condition
+					// for now break
+					break;
+				}
 
-				//ret = FLASH_DRV_Init(&Flash1_InitConfig0, &flashSSDConfig);
 
 				// TODO: address and size must be 16 bytes for P flash and 8 for D Flash
 				// INterrupts must be disabled.
@@ -219,23 +248,32 @@ void UdsFlashProgramming_main(void * argument)
 			case FL_STATE_WRITE:
 			{
 				uint32_t size = FEATURE_FLS_PF_BLOCK_WRITE_UNIT_SIZE;
-				if ( size > bytesToWrite)
+				if ( size > transfreBytesToWrite)
 				{
-					size = bytesToWrite;
+					size = transfreBytesToWrite;
 				}
+				flashPhaseStart = xTaskGetTickCount();
 				taskDISABLE_INTERRUPTS();
-				ret = FLASH_DRV_Program(&flashSSDConfig, addressCurrent, size, dataToWrite);
+				ret = FLASH_DRV_Program(&flashSSDConfig, addressCurrent, size, ptrDataToWrite);
 				taskENABLE_INTERRUPTS();
+				flashPhaseEnd = xTaskGetTickCount();
+				flashPhaseTime = flashPhaseEnd - flashPhaseStart;
+				if (flashPhaseTime < flashPhaseMin ) flashPhaseMin = flashPhaseTime;
+				if (flashPhaseTime > flashPhaseMax ) flashPhaseMax = flashPhaseTime;
+				flashPhaseTotal += (float)flashPhaseTime;
+				flashPhaseNum += 1.0;
+				flashPhaseAve = flashPhaseTotal/flashPhaseNum;
+
 				if (ret == STATUS_SUCCESS) {
 					// decrement count and advance address and data pointers
-					bytesToWrite -= size;
-					dataToWrite += size;
+					transfreBytesToWrite -= size;
+					ptrDataToWrite += size;
 					addressCurrent += size;
 				} else {
 					// TODO: handle failure case
 				}
 
-				if ( bytesToWrite == 0 ) {
+				if ( transfreBytesToWrite == 0 ) {
 					// TODO Send positive response
 
 					// release buffer
@@ -250,6 +288,7 @@ void UdsFlashProgramming_main(void * argument)
 					flashAve = flashTotal/flashNum;
 
 					currentState = FL_STATE_IDLE;
+					waitTime = IDLE_WAIT_TIME_MS;
 				}
 			}
 				break;
@@ -259,13 +298,14 @@ void UdsFlashProgramming_main(void * argument)
 				// DEBUG validate contents
 				// Real code will use CRC
 				// Brute force way
-				uint16_t errorCount = 0;
-				uint8_t * flashData = (uint8_t*)addressStart;
-				dataToWrite = dataBufferTowrite->data;
+				// make error count static so it won't be optimized out
+				static uint16_t errorCount = 0;
+				uint8_t * flashData = (uint8_t*)messageIn.payload.address.start_address;
+				ptrDataToWrite = dataBufferTowrite->data;
 
 				for(int i=0;i<dataBufferTowrite->data_size;i++)
 				{
-					if(flashData[i] != dataToWrite[i]) {
+					if(flashData[i] != ptrDataToWrite[i]) {
 						errorCount++;
 					}
 				}
@@ -298,6 +338,17 @@ void UdsFlashProgramming_main(void * argument)
 }
 
 
+/* API call to see if flashProgramming is busy
+*
+ * Function: UdsFlashProgramming_Busy
+ * Input: 	None
+ * Return: 	0 if idle, 1 busy
+ * Notes:
+ */
+bool UdsFlashProgramming_Busy( void )
+{
+	return ( currentState != FL_STATE_IDLE );
+}
 
 /* API call to send message to flashloader task
 *
@@ -379,4 +430,27 @@ void UdsFlashProgramming_ReturnBufferToPool ( data_buffer_t * buffer )
 			}
 		}
 	}
+}
+
+/* API call to get memory start address and length from memoryAddressIndex
+*
+ * Function: UdsFlashProgramming_GetMemoryMap
+ * Input: 	memory address index
+ * Return: 	1 if valid index, startAddress and Length return, 0 if index is invalid startAddress and Length unchanged
+ * Notes:
+ */
+static bool UdsFlashProgramming_GetMemoryMap( uint16_t index, uint32_t * startAddress, uint32_t * Length)
+{
+	bool found = false;
+
+	for (int i=0; i < MEMORY_INDEX_MAP_SIZE; i++ ) {
+		if (fl_MemoryIndexMap[i].index == index) {
+			if (startAddress != NULL ) *startAddress = fl_MemoryIndexMap[i].StartAddress;
+			if (Length != NULL) *Length = fl_MemoryIndexMap[i].Length;
+			found = true;
+			break;
+		}
+	}
+
+	return found;
 }
