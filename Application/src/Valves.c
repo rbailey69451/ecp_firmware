@@ -27,7 +27,9 @@
 #include "ADC.h"
 #include "FreeRTOS.h"
 #include "pin_mux.h"
+#include "SEGGER_SYSVIEW.h"
 #include "EEPROM.h"
+
 
 /*--Variables--*/
 	AppStatusTypeDef AppStatus = APP_OK;
@@ -471,6 +473,7 @@ void checkForValveStateChange(void * parameters)
 {
 	for( ;; )
 	{
+//		SEGGER_SYSVIEW_OnTaskStartExec(&checkForValveStateChange);
 		//check if a valve is currently transitioning, if so, do check
 		if(valveTransitionCheck.isTransitioning)
 		{
@@ -490,6 +493,7 @@ void checkForValveStateChange(void * parameters)
 				endValveTransition(false);
 			}
 		}
+//		SEGGER_SYSVIEW_OnTaskStopExec();
 	}
 }
 

@@ -30,6 +30,9 @@
 #include "ECP_UDS.h"
 #include "EEPROM.h"
 
+#include "SEGGER_SYSVIEW.h"
+
+
 /*--Defines--*/
 
 #define CAN_INST_2 1	/*CAN instance 2 (channel 2)*/
@@ -849,7 +852,7 @@ void initVEPS()
 
 	//define the local physical ID of the ECP
 	physicalID = ecp_ids[0].physicalID;
-	functionalID = 0xA68403023;
+//	functionalID = 0xA68403023;
 
 	uint8_t solenoidMap[SOLENOID_MAP_SIZE];
 	EEPROM_GetSolenoidMap(solenoidMap);
@@ -892,7 +895,7 @@ void CAN1_SendStatus(void * argument)
 
 	while(1)
 	{
-
+		SEGGER_SYSVIEW_OnTaskStartExec(&CAN1_SendStatus);
 		epc_c01.data.data0_32bits.ecpcan1.values.WnchBRKSol_Stat_ECP = get_status(WnchBrkSol_Stat_ECP);
 		epc_c01.data.data0_32bits.ecpcan1.values.TrlrHldSol_Stat_ECP = get_status(TrlrHldSol_Stat_ECP);
 		epc_c01.data.data0_32bits.ecpcan1.values.SuspDmpApplySol_Stat_ECP = get_status(SuspDmpApplySol_Stat_ECP);
@@ -956,6 +959,7 @@ void CAN1_SendStatus(void * argument)
 
 //	Wait for 100ms ish to send next status messages
 		vTaskDelay(STATUS1_CYCLE_TIME);
+		SEGGER_SYSVIEW_OnTaskStopExec();
 	}
 }
 

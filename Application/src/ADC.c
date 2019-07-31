@@ -3,6 +3,7 @@
 #include "ADC.h"
 #include "FreeRTOS.h"
 
+#include "SEGGER_SYSVIEW.h"
 
 /*--CODE--*/
 
@@ -215,6 +216,7 @@ void runADC_convert(void *parameters)
 				init_adc = false; //first run is over, set the init bit and start the first conversion
 				convertAdcChan(currentADC0_channel->selIndex, currentADC1_channel->selIndex);
 			}
+
 		}
 	}
 }
