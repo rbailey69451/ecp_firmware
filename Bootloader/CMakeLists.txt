@@ -42,7 +42,6 @@ SET(SRC
 	src/osif_freertos.c
 	src/UdsFlashProgramming.c
     src/securityAccess.c
-    src/bootloaderEEPROM.c
     src/TestTask.c
 )
 
@@ -64,6 +63,7 @@ SET(SRC
 	${SHRD}/ECP_UDS.c
 	${SHRD}/IMI_NM.c
 	${SHRD}/irq.c
+    ${SHRD}/EEPROM.c
 	)
 
 include_directories(

@@ -13,7 +13,7 @@
 #include "task.h"
 
 #include "securityAccess.h"
-#include "bootloaderEEPROM.h"
+#include "EEPROM.h"
 
 /* Private Structures/Enums */
 typedef enum
@@ -71,10 +71,10 @@ int TimerInit = 0;
 void securityAccess_Init()
 {
 	/* Set the Random number seed */
-	srand(xTaskGetTickCount() + bootloaderEEPROM_GetExtraSeedValueForRand());
+	srand(xTaskGetTickCount() + EEPROM_GetExtraSeedValueForRand());
 
 	/* For future randomness add the first rand() to the EEPROM */
-	bootloaderEEPROM_SetExtraSeedValueForRand(rand());
+	EEPROM_SetExtraSeedValueForRand(rand());
 
 	/*SA_PROTECTED_ENGINEERING_ACCESS*/
 	AccessTypes[SA_PROTECTED_ENGINEERING_ACCESS].isSupported=false;
@@ -270,7 +270,7 @@ SecurityAccessResponse_t securityAccess_StateMachine(securityAccessCommands_t co
 	//DPRS 1371 -- has it been 10 seconds since we transitioned to this state?
 	if(isTimerExpired() && currentState == LOCKED_TIMER_ACTIVE)
 	{
-		bootloaderEEPROM_SetFlaseAccessAttempt(false);
+		EEPROM_SetFlaseAccessAttempt(false);
 		currentState = LOCKED_TIMER_INACTIVE;
 		nextState = currentState;
 	}
@@ -278,7 +278,7 @@ SecurityAccessResponse_t securityAccess_StateMachine(securityAccessCommands_t co
 	switch(currentState)
 	{
 	case ECU_POWER_UP:
-		if(bootloaderEEPROM_GetFalseAccessAttempt())
+		if(EEPROM_GetFalseAccessAttempt())
 		{
 			//DPRS 1358
 			nextState = LOCKED_TIMER_ACTIVE;
@@ -366,7 +366,7 @@ SecurityAccessResponse_t securityAccess_StateMachine(securityAccessCommands_t co
 			{
 				//negative response message "Invalid Key"
 				response = SA_INVALID_KEY;
-				bootloaderEEPROM_SetFlaseAccessAttempt(true);
+				EEPROM_SetFlaseAccessAttempt(true);
 				nextState = LOCKED_TIMER_ACTIVE;
 			}
 		}
