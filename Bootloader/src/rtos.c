@@ -21,6 +21,7 @@
 #include "clockMan1.h"
 #include "pin_mux.h"
 #include "pwrMan1.h"
+#include "EEPROM.h"
 
 
 //Specific to the ECP project

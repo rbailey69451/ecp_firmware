@@ -25,6 +25,7 @@ typedef union
 	} dataStruct;
 }EEPROMData_t;
 
+void EEPROM_init();
 bool EEPROM_GetFalseAccessAttempt();
 void EEPROM_SetFlaseAccessAttempt(bool input);
 int EEPROM_GetExtraSeedValueForRand();

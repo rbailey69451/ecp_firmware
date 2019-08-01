@@ -540,7 +540,8 @@ void RoutineControlRoutineEraseMemory( uint8_t * data )
 		NegativeResponseMessageRoutineControl(RequestCorrectRecievedResponsePending);
 	}
 #else
-	NegativeResponseMessageRoutineControl(serviceNotSupportedInActiceSession);
+	//TODO: Is this the correct response -- JASH
+	NegativeResponseMessageRoutineControl(SecurityAccessDenied);
 
 #endif
 }
