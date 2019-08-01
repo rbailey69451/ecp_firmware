@@ -85,6 +85,7 @@ void rtos_start( void )
 
     isotpInit();
 
+    EEPROM_init();
 
 	sleep_flag=AWAKE;
 /*
