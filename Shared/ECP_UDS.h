@@ -194,6 +194,14 @@ typedef enum {
 } UdsSubFunctions;
 
 // VANTEON ADDED
+
+#ifdef FLASHLOADER
+typedef struct{
+	uint8_t data[16];
+	int size;
+}UDS_message_t;
+#endif
+
 // Data Identifiers section 12.1 Table 12.1-1 in 10761
 /*
 typedef enum {
@@ -234,5 +242,11 @@ uint8_t g_isotpPhySendBuf[512];
 /* currently functional addressing is not supported with multi-frame messages */
 uint8_t g_isotpFuncRecvBuf[8];
 uint8_t g_isotpFuncSendBuf[8];
+
+//VANTEON ADDED
+#ifdef FLASHLOADER
+int UDS_SendMessage(UDS_message_t* message);
+#endif
+//END VANTEON ADDED
 
 #endif /* SOURCES_ECP_UDS_H_ */

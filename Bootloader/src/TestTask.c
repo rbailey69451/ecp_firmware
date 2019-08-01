@@ -11,6 +11,7 @@
 #include <string.h>
 
 #include "UdsFlashProgramming.h"
+#include "ECP_UDS.h"
 /* Free rtos includes */
 #include "FreeRTOS.h"
 #include "task.h"
@@ -36,6 +37,14 @@ void TestTask_main(void * argument)
 
 	// wait a bit for other tasks to start
 	vTaskDelay(pdMS_TO_TICKS(1000));
+
+
+	/* Send a test message to the UDS_Parse function */
+	UDS_message_t message;
+	message.data[0] = 0x27;
+	message.data[1] = 0x11;
+	message.size = 2;
+	UDS_SendMessage(&message);
 
 	// TEST code
 	fl_message_t testMessage;

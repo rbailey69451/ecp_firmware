@@ -26,6 +26,7 @@
 #include "UdsFlashProgramming.h"
 // TODO: Should Security be in shared code ??
 #include "securityAccess.h"
+#include "queue.h" //Used for testing Message Queues (Possibly useful for future Dev)
 #endif
 // end VANTEON ADDED
 /*--Defines--*/
@@ -48,6 +49,15 @@ uint8_t g_isotpPhySendBuf[512];
 /* currently functional addressing is not supported with multi-frame messages */
 uint8_t g_isotpFuncRecvBuf[8];
 uint8_t g_isotpFuncSendBuf[8];
+
+//VANETON ADDED
+#ifdef FLASHLOADER
+//For testing purposes we are adding a test case here
+//to test the UDS parse functions we have setup.
+static QueueHandle_t UDS_message_queue = 0;
+static UDS_message_t messageIn;
+#endif
+//END VANTEON ADDED
 
 /*--Prototypes--*/
 void PositiveResponseMessageDiagnosticSessionControl(uint8_t);
@@ -96,6 +106,22 @@ void IMI_UDS(void * argument)
 	TesterPresentStat = false;
 	DTCSetting = On;
 
+	//VANTEON ADDED
+#ifdef FLASHLOADER
+	//For testing purposes we are adding a test case here
+	//to test the UDS parse functions we have setup.
+	UDS_message_queue = xQueueCreate( 10, sizeof( UDS_message_t ) );
+	if( UDS_message_queue == 0 )
+	{
+		// Queue was not created and must not be used.
+		// TODO: add error handling
+		while(1) {
+
+		}
+	}
+#endif
+	//END VANTEON ADDED
+
 	for( ;; )
 	{
 		/* Poll link to handle multiple frame transmission */
@@ -122,6 +148,17 @@ void IMI_UDS(void * argument)
 			 payload_size = 0;
 		}
 
+//VANTEON ADDED
+#ifdef FLASHLOADER
+		//For testing purposes we are adding a test case here
+		//to test the UDS parse functions we have setup.
+		if(xQueueReceive(UDS_message_queue, &messageIn, 0 ))
+		{
+			UDS_parse(messageIn.data,&messageIn.size);
+		}
+
+#endif
+//END VANTEON ADDED
 	}
 }
 
@@ -733,4 +770,28 @@ void NegativeResponseMessageRoutineControl( uint8_t responseCode)
 	payload_size = 3;
 	ret = isotp_send(&g_phylink, g_isotpPhySendBuf, payload_size);
 }
+
+#ifdef FLASHLOADER
+//For testing purposes we are adding a test case here
+//to test the UDS parse functions we have setup.
+
+/* API call to send message to ECP_UDS task
+ *
+ * Function: UDS_SendMessage
+ * Input: 	message - message to send
+ * Return: 	0 if success, 1 if message couldn't be set
+ * Notes: 	The message is copied upon success
+ */
+int UDS_SendMessage(UDS_message_t* message)
+{
+	int ret_val = 1; // assume failure
+
+	if(UDS_message_queue != 0) {
+		if (xQueueSend( UDS_message_queue, message, 0 ) == pdTRUE) {
+			ret_val = 0;
+		}
+	}
+	return ret_val;
+}
+#endif
 // END VANTEON ADDED

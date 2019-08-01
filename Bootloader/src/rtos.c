@@ -22,7 +22,7 @@
 #include "pin_mux.h"
 #include "pwrMan1.h"
 #include "EEPROM.h"
-
+#include "securityAccess.h"
 
 //Specific to the ECP project
 
@@ -87,6 +87,7 @@ void rtos_start( void )
     isotpInit();
 
     EEPROM_init();
+    securityAccess_Init(); //Requires EEPROM
 
 	sleep_flag=AWAKE;
 /*
