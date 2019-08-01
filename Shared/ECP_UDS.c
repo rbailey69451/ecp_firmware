@@ -398,11 +398,13 @@ void RoutineControlRoutineEraseMemory( uint8_t * data )
 
 		fl_message_t message;
 		message.ID = FL_MESS_ERASE;
-		// TODO: DOes a finger print need to be extracted?
+		// TODO: Check for subFunction start
 		UdsFlashProgramming_SendMessage(&message);
-		// TODO Probably should be Negative Response with pending
-		PositiveResponseMessageRoutineControl(subFunction, RoutineIdentifier, NULL, 0);
+		//  Negative Response with pending positive response
+		NegativeResponseMessageRoutineControl(RequestCorrectRecievedResponsePending);
 	}
+#else
+	NegativeResponseMessageRoutineControl(serviceNotSupportedInActiceSession);
 
 #endif
 }

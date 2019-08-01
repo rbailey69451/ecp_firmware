@@ -7,12 +7,19 @@
 
 #ifndef SRC_UDSFLASHPROGRAMMING_H_
 #define SRC_UDSFLASHPROGRAMMING_H_
+#include <stdbool.h>
+
+/* Memory Address Index*/
+typedef enum  {
+	MemoryAddressIndexApplication = 0,
+	MemoryAddressIndexIvalid = 0xFF,
+}MemoryAddressIndex;
 
 /* Data buffer pool */
 typedef struct data_buffer {
-	int buffer_size;		/* size of actual buffer in bytes */
-	int data_size;			/* size of actual data in buffer in bytes */
-	unsigned int status;    /* status of buffer */
+	uint16_t buffer_size;	/* size of actual buffer in bytes */
+	uint16_t data_size;		/* size of actual data in buffer in bytes */
+	uint16_t status;    	/* status of buffer */
 	uint8_t * data;			/* pointer to actual data buffer */
 }data_buffer_t;
 
@@ -27,21 +34,22 @@ typedef enum FL_MESSAGE_ID {
 
 } eFL_MESSAGE_ID_t;
 
-typedef struct fl_mess_addres {
+typedef struct  {
 	uint32_t start_address;
-	uint16_t size;
+	uint32_t size;
 	uint16_t format;
-} fl_mess_addres_t;
+	uint16_t index;
+} fl_mess_address_t;
 
-typedef struct fl_mess_data {
+typedef struct  {
 	data_buffer_t * data_buffer;
 } fl_mess_data_t;
 
-typedef struct fl_message {
+typedef struct  {
 	eFL_MESSAGE_ID_t ID;
 	union {
 		fl_mess_data_t data;
-		fl_mess_addres_t address;
+		fl_mess_address_t address;
 	}payload;
 
 } fl_message_t;
@@ -49,6 +57,7 @@ typedef struct fl_message {
 void UdsFlashProgramming_main(void * argument);
 
 int UdsFlashProgramming_SendMessage(fl_message_t* message);
+bool UdsFlashProgramming_Busy( void );
 
 void UdsFlashProgramming_ReturnBufferToPool ( data_buffer_t * buffer );
 data_buffer_t * UdsFlashProgramming_GetBufferFromPool ( void );
