@@ -16,7 +16,23 @@
 #include "flash1.h"
 #include "isotp.h"
 
+/*
+ * Defines for hardware and software version number
+ */
+#define HWYEAR	19
+#define HWWEEK	31
+#define HWPATCH	0
 
+#define SWYEAR	19
+#define SWWEEK	31
+#define SWPATCH	0
+
+#define	ECUModel_NUMBER 1
+
+
+/*
+ * Variable declares
+ */
 uint8_t	UDSMode,ComMode,TesterPresentStat,DTCSetting;
 
 void IMI_UDS(void * argument);
@@ -67,41 +83,41 @@ typedef enum {
 	VINOdometerCounterLimit = 0x104,
 	ConfigurationWriteCounter = 0x109,
 	AdjustBlockSizeandSTminParameter = 0x10b,
-	NumberOfAvailableAnalogValues = 0x1d00,
-	NumberOfAvailableDiscreteValueBytes = 0x1e00,
+	NumberOfAvailableAnalogValues = 0x1d00,		//done
+	NumberOfAvailableDiscreteValueBytes = 0x1e00,		//done
 	CompatibilityList = 0xe000,
 	ActiveDiagnosticInformation = 0xf100,
 	ECUConfiguration = 0xf10b,
-	DiagnosticSpecificationInformation = 0xf10d,
+	DiagnosticSpecificationInformation = 0xf10d,	//done
 	MBTruckECUIdentificationHW = 0xf116,
 	FreightlinerECUIdentificationHW = 0xf117,
 	MFTBCECUIdentificationHW = 0xf118,
 	MBTruckECUIdentificationSW = 0xf126,
 	FreightlinerECUIdentificationSW = 0xf127,
 	MFTBCECUIdentificationSW = 0xf128,
-	HardwareVersionInformation = 0xf150,
-	SoftwareVersionInformation = 0xf151,
+	HardwareVersionInformation = 0xf150,	//done
+	SoftwareVersionInformation = 0xf151,	//done
 	BootSoftwareVersionInformation = 0xf153,
 	HardwareSupplierIdentification = 0xf154,
 	SoftwareSupplierIdentification = 0xf155,
-	ECUModelType = 0xf159,
+	ECUModelType = 0xf159,	//done
 	WriteSWFingerPrint = 0xf15a,
 	ReadSoftwareFingerprint = 0xf15b,
 	WriteConfigurationFingerprint = 0xf15c,
 	ReadConfigurationFingerprint = 0xf15d,
-	ECUSerialNumber = 0xF18c,
+	ECUSerialNumber = 0xF18c,	//done
 	VINOriginal = 0xF190,
-	SystemSupplierECUHardwarePartNumber = 0xF192,
-	SystemSupplierECUHardwareVersionNumber = 0xF193,
-	SystemSupplierECUSoftwarePartNumber = 0xF194,
-	SystemSupplierECUSoftwareVersionNumber = 0xF195,
+	SystemSupplierECUHardwarePartNumber = 0xF192,	//done
+	SystemSupplierECUHardwareVersionNumber = 0xF193,	//done
+	SystemSupplierECUSoftwarePartNumber = 0xF194,	//done
+	SystemSupplierECUSoftwareVersionNumber = 0xF195,	//done
 	VINCurrent = 0xF1a0,
-	DiagnosticSpecificationVersionInformationStandardizedDiagnosticData = 0xF1a2,
+	DiagnosticSpecificationVersionInformationStandardizedDiagnosticData = 0xF1a2,	//done
 	RemoteDiagnosisInformation = 0xF200,
 
 
 
-	VESPTable = 0x200,
+	VESPTable = 0x200,	//done
 	WaitForSleep = 0x201,
 } DataIdentifierTypes;
 

@@ -331,6 +331,142 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 				DataIdentifier = ((uint16_t)data[1]) << 8 | ((uint16_t)data[2]);
 				switch(DataIdentifier)
 				{
+					case NumberOfAvailableDiscreteValueBytes:
+					{
+						uint8_t ECUDiscrete[1];
+						ECUDiscrete[0] = 0;
+						PositiveResponseMessageReadDataByIdentifier(DataIdentifier, ECUDiscrete, 1);
+						break;
+					}
+					case NumberOfAvailableAnalogValues:
+					{
+						uint8_t ECUAnalog[1];
+						ECUAnalog[0] = 0;
+						PositiveResponseMessageReadDataByIdentifier(DataIdentifier, ECUAnalog, 1);
+						break;
+					}
+					case HardwareVersionInformation:
+					{
+						uint8_t HWdata[3];
+						HWdata[0] = HWYEAR;
+						HWdata[1] = HWWEEK;
+						HWdata[2] = HWPATCH;
+						PositiveResponseMessageReadDataByIdentifier(DataIdentifier, HWdata, 3);
+						break;
+					}
+					case SoftwareVersionInformation:
+					{
+						uint8_t SWdata[3];
+						SWdata[0] = SWYEAR;
+						SWdata[1] = SWWEEK;
+						SWdata[2] = SWPATCH;
+						PositiveResponseMessageReadDataByIdentifier(DataIdentifier, SWdata, 3);
+						break;
+					}
+					case ECUModelType:
+					{
+						uint8_t ECUModel[1];
+						ECUModel[0] = ECUModel_NUMBER;
+						PositiveResponseMessageReadDataByIdentifier(DataIdentifier, ECUModel, 1);
+						break;
+					}
+					case ECUSerialNumber:
+					{
+						uint8_t ECUSN[10];
+						ECUSN[0] = 1;
+						ECUSN[1] = 0;
+						ECUSN[2] = 0x0f;
+						ECUSN[3] = 0x0e;
+						ECUSN[4] = 0x0e;
+						ECUSN[5] = 0x0b;
+						ECUSN[6] = 0x0d;
+						ECUSN[7] = 0x0a;
+						ECUSN[8] = 0x0e;
+						ECUSN[9] = 0x0d;
+						PositiveResponseMessageReadDataByIdentifier(DataIdentifier, ECUSN, 10);
+						break;
+					}
+					case SystemSupplierECUHardwarePartNumber:
+					{
+						uint8_t ECUSN[10];
+						ECUSN[0] = 2;
+						ECUSN[1] = 0;
+						ECUSN[2] = 0x0f;
+						ECUSN[3] = 0x0e;
+						ECUSN[4] = 0x0e;
+						ECUSN[5] = 0x0b;
+						ECUSN[6] = 0x0d;
+						ECUSN[7] = 0x0a;
+						ECUSN[8] = 0x0e;
+						ECUSN[9] = 0x0d;
+						PositiveResponseMessageReadDataByIdentifier(DataIdentifier, ECUSN, 10);
+						break;
+					}
+					case SystemSupplierECUHardwareVersionNumber:
+					{
+						uint8_t ECUSN[10];
+						ECUSN[0] = 3;
+						ECUSN[1] = 0;
+						ECUSN[2] = 0x0f;
+						ECUSN[3] = 0x0e;
+						ECUSN[4] = 0x0e;
+						ECUSN[5] = 0x0b;
+						ECUSN[6] = 0x0d;
+						ECUSN[7] = 0x0a;
+						ECUSN[8] = 0x0e;
+						ECUSN[9] = 0x0d;
+						PositiveResponseMessageReadDataByIdentifier(DataIdentifier, ECUSN, 10);
+						break;
+					}
+					case SystemSupplierECUSoftwarePartNumber:
+					{
+						uint8_t ECUSN[10];
+						ECUSN[0] = 4;
+						ECUSN[1] = 0;
+						ECUSN[2] = 0x0f;
+						ECUSN[3] = 0x0e;
+						ECUSN[4] = 0x0e;
+						ECUSN[5] = 0x0b;
+						ECUSN[6] = 0x0d;
+						ECUSN[7] = 0x0a;
+						ECUSN[8] = 0x0e;
+						ECUSN[9] = 0x0d;
+						PositiveResponseMessageReadDataByIdentifier(DataIdentifier, ECUSN, 10);
+						break;
+					}
+					case SystemSupplierECUSoftwareVersionNumber:
+					{
+						uint8_t ECUSN[10];
+						ECUSN[0] = 5;
+						ECUSN[1] = 0;
+						ECUSN[2] = 0x0f;
+						ECUSN[3] = 0x0e;
+						ECUSN[4] = 0x0e;
+						ECUSN[5] = 0x0b;
+						ECUSN[6] = 0x0d;
+						ECUSN[7] = 0x0a;
+						ECUSN[8] = 0x0e;
+						ECUSN[9] = 0x0d;
+						PositiveResponseMessageReadDataByIdentifier(DataIdentifier, ECUSN, 10);
+						break;
+					}
+					case DiagnosticSpecificationInformation:
+					{
+						uint8_t ECUDSI[3];
+						ECUDSI[0] = 0x0d;	//MBN 10747 2013-02
+						ECUDSI[1] = 0x6d;	//MBN 10761 2013-02
+						ECUDSI[2] = 0xbf;	//MBN 10746-2 2013-04 (Truck)
+						PositiveResponseMessageReadDataByIdentifier(DataIdentifier, ECUDSI, 3);
+						break;
+					}
+					case DiagnosticSpecificationVersionInformationStandardizedDiagnosticData:
+					{
+						uint8_t ECUDVer[2];
+						ECUDVer[0] = 0x0;	//A001 002 30 99 release 2.8
+						ECUDVer[1] = 0x1b;	//
+						PositiveResponseMessageReadDataByIdentifier(DataIdentifier, ECUDVer, 2);
+						break;
+					}
 					default:
 						NegativeResponseMessageWriteDataByIdentifier(RequestOutOfRange);
 						break;
