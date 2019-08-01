@@ -487,6 +487,55 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 				}
 			}
 			break;
+		case RequestDownload:
+#ifdef FLASHLOADER
+			/* Request download Record definition
+			 * See 10747 tables 85 and 87 section 8.13
+			 * data[0]   - Request Download
+			 * data[1]   - Data format identifier
+			 * data[2]   - Address and Length Format Identifier
+			 * data[3-n] - Memory Address
+			 * data[(n+1) - k]   - Memory Size
+			 */
+			{
+				uint8_t DataFormatIdentifier = data[1];
+				uint8_t MemoryAddressSize = data[2] & 0x0F;
+				uint8_t MemoryDataSize = (data[2] & 0xF0) >> 4;
+				uint8_t DataIndex;
+				uint32_t MemoryAddess = 0;
+				uint32_t MemorySize = 0;
+
+
+				// TODO: Handle data format
+				// if data format is not 0x00 ( no compression, no encryption ) send negative response
+				if (DataFormatIdentifier == 0x00) {
+					DataIndex = 3;
+					for ( int i = 0; i < MemoryAddressSize; i++ ) {
+						MemoryAddess = MemoryAddess << 8;
+						MemoryAddess = MemoryAddess | data[DataIndex++];
+					}
+					for ( int i = 0; i < MemoryDataSize; i++ ) {
+						MemorySize = MemorySize << 8;
+						MemorySize = MemorySize | data[DataIndex++];
+					}
+
+					fl_message_t message;
+					message.ID = FL_MESS_REQUEST_DOWNLOAD;
+					message.payload.reqDownload.start_address = MemoryAddess;
+					message.payload.reqDownload.size = MemorySize;
+					message.payload.reqDownload.format = DataFormatIdentifier;
+					UdsFlashProgramming_SendMessage(&message);
+					// TDOD: implement positive and negative response functions
+					//PositiveResponseMessageDownloadRequest(RequestCorrectRecievedResponsePending);
+				} else {
+					// unsupported Data format Identifier
+					//NegativeResponseMessageDownloadRequest(SubFunctionNotSupported);
+				}
+			}
+#else
+			NegativeResponseMessageRoutineControl(ServiceNotSupportedInActiveSession);
+#endif
+			break;
 			// end VANTEON ADDED
 		default:
 			NegativeResponseMessageTesterPresent(SubFunctionNotSupported);
@@ -507,9 +556,10 @@ void WriteDataByIdentifierWriteSWFingerPrint( uint8_t * data )
 		NegativeResponseMessageWriteDataByIdentifier(SecurityAccessDenied);
 	} else {
 
+		// TODO: this may not be correct
 		fl_message_t message;
-		message.ID = FL_MESS_ADDRESS;
-		message.payload.address.start_address =
+		message.ID = FL_MESS_REQUEST_DOWNLOAD;
+		message.payload.reqDownload.start_address =
 				(((uint32_t)data[3]) << 24) | (((uint32_t)data[4]) << 16) | (((uint32_t)data[5]) << 8) | ((uint32_t)data[6]);
 		UdsFlashProgramming_SendMessage(&message);
 		PositiveResponseMessageWriteDataByIdentifier(dataIdentifier);
@@ -521,10 +571,15 @@ void WriteDataByIdentifierWriteSWFingerPrint( uint8_t * data )
 
 void RoutineControlRoutineEraseMemory( uint8_t * data )
 {
+	/* Routine Control Erase Memory Record definition
+	 * See 10747 table 82 section 8.12 and A0010023099 Table 65 section 6.2
+	 * data[0]   - Routine Control
+	 * data[1]   - subfunction
+	 * data[2-3] - RoutineIdentifier
+	 * data[4]   - addressFormatIdentifier (always 0x01)
+	 * data[5]   - MemoryAddressIndex
+	 */
 	uint8_t subFunction = data[1];
-	uint8_t RoutineIdentifier;
-
-	RoutineIdentifier = (((uint32_t)data[2]) << 8) | ((uint32_t)data[3]);
 
 #ifdef FLASHLOADER
 	if (securityAccess_isLocked(SA_LEVEL_MANUFACTURING_PRODUCTION) ) {
@@ -532,16 +587,25 @@ void RoutineControlRoutineEraseMemory( uint8_t * data )
 		NegativeResponseMessageRoutineControl(SecurityAccessDenied);
 	} else {
 
-		fl_message_t message;
-		message.ID = FL_MESS_ERASE;
-		// TODO: Check for subFunction start
-		UdsFlashProgramming_SendMessage(&message);
-		//  Negative Response with pending positive response
-		NegativeResponseMessageRoutineControl(RequestCorrectRecievedResponsePending);
+		if ((subFunction == StartRoutinePPR) || (subFunction == StartRoutineNPPR)) {
+			fl_message_t message;
+			message.ID = FL_MESS_ERASE;
+			message.payload.erase.index = data[5];
+			message.payload.erase.surpressPPR = (subFunction == StartRoutineNPPR);
+			if (UdsFlashProgramming_SendMessage(&message) ) {
+				//  Negative Response with pending positive response
+				// TODO: Question should this negative response be suppressed if StartRoutineNPPR?
+				NegativeResponseMessageRoutineControl(RequestCorrectRecievedResponsePending);
+			} else {
+				// couldn't queue message
+				NegativeResponseMessageRoutineControl(GeneralPromgrammingFailure);
+			}
+		}
 	}
 #else
 	//TODO: Is this the correct response -- JASH
-	NegativeResponseMessageRoutineControl(SecurityAccessDenied);
+	// updated to ServiceNotSupportedInActiveSession which should be the correct response - JOTT
+	NegativeResponseMessageRoutineControl(ServiceNotSupportedInActiveSession);
 
 #endif
 }

@@ -42,14 +42,16 @@ void TestTask_main(void * argument)
 	data_buffer_t * testBuffer = NULL;
 	uint32_t testCurrentAddress = TEST_START_ADDRESS;
 
-	testMessage.ID = FL_MESS_ADDRESS;
-	testMessage.payload.address.start_address = testCurrentAddress;
-	testMessage.payload.address.size = testBuffer->buffer_size;
+	testMessage.ID = FL_MESS_REQUEST_DOWNLOAD;
+	testMessage.payload.reqDownload.start_address = testCurrentAddress;
+	testMessage.payload.reqDownload.size = testBuffer->buffer_size;
+	testMessage.payload.reqDownload.format = 0x00;
 
 	UdsFlashProgramming_SendMessage(&testMessage);
 
 	testMessage.ID = FL_MESS_ERASE;
-	testMessage.payload.address.index = MemoryAddressIndexApplication;
+	testMessage.payload.erase.index = MemoryAddressIndexApplication;
+	testMessage.payload.erase.surpressPPR = true;
 
 	UdsFlashProgramming_SendMessage(&testMessage);
 
@@ -74,8 +76,8 @@ void TestTask_main(void * argument)
 		vTaskDelay(pdMS_TO_TICKS(100));
 
 		testMessage.ID = FL_MESS_VERIFY;
-		testMessage.payload.address.start_address = testCurrentAddress;
-		testMessage.payload.address.size = testBuffer->buffer_size;
+		testMessage.payload.reqDownload.start_address = testCurrentAddress;
+		testMessage.payload.reqDownload.size = testBuffer->buffer_size;
 		UdsFlashProgramming_SendMessage(&testMessage);
 
 		vTaskDelay(pdMS_TO_TICKS(10));

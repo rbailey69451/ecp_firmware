@@ -76,6 +76,9 @@ static fl_state_t currentState = FL_STATE_IDLE;
 static fl_state_t nextState = FL_STATE_IDLE;
 
 
+/* DEBUG flash timing */
+// note: times calculated may no reflect reality since all time are based on Rtos tick
+// and flash programming requires interrupts be disabled.
 volatile TickType_t flashStart = 0;
 volatile TickType_t flashEnd = 0;
 volatile TickType_t flashTime = 0;
@@ -102,6 +105,7 @@ volatile TickType_t flashEraseMax = 0;
 volatile float flashEraseNum = 0;
 volatile float flashEraseTotal = 0;
 volatile float flashEraseAve = 0;
+/* end DEBUG flash timing */
 
 
 /* message */
@@ -157,12 +161,12 @@ void UdsFlashProgramming_main(void * argument)
 			numMessages++;
 			switch(messageIn.ID)
 			{
-				case FL_MESS_ADDRESS:
+				case FL_MESS_REQUEST_DOWNLOAD:
 					// save start address and size
 					// TODO: Does format need to be handled?
-					addressStart = messageIn.payload.address.start_address;
+					addressStart = messageIn.payload.reqDownload.start_address;
 					addressCurrent = addressStart;
-					downloadBytesToWrite = messageIn.payload.address.size;
+					downloadBytesToWrite = messageIn.payload.reqDownload.size;
 					break;
 
 				case FL_MESS_ERASE:
@@ -217,7 +221,7 @@ void UdsFlashProgramming_main(void * argument)
 				uint32_t startAddress;
 				uint32_t size;
 				// get start address and length to erase from memory map
-				if (!UdsFlashProgramming_GetMemoryMap(messageIn.payload.address.index,&startAddress, &size)) {
+				if (!UdsFlashProgramming_GetMemoryMap(messageIn.payload.erase.index,&startAddress, &size)) {
 					// TODO handle error condition
 					// for now break
 					break;
@@ -228,10 +232,9 @@ void UdsFlashProgramming_main(void * argument)
 				// INterrupts must be disabled.
 				flashEraseStart = xTaskGetTickCount();
 				taskDISABLE_INTERRUPTS();
-				ret = FLASH_DRV_EraseSector(&flashSSDConfig, messageIn.payload.address.start_address, size);
+				ret = FLASH_DRV_EraseSector(&flashSSDConfig, messageIn.payload.reqDownload.start_address, size);
 				if (ret != STATUS_SUCCESS){
 					// TODO: handle failure case
-					ret = FLASH_DRV_EraseSector(&flashSSDConfig, messageIn.payload.address.start_address, FEATURE_FLS_PF_BLOCK_SECTOR_SIZE);
 				}
 				taskENABLE_INTERRUPTS();
 				flashEraseEnd = xTaskGetTickCount();
@@ -241,6 +244,9 @@ void UdsFlashProgramming_main(void * argument)
 				flashEraseTotal += (float)flashEraseTime;
 				flashEraseNum += 1.0;
 				flashEraseAve = flashEraseTotal/flashEraseNum;
+				if (!messageIn.payload.erase.surpressPPR) {
+					// TODO: Send positive response
+				}
 				currentState = FL_STATE_IDLE;
 			}
 				break;
@@ -300,7 +306,7 @@ void UdsFlashProgramming_main(void * argument)
 				// Brute force way
 				// make error count static so it won't be optimized out
 				static uint16_t errorCount = 0;
-				uint8_t * flashData = (uint8_t*)messageIn.payload.address.start_address;
+				uint8_t * flashData = (uint8_t*)messageIn.payload.reqDownload.start_address;
 				ptrDataToWrite = dataBufferTowrite->data;
 
 				for(int i=0;i<dataBufferTowrite->data_size;i++)

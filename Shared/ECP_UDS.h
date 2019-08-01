@@ -62,6 +62,7 @@ typedef enum {
 	SecurityAccessDenied = 0x33,
 	InvalidKey = 0x35,
 	RequiredTimeDelayNotExpired = 0x37,
+	GeneralPromgrammingFailure = 0x72,
 	RequestCorrectRecievedResponsePending = 0x78,
 	ServiceNotSupportedInActiveSession = 0x7F,
 } ExtendedNegativeResponseTroubleCode;
