@@ -26,7 +26,7 @@ typedef struct data_buffer {
 
 /* message */
 typedef enum FL_MESSAGE_ID {
-	FL_MESS_ADDRESS = 0,
+	FL_MESS_REQUEST_DOWNLOAD = 0,
 	FL_MESS_DATA = 1,			/* message with data to write */
 	FL_MESS_ERASE = 2,
 	FL_MESS_ABORT = 3,
@@ -38,8 +38,12 @@ typedef struct  {
 	uint32_t start_address;
 	uint32_t size;
 	uint16_t format;
-	uint16_t index;
-} fl_mess_address_t;
+} fl_mess_req_download_t;
+
+typedef struct {
+	MemoryAddressIndex index;
+	bool surpressPPR;
+}fl_mess_erase_t;
 
 typedef struct  {
 	data_buffer_t * data_buffer;
@@ -49,7 +53,8 @@ typedef struct  {
 	eFL_MESSAGE_ID_t ID;
 	union {
 		fl_mess_data_t data;
-		fl_mess_address_t address;
+		fl_mess_req_download_t reqDownload;
+		fl_mess_erase_t erase;
 	}payload;
 
 } fl_message_t;
