@@ -37,6 +37,7 @@ void TestTask_main(void * argument)
 	// wait a bit for other tasks to start
 	vTaskDelay(pdMS_TO_TICKS(1000));
 
+#if 0
 	// UDS_PARSE test code
 	// Download request
 	uint8_t p = 0;
@@ -60,7 +61,7 @@ void TestTask_main(void * argument)
 	message.data[1] = 0x11;
 	message.size = 2;
 	UDS_SendMessage(&message);
-
+#endif
 	// TEST code
 	fl_message_t testMessage;
 	data_buffer_t * testBuffer = NULL;
@@ -69,13 +70,15 @@ void TestTask_main(void * argument)
 	testMessage.ID = FL_MESS_ERASE;
 	testMessage.payload.erase.index = MemoryAddressIndexApplication;
 	testMessage.payload.erase.surpressPPR = true;
+	UdsFlashProgramming_SendMessage(&testMessage);
+	while ( !UdsFlashProgramming_EraseComplete()) {
+		vTaskDelay(pdMS_TO_TICKS(20));
+	}
 
 	testMessage.ID = FL_MESS_REQUEST_DOWNLOAD;
 	testMessage.payload.reqDownload.start_address = testCurrentAddress;
 	testMessage.payload.reqDownload.size = testBuffer->buffer_size;
 	testMessage.payload.reqDownload.format = 0x00;
-
-	UdsFlashProgramming_SendMessage(&testMessage);
 	UdsFlashProgramming_SendMessage(&testMessage);
 
 	while (testCurrentAddress < TEST_MAX_ADDRESS) {

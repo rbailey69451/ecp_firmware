@@ -706,7 +706,7 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 				break;
 			}
 
-			if (!UdsFlashProgramming_Complete()) {
+			if (!UdsFlashProgramming_DownloadComplete()) {
 				// Invalid message size UDS 1038
 				NegativeResponseMessageGeneric(RequestTransferExit, RequestSequenceError);
 				break;

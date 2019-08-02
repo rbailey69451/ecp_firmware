@@ -65,7 +65,8 @@ void UdsFlashProgramming_main(void * argument);
 int UdsFlashProgramming_SendMessage(fl_message_t* message);
 bool UdsFlashProgramming_Busy( void );
 bool UdsFlashProgramming_DownloadActive( void );
-bool UdsFlashProgramming_Complete( void );
+bool UdsFlashProgramming_DownloadComplete( void );
+bool UdsFlashProgramming_EraseComplete( void );
 
 void UdsFlashProgramming_ReturnBufferToPool ( data_buffer_t * buffer );
 data_buffer_t * UdsFlashProgramming_GetBufferFromPool ( void );

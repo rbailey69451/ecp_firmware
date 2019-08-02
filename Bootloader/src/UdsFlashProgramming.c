@@ -72,6 +72,9 @@ static uint32_t addressCurrent = 0;
 static uint32_t downloadBytesToWrite = 0;
 static uint32_t	transfreBytesToWrite = 0;
 static uint8_t * ptrDataToWrite = NULL;
+static uint32_t eraseAddress = 0;
+static uint32_t eraseSize = 0;
+static bool eraseSurpressPPR = false;
 static data_buffer_t * dataBufferTowrite = NULL;
 static fl_state_t currentState = FL_STATE_IDLE;
 static fl_state_t nextState = FL_STATE_IDLE;
@@ -173,7 +176,15 @@ void UdsFlashProgramming_main(void * argument)
 					break;
 
 				case FL_MESS_ERASE:
-					currentState = FL_STATE_ERASE;
+					// get start address and length to erase from memory map
+					if (UdsFlashProgramming_GetMemoryMap(messageIn.payload.erase.index,&eraseAddress, &eraseSize)) {
+						currentState = FL_STATE_ERASE;
+					    waitTime = NO_WAIT_TIME;
+						eraseSurpressPPR = messageIn.payload.erase.surpressPPR;
+					} else {
+						// TODO handle error condition
+					}
+
 
 					break;
 
@@ -230,25 +241,17 @@ void UdsFlashProgramming_main(void * argument)
 			/* Erase the data at the section */
 			case FL_STATE_ERASE:
 			{
-				uint32_t startAddress;
-				uint32_t size;
-				// get start address and length to erase from memory map
-				if (!UdsFlashProgramming_GetMemoryMap(messageIn.payload.erase.index,&startAddress, &size)) {
-					// TODO handle error condition
-					// for now break
-					break;
-				}
-
-
+				uint32_t size = (uint32_t)FEATURE_FLS_PF_BLOCK_SECTOR_SIZE;
 				// TODO: address and size must be 16 bytes for P flash and 8 for D Flash
 				// INterrupts must be disabled.
 				flashEraseStart = xTaskGetTickCount();
 				taskDISABLE_INTERRUPTS();
-				ret = FLASH_DRV_EraseSector(&flashSSDConfig, messageIn.payload.reqDownload.start_address, size);
+				ret = FLASH_DRV_EraseSector(&flashSSDConfig, eraseAddress, size);
+				taskENABLE_INTERRUPTS();
 				if (ret != STATUS_SUCCESS){
 					// TODO: handle failure case
 				}
-				taskENABLE_INTERRUPTS();
+				// timing
 				flashEraseEnd = xTaskGetTickCount();
 				flashEraseTime = flashEraseEnd - flashEraseStart;
 				if (flashEraseTime < flashEraseMin ) flashEraseMin = flashEraseTime;
@@ -256,10 +259,15 @@ void UdsFlashProgramming_main(void * argument)
 				flashEraseTotal += (float)flashEraseTime;
 				flashEraseNum += 1.0;
 				flashEraseAve = flashEraseTotal/flashEraseNum;
-				if (!messageIn.payload.erase.surpressPPR) {
-					// TODO: Send positive response
+				// end timing
+				eraseAddress += size;
+				eraseSize -= size;
+				if ( eraseSize == 0x00) {
+					if (!eraseSurpressPPR) {
+						// TODO: Send positive response
+					}
+					currentState = FL_STATE_IDLE;
 				}
-				currentState = FL_STATE_IDLE;
 			}
 				break;
 			/*Write some Data*/
@@ -388,17 +396,29 @@ bool UdsFlashProgramming_DownloadActive( void )
 
 /* API call to see if download is complete
 *
- * Function: UdsFlashProgramming_Complete
+ * Function: UdsFlashProgramming_DownloadComplete
  * Input: 	None
  * Return: 	0 if not complete, 1 if download complete
  * Notes:
  */
-bool UdsFlashProgramming_Complete( void )
+bool UdsFlashProgramming_DownloadComplete( void )
 {
 	return (transfreBytesToWrite == 0);
 
 }
 
+/* API call to see if erase is complete
+*
+ * Function: UdsFlashProgramming_EraseComplete
+ * Input: 	None
+ * Return: 	0 if not complete, 1 if Erase complete
+ * Notes:
+ */
+bool UdsFlashProgramming_EraseComplete( void )
+{
+	return (eraseSize == 0);
+
+}
 
 /* API call to send message to flashloader task
 *
@@ -414,6 +434,8 @@ int UdsFlashProgramming_SendMessage(fl_message_t* message)
 	if(FL_message_queue != 0) {
 		if (xQueueSend( FL_message_queue, message, 0 ) == pdTRUE) {
 			ret_val = 0;
+			// TODO use task delay to give UdsFlashProgram task chance to run and process message
+			vTaskDelay(1);
 		}
 	}
 	return ret_val;
