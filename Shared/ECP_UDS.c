@@ -163,7 +163,7 @@ void IMI_UDS(void * argument)
 #ifdef FLASHLOADER
 		//For testing purposes we are adding a test case here
 		//to test the UDS parse functions we have setup.
-		if(xQueueReceive(UDS_message_queue, &messageIn, 0 ))
+		if(xQueueReceive(UDS_message_queue, &messageIn, 0 ) == pdTRUE)
 		{
 			UDS_parse(messageIn.data,&messageIn.size);
 		}
@@ -342,7 +342,7 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 		} //End CaseSecurityAccess
 		case WriteDataByIdentifier:
 		{
-			DataIdentifier = ((uint16_t)data[2]) << 8 | ((uint16_t)data[3]);
+			DataIdentifier = ((uint16_t)data[1]) << 8 | ((uint16_t)data[2]);
 
 			switch ( DataIdentifier )
 			{
