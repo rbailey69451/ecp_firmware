@@ -27,10 +27,11 @@ typedef struct data_buffer {
 /* message */
 typedef enum FL_MESSAGE_ID {
 	FL_MESS_REQUEST_DOWNLOAD = 0,
-	FL_MESS_DATA = 1,			/* message with data to write */
+	FL_MESS_TRANSFER_DATA = 1,			/* message with data to write */
 	FL_MESS_ERASE = 2,
 	FL_MESS_ABORT = 3,
-	FL_MESS_VERIFY = 4,
+	FL_MESS_CHECK = 4,
+	FL_MESS_TRANSFER_EXIT = 5,
 
 } eFL_MESSAGE_ID_t;
 
@@ -63,6 +64,8 @@ void UdsFlashProgramming_main(void * argument);
 
 int UdsFlashProgramming_SendMessage(fl_message_t* message);
 bool UdsFlashProgramming_Busy( void );
+bool UdsFlashProgramming_DownloadActive( void );
+bool UdsFlashProgramming_Complete( void );
 
 void UdsFlashProgramming_ReturnBufferToPool ( data_buffer_t * buffer );
 data_buffer_t * UdsFlashProgramming_GetBufferFromPool ( void );

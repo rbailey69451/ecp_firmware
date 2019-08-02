@@ -61,8 +61,9 @@ typedef enum fl_state {
 	FL_STATE_INIT = 1,
 	FL_STATE_ERASE = 2,
 	FL_STATE_WRITE = 3,
-	FL_STATE_VERIFY = 4,
-	FL_STATE_ABORT = 5,
+	FL_STATE_EXIT = 4,
+	FL_STATE_VERIFY = 5,
+	FL_STATE_ABORT = 6,
 
 } fl_state_t;
 
@@ -74,6 +75,7 @@ static uint8_t * ptrDataToWrite = NULL;
 static data_buffer_t * dataBufferTowrite = NULL;
 static fl_state_t currentState = FL_STATE_IDLE;
 static fl_state_t nextState = FL_STATE_IDLE;
+static bool downloadActive = false;
 
 
 /* DEBUG flash timing */
@@ -167,6 +169,7 @@ void UdsFlashProgramming_main(void * argument)
 					addressStart = messageIn.payload.reqDownload.start_address;
 					addressCurrent = addressStart;
 					downloadBytesToWrite = messageIn.payload.reqDownload.size;
+					downloadActive = true;
 					break;
 
 				case FL_MESS_ERASE:
@@ -174,16 +177,25 @@ void UdsFlashProgramming_main(void * argument)
 
 					break;
 
-				case FL_MESS_DATA:
-					dataBufferTowrite = messageIn.payload.data.data_buffer;
-					transfreBytesToWrite = dataBufferTowrite->data_size;
-					ptrDataToWrite = dataBufferTowrite->data;
-					currentState = FL_STATE_INIT;
-					nextState = FL_STATE_WRITE;
-					flashStart = xTaskGetTickCount();
+				case FL_MESS_TRANSFER_DATA:
+					if( downloadActive ) {
+						dataBufferTowrite = messageIn.payload.data.data_buffer;
+						transfreBytesToWrite = dataBufferTowrite->data_size;
+						ptrDataToWrite = dataBufferTowrite->data;
+						currentState = FL_STATE_INIT;
+						nextState = FL_STATE_WRITE;
+						flashStart = xTaskGetTickCount();
+					} else {
+						// TODO: handle failure case
+					}
 					break;
 
-				case FL_MESS_VERIFY:
+				case FL_MESS_TRANSFER_EXIT:
+					downloadActive = false;
+					currentState = FL_STATE_EXIT;
+					break;
+
+				case FL_MESS_CHECK:
 					if ( currentState == FL_STATE_IDLE) {
 						currentState = FL_STATE_VERIFY;
 					} else {
@@ -298,8 +310,14 @@ void UdsFlashProgramming_main(void * argument)
 				}
 			}
 				break;
-			/*Check the data at the block we wrote */
+
+			case FL_STATE_EXIT:
+				/* Do any clean up from download */
+				downloadActive = false;
+				break;
+
 			case FL_STATE_VERIFY:
+			/*Check the data at the block we wrote */
 			{
 				// DEBUG validate contents
 				// Real code will use CRC
@@ -355,6 +373,32 @@ bool UdsFlashProgramming_Busy( void )
 {
 	return ( currentState != FL_STATE_IDLE );
 }
+
+/* API call to see if download is active
+*
+ * Function: UdsFlashProgramming_DownloadActive
+ * Input: 	None
+ * Return: 	0 if idle, 1 Download Active
+ * Notes:
+ */
+bool UdsFlashProgramming_DownloadActive( void )
+{
+	return downloadActive;
+}
+
+/* API call to see if download is complete
+*
+ * Function: UdsFlashProgramming_Complete
+ * Input: 	None
+ * Return: 	0 if not complete, 1 if download complete
+ * Notes:
+ */
+bool UdsFlashProgramming_Complete( void )
+{
+	return (transfreBytesToWrite == 0);
+
+}
+
 
 /* API call to send message to flashloader task
 *

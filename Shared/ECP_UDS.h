@@ -50,25 +50,21 @@ typedef enum {
 	IncorrectMessageLengthOrInvalidFormat = 0x13,
 	ConditionsNotCorrect = 0x22,
 	RequestOutOfRange = 0x31,
-} DiagnosticSessionControlNegativeResponseTroubleCode;
-
-// VANTEON ADDED
-/* Negative Response Message Definition - Security Access */
-typedef enum {
-	//SubFunctionNotSupported = 0x12, //ALREADY DECLARED ABOVE
-	//IncorrectMessageLengthOrInvalidFormat = 0x13, //ALREADY DECLARED ABOVE
-	//ConditionsNotCorrect = 0x22, //ALREADY DECLARED ABOVE
+	// VANTEON ADDED
+	BusyRepeatRequest = 0x21,
 	RequestSequenceError =0x24,
 	SecurityAccessDenied = 0x33,
 	InvalidKey = 0x35,
 	RequiredTimeDelayNotExpired = 0x37,
+	UploadDownloadNotAccepted = 0x70,
+	TransferDataSuspended = 0x71,
 	GeneralPromgrammingFailure = 0x72,
+	WrongBlockSequenceNumber = 0x73,
 	RequestCorrectRecievedResponsePending = 0x78,
 	ServiceNotSupportedInActiveSession = 0x7F,
-} ExtendedNegativeResponseTroubleCode;
+	// end VANTEON ADDED
+} DiagnosticSessionControlNegativeResponseTroubleCode;
 
-
-// end VANTEON ADDED
 
 /* Communication Control Types */
 typedef enum {
@@ -199,7 +195,7 @@ typedef enum {
 #ifdef FLASHLOADER
 typedef struct{
 	uint8_t data[16];
-	int size;
+	uint16_t size;
 }UDS_message_t;
 #endif
 
