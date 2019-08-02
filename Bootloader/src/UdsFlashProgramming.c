@@ -16,6 +16,7 @@
 #include "FreeRTOS.h"
 #include "task.h"
 #include "queue.h"
+#include "semphr.h"
 
 
 /* local variables */
@@ -43,6 +44,7 @@ static data_buffer_t bufferPool[BUFFERS_IN_POOL];
 static uint8_t bufferPoolData[ BUFFER_SIZE * BUFFERS_IN_POOL ];
 static uint8_t bufferPoolFree[BUFFERS_IN_POOL];
 static uint8_t bufferPoolInitialized = 0;
+SemaphoreHandle_t bufferMutex = NULL;
 
 /* Seed and Key */
 uint16_t lastSeedSent = 2019;
@@ -451,15 +453,18 @@ int UdsFlashProgramming_SendMessage(fl_message_t* message)
  */
 static void UdsFlashProgramming_BufferPoolInit ( void )
 {
-	for (int i=0; i <BUFFERS_IN_POOL; i++) {
-		bufferPoolFree[i] = BUFFER_FREE;
-		bufferPool[i].buffer_size = BUFFER_SIZE;
-		bufferPool[i].data_size = 0;
-		bufferPool[i].status = 0;
-		bufferPool[i].data = &(bufferPoolData[i*BUFFER_SIZE]);
-	}
+	bufferMutex = xSemaphoreCreateMutex();
+	if (bufferMutex != NULL ) {
+		for (int i=0; i <BUFFERS_IN_POOL; i++) {
+			bufferPoolFree[i] = BUFFER_FREE;
+			bufferPool[i].buffer_size = BUFFER_SIZE;
+			bufferPool[i].data_size = 0;
+			bufferPool[i].status = 0;
+			bufferPool[i].data = &(bufferPoolData[i*BUFFER_SIZE]);
+		}
 
-	bufferPoolInitialized = 1;
+		bufferPoolInitialized = 1;
+	}
 }
 
 /* API call to get buffer from buffer pool
@@ -473,13 +478,16 @@ data_buffer_t * UdsFlashProgramming_GetBufferFromPool ( void )
 {
 	data_buffer_t * buffer = NULL;
 	if (bufferPoolInitialized) {
-		for (int i=0; i <BUFFERS_IN_POOL; i++) {
-			if ( bufferPoolFree[i] == BUFFER_FREE ) {
-				bufferPoolFree[i] = BUFFER_INUSE;
-				buffer = &bufferPool[i];
-				bufferPool[i].data_size = 0;
-				bufferPool[i].status = 0;
+		if (xSemaphoreTake(bufferMutex, 1000) == pdTRUE ) {
+			for (int i=0; i <BUFFERS_IN_POOL; i++) {
+				if ( bufferPoolFree[i] == BUFFER_FREE ) {
+					bufferPoolFree[i] = BUFFER_INUSE;
+					buffer = &bufferPool[i];
+					bufferPool[i].data_size = 0;
+					bufferPool[i].status = 0;
+				}
 			}
+			xSemaphoreGive(bufferMutex);
 		}
 	}
 
@@ -496,10 +504,13 @@ data_buffer_t * UdsFlashProgramming_GetBufferFromPool ( void )
 void UdsFlashProgramming_ReturnBufferToPool ( data_buffer_t * buffer )
 {
 	if (bufferPoolInitialized) {
-		for (int i=0; i <BUFFERS_IN_POOL; i++) {
-			if ( &bufferPool[i] == buffer ) {
-				bufferPoolFree[i] = BUFFER_FREE;
+		if (xSemaphoreTake(bufferMutex, 1000) == pdTRUE ) {
+			for (int i=0; i <BUFFERS_IN_POOL; i++) {
+				if ( &bufferPool[i] == buffer ) {
+					bufferPoolFree[i] = BUFFER_FREE;
+				}
 			}
+			xSemaphoreGive(bufferMutex);
 		}
 	}
 }

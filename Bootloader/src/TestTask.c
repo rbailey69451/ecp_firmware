@@ -37,7 +37,7 @@ void TestTask_main(void * argument)
 	// wait a bit for other tasks to start
 	vTaskDelay(pdMS_TO_TICKS(1000));
 
-#if 0
+#if 1
 	// UDS_PARSE test code
 	// Download request
 	uint8_t p = 0;
