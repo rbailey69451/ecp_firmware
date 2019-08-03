@@ -87,7 +87,7 @@ void rtos_start( void )
     isotpInit();
 
 
-	sleep_flag=AWAKE;
+	sleep_flag=SLEEPING;
 /*
  * set up power mode initialization
  */

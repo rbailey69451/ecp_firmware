@@ -209,7 +209,11 @@ static void prvOneShotTimerCallback( TimerHandle_t xTimer )
 // suspend this task.  this will force the scheduler to run the idle task
 // which put us to sleep
 		vTaskSuspend(can1_send);
+		vTaskSuspend(convert_acd);
+		vTaskSuspend(valve_tran);
+		vTaskSuspend(valve_state);
 		vTaskSuspend(can1_rec);
+		vTaskSuspend(ECP_UDS1);
 		xTimerStop(xOneShotTimer,0);
 	}
 }
@@ -892,7 +896,9 @@ void CAN1_SendStatus(void * argument)
 
 	while(1)
 	{
-
+		//only send the status if we are fully awake, incase the task happens to run when transtioning...
+		if(AWAKE == sleep_flag)
+		{
 		epc_c01.data.data0_32bits.ecpcan1.values.WnchBRKSol_Stat_ECP = get_status(WnchBrkSol_Stat_ECP);
 		epc_c01.data.data0_32bits.ecpcan1.values.TrlrHldSol_Stat_ECP = get_status(TrlrHldSol_Stat_ECP);
 		epc_c01.data.data0_32bits.ecpcan1.values.SuspDmpApplySol_Stat_ECP = get_status(SuspDmpApplySol_Stat_ECP);
@@ -953,7 +959,7 @@ void CAN1_SendStatus(void * argument)
 		    &statData2,
 		    ECP_C02_ID,
 			(uint8_t*)&epc_c02.data);
-
+		}
 //	Wait for 100ms ish to send next status messages
 		vTaskDelay(STATUS1_CYCLE_TIME);
 	}
