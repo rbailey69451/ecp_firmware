@@ -247,9 +247,9 @@ void UdsFlashProgramming_main(void * argument)
 				// TODO: address and size must be 16 bytes for P flash and 8 for D Flash
 				// INterrupts must be disabled.
 				flashEraseStart = xTaskGetTickCount();
-				taskDISABLE_INTERRUPTS();
+				INT_SYS_DisableIRQGlobal();
 				ret = FLASH_DRV_EraseSector(&flashSSDConfig, eraseAddress, size);
-				taskENABLE_INTERRUPTS();
+				INT_SYS_EnableIRQGlobal();
 				if (ret != STATUS_SUCCESS){
 					// TODO: handle failure case
 				}
