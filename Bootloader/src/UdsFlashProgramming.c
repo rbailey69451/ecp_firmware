@@ -281,9 +281,9 @@ void UdsFlashProgramming_main(void * argument)
 					size = transfreBytesToWrite;
 				}
 				flashPhaseStart = xTaskGetTickCount();
-				taskDISABLE_INTERRUPTS();
+				INT_SYS_DisableIRQGlobal();
 				ret = FLASH_DRV_Program(&flashSSDConfig, addressCurrent, size, ptrDataToWrite);
-				taskENABLE_INTERRUPTS();
+				INT_SYS_EnableIRQGlobal();
 				flashPhaseEnd = xTaskGetTickCount();
 				flashPhaseTime = flashPhaseEnd - flashPhaseStart;
 				if (flashPhaseTime < flashPhaseMin ) flashPhaseMin = flashPhaseTime;
