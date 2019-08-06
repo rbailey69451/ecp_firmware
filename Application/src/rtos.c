@@ -42,6 +42,7 @@
 will remove items as they are added, meaning the send task should always find
 the queue empty. */
 #define mainQUEUE_LENGTH					( 20 )
+#define VER
 
 /*
  * Global variables - task handles
@@ -61,7 +62,7 @@ const pFLashData_t pFlashData __attribute__((section(".flash_buffer"))) =
 {
 	.dataStruct =
 	{
-			.ApplicationVersionNumber = 0x03
+			.VersionNumber = 0x03
 	}
 };
 

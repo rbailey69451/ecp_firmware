@@ -61,7 +61,7 @@ const pFLashData_t pFlashData __attribute__((section(".flash_buffer"))) =
 {
 	.dataStruct =
 	{
-			.ApplicationVersionNumber = 0x12
+			.VersionNumber = 0x12
 	}
 };
 

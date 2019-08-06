@@ -26,12 +26,12 @@ int pFlashStorage_init()
 
 uint16_t pFlashStorage_getApplicationVersionNumber()
 {
-	return appData.dataStruct.ApplicationVersionNumber;
+	return appData.dataStruct.VersionNumber;
 }
 
 uint16_t pFlashStorage_getBootLoaderVersionNumber()
 {
-	return bootData.dataStruct.ApplicationVersionNumber;
+	return bootData.dataStruct.VersionNumber;
 }
 
 /* Private Functions */
