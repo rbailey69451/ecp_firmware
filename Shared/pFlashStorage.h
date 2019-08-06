@@ -24,6 +24,9 @@ typedef union
 	}dataStruct;
 }pFLashData_t;
 
+int pFlashStorage_init();
+uint16_t pFlashStorage_getApplicationVersionNumber();
+uint16_t pFlashStorage_getBootLoaderVersionNumber();
 
 
 #endif /* SHARED_PFLASHSTORAGE_H_ */

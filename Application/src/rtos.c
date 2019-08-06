@@ -104,7 +104,7 @@ void rtos_start( void )
  */
     POWER_SYS_Init(&powerConfigsArr, POWER_MANAGER_CONFIG_CNT, &powerStaticCallbacksConfigsArr, POWER_MANAGER_CALLBACK_CNT);
 
-    ret = EEPROM_init();
+    int ret = EEPROM_init();
 	if(ret != STATUS_SUCCESS)
 	{
 		while(1)
