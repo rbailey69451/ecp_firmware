@@ -84,7 +84,6 @@ void NegativeResponseMessageWriteDataByIdentifier( uint8_t SubFunction);
 void PositiveResponseMessageReadDataByIdentifier( uint16_t dataIdentifier, uint8_t *data, int dataSize);
 void NegativeResponseMessageReadDataByIdentifier( uint8_t SubFunction);
 void PositiveResponseMessageRoutineControl( uint8_t SubFunction, uint16_t RoutineIdentifier, uint8_t * status, uint8_t statusLen);
-void NegativeResponseMessageRoutineControl( uint8_t responseCode);
 
 void WriteDataByIdentifierWriteSWFingerPrint(  uint8_t * data  );
 void RoutineControlRoutineEraseMemory( uint8_t * data );
@@ -530,7 +529,7 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 				case RoutineEraseMemory: RoutineControlRoutineEraseMemory(data); break;
 				case RoutineCheckMemory: RoutineControlRoutineCheckMemory(data); break;
 				case RoutineControlFailSafeReaction: RoutineControlRoutineControlFailSafeReaction(data); break;
-				case RoutineCheckCompatibilityDependencies: RoutineControlRoutineCheckCompatibilityDependencies(data);
+				case RoutineCheckCompatibilityDependencies: RoutineControlRoutineCheckCompatibilityDependencies(data); break;
 
 				}
 			}
@@ -599,6 +598,7 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 					// MaxBlockLength is the MAX length of the TransferData message that can be received
 					// MaxBlockLength the size of the whole message including header and data
 					// Format identifier is 0xn0 where n = number bytes used for MaxBlockLength
+					// Format Identifier 0x40 indicates 4 bytes for MaxBlockLength
 					// TODO: Question what is the max?? Need something better than hard coded numbers
 					transferDataMaxSize = (uint32_t)512;
 					PositiveResponseMessageDownloadRequest((uint8_t)0x40, transferDataMaxSize);
@@ -672,6 +672,7 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 					fl_message_t message;
 					message.ID = FL_MESS_TRANSFER_DATA;
 					message.payload.data.data_buffer = dataBuffer;
+					memcpy(dataBuffer->data, &data[2],dataBuffer->data_size);
 					if (UdsFlashProgramming_SendMessage(&message) ) {
 						// Sequence number wrap to 0 from 0xFF
 						if ( ExpectedTransferDataSequenceNumber == 0xFF) {
@@ -780,28 +781,32 @@ void RoutineControlRoutineEraseMemory( uint8_t * data )
 #ifdef FLASHLOADER
 	if (securityAccess_isLocked(SA_LEVEL_MANUFACTURING_PRODUCTION) ) {
 		// FlashLoader is locked
-		NegativeResponseMessageRoutineControl(SecurityAccessDenied);
-	} else {
+		NegativeResponseMessageGeneric(RoutineControl,SecurityAccessDenied);
+		return;
+	}
 
-		if ((subFunction == StartRoutinePPR) || (subFunction == StartRoutineNPPR)) {
-			fl_message_t message;
-			message.ID = FL_MESS_ERASE;
-			message.payload.erase.index = data[5];
-			message.payload.erase.surpressPPR = (subFunction == StartRoutineNPPR);
-			if (UdsFlashProgramming_SendMessage(&message) ) {
-				//  Negative Response with pending positive response
-				// TODO: Question should this negative response be suppressed if StartRoutineNPPR?
-				NegativeResponseMessageRoutineControl(RequestCorrectRecievedResponsePending);
-			} else {
-				// couldn't queue message
-				NegativeResponseMessageRoutineControl(BusyRepeatRequest);
-			}
-		}
+	// FLASH 132 - Subfunctions StopRoutine and RequestRoutineResult not supported
+	// TODO: Table 10.1-1 only lists StartRoutinePPR, should StartRoutineNPPR be supported?
+	if ((subFunction != StartRoutinePPR) && (subFunction != StartRoutineNPPR)) {
+		NegativeResponseMessageGeneric(RoutineControl,SubFunctionNotSupported);
+	}
+
+	fl_message_t message;
+	message.ID = FL_MESS_ERASE;
+	message.payload.erase.index = data[5];
+	message.payload.erase.surpressPPR = (subFunction == StartRoutineNPPR);
+	if (UdsFlashProgramming_SendMessage(&message) ) {
+		//  Negative Response with pending positive response
+		// TODO: Question should this negative response be suppressed if StartRoutineNPPR?
+		NegativeResponseMessageGeneric(RoutineControl,RequestCorrectRecievedResponsePending);
+	} else {
+		// couldn't queue message
+		NegativeResponseMessageGeneric(RoutineControl,BusyRepeatRequest);
 	}
 #else
 	//TODO: Is this the correct response -- JASH
 	// updated to ServiceNotSupportedInActiveSession which should be the correct response - JOTT
-	NegativeResponseMessageRoutineControl(ServiceNotSupportedInActiveSession);
+	NegativeResponseMessageGeneric(RoutineControl,ServiceNotSupportedInActiveSession);
 
 #endif
 }
@@ -984,15 +989,6 @@ void PositiveResponseMessageRoutineControl( uint8_t subFunction, uint16_t routin
 	ret = isotp_send(&g_phylink, g_isotpPhySendBuf, payload_size);
 }
 
-void NegativeResponseMessageRoutineControl( uint8_t responseCode)
-{
-	// requirements UDS 889, UDS 892
-	g_isotpPhySendBuf[0]= 0x7F;
-	g_isotpPhySendBuf[1]= RoutineControl;
-	g_isotpPhySendBuf[2]= responseCode;
-	payload_size = 3;
-	ret = isotp_send(&g_phylink, g_isotpPhySendBuf, payload_size);
-}
 void PositiveResponseMessageDownloadRequest( uint8_t LengthFormat, uint32_t MaxBlockLength)
 {
 	uint8_t MaxBlockLengthSize = LengthFormat >> 4;
