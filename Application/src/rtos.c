@@ -34,6 +34,7 @@
 #include "pwm_pal.h"
 #include "ECP_UDS.h"
 #include "EEPROM.h"
+#include "pFlashStorage.h"
 
 
 
@@ -54,6 +55,15 @@ TaskHandle_t	valve_state = NULL;
 TaskHandle_t	ECP_UDS1 = NULL;
 
 uint8_t sleep_flag;
+
+/*Store data into PFLASH*/
+const pFLashData_t pFlashData __attribute__((section(".flash_buffer"))) =
+{
+	.dataStruct =
+	{
+			.ApplicationVersionNumber = 0x03
+	}
+};
 
 /**********************************************************************************************
  	 	 	 	 	 	 	 	 NXP Hardware set up

@@ -78,6 +78,8 @@ static QueueHandle_t xQueue1 = NULL;
 
 void rtos_start( void )
 {
+	int ret;
+
 	/* Configure the NVIC, LED outputs and button inputs. */
 	prvSetupHardware();
     CAN1_Init();
@@ -86,7 +88,14 @@ void rtos_start( void )
 
     isotpInit();
 
-    EEPROM_init();
+    ret = EEPROM_init();
+    if(ret != STATUS_SUCCESS)
+    {
+    	while(1)
+    	{
+    		//Major error with EEPROM
+    	}
+    }
     securityAccess_Init(); //Requires EEPROM
 
 	sleep_flag=AWAKE;

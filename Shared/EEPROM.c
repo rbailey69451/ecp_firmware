@@ -22,9 +22,15 @@ void writeEEPROM();
 
 /* Function implementations */
 
-void EEPROM_init()
+int EEPROM_init()
 {
 	readEEPROM();
+
+	if(SIZE_OF_EEPROM_DATA != sizeof(EEPROMData.dataStruct))
+	{
+		return STATUS_EEE_ERROR_DATA_NOT_FOUND;
+	}
+	return STATUS_SUCCESS;
 }
 
 

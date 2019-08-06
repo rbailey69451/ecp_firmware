@@ -11,27 +11,30 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#define SIZE_OF_EEPROM_DATA 35
+#define SIZE_OF_EEPROM_DATA 37
 #define SOLENOID_MAP_SIZE 20
 #define TIMING_SIZE 10
 
 //TODO: Add PACKED compiler Flag
-typedef union
+typedef union __attribute__ ((packed))
 {
 	uint8_t packedData[SIZE_OF_EEPROM_DATA];
-	struct{
+	struct __attribute__ ((packed)){
 		uint8_t Version;
 		uint8_t Size;
 		uint8_t solenoidMap[SOLENOID_MAP_SIZE];
 		uint8_t uds_nmTiming[TIMING_SIZE];
 		bool Security_FalseAccessAttempt; //DPRS 1352
 		int Security_ExtraSeedValueForRand;
-
-		//If more data is added to the EEPROM, incremement the packedData size above.
+		/******** READ ME: ***********
+		 * If more data is added to the EEPROM, update the packedData size above.
+		 * In production Data should only be added to the end of the EEPROM To
+		 * avoid any and all failures of data being misaligned
+		 */
 	} dataStruct;
 }EEPROMData_t;
 
-void EEPROM_init();
+int EEPROM_init();
 bool EEPROM_GetFalseAccessAttempt();
 void EEPROM_SetFlaseAccessAttempt(bool input);
 int EEPROM_GetExtraSeedValueForRand();
