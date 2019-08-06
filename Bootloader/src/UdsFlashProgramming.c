@@ -41,7 +41,7 @@ MemoryIndexMap fl_MemoryIndexMap[1] = {
 #define BUFFER_FREE   1
 #define BUFFER_INUSE  0
 static data_buffer_t bufferPool[BUFFERS_IN_POOL];
-static uint8_t bufferPoolData[ BUFFER_SIZE * BUFFERS_IN_POOL ];
+static uint8_t bufferPoolData[ BUFFER_SIZE * BUFFERS_IN_POOL ] __attribute__((section(".buffer_ram")));
 static uint8_t bufferPoolFree[BUFFERS_IN_POOL];
 static uint8_t bufferPoolInitialized = 0;
 SemaphoreHandle_t bufferMutex = NULL;
