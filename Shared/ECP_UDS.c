@@ -68,21 +68,14 @@ static uint8_t  SameSequenceNumberCounter = 0;
 
 /*--Prototypes--*/
 void PositiveResponseMessageDiagnosticSessionControl(uint8_t);
-void NegativeResponseMessageDiagnosticSessionControl(uint8_t);
 void PositiveResponseMessageCommunicationControl(uint8_t);
-void NegativeResponseMessageCommunicationControl(uint8_t);
 void PositiveResponseMessageTesterPresent(uint8_t);
-void NegativeResponseMessageTesterPresent(uint8_t);
 void PositiveResponseMessageControlDTCSetting(uint8_t);
-void NegativeResponseMessageControlDTCSetting(uint8_t);
 // VANTEON ADDED
 void PositiveResponseMessageSecurityAccess(uint8_t);
 void PositiveResponseMessageSecurityAccessWithSeed(uint8_t, uint16_t);
-void NegativeResponseMessageSecurityAccess(uint8_t);
 void PositiveResponseMessageWriteDataByIdentifier( uint16_t dataIdentifier);
-void NegativeResponseMessageWriteDataByIdentifier( uint8_t SubFunction);
 void PositiveResponseMessageReadDataByIdentifier( uint16_t dataIdentifier, uint8_t *data, int dataSize);
-void NegativeResponseMessageReadDataByIdentifier( uint8_t SubFunction);
 void PositiveResponseMessageRoutineControl( uint8_t SubFunction, uint16_t RoutineIdentifier, uint8_t * status, uint8_t statusLen);
 
 void WriteDataByIdentifierWriteSWFingerPrint(  uint8_t * data  );
@@ -91,11 +84,10 @@ void RoutineControlRoutineCheckMemory( uint8_t * data );
 void RoutineControlRoutineControlFailSafeReaction( uint8_t * data );
 void RoutineControlRoutineCheckCompatibilityDependencies( uint8_t * data );
 void PositiveResponseMessageDownloadRequest( uint8_t LengthFormat, uint32_t MaxBlockLength);
-void NegativeResponseMessageGeneric( uint8_t SubFunction, uint8_t ResponseCode);
+void NegativeResponseMessage( uint8_t SubFunction, uint8_t ResponseCode);
 void PositiveResponseMessageTransferData( uint8_t SequenceNumber, uint8_t * data, uint32_t DataSize);
 void PositiveResponseMessageTransferExit( void );
 // END VANTEON ADDED
-void NegativeResponseMessageWriteDataByIdentifier(uint8_t);
 /*--CODE--*/
 
 
@@ -199,7 +191,7 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 					UDSMode = ExtendedDiagnosticSession;
 					break;
 				default:
-					NegativeResponseMessageDiagnosticSessionControl(SubFunctionNotSupported);
+					NegativeResponseMessage(DiagnosticSessionControl,SubFunctionNotSupported);
 					break;
 			} //End Switch data[1]
 			break;
@@ -218,7 +210,7 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 					ComMode = EnableRxAndTx;
 					break;
 				default:
-					NegativeResponseMessageCommunicationControl(SubFunctionNotSupported);
+					NegativeResponseMessage(CommunicationControl,SubFunctionNotSupported);
 					break;
 			} //End Switch data[1]
 			break;
@@ -233,7 +225,7 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 					TesterPresentStat = false;
 					break;
 				default:
-					NegativeResponseMessageTesterPresent(SubFunctionNotSupported);
+					NegativeResponseMessage(TesterPresent, SubFunctionNotSupported);
 					break;
 			} //End Switch data[1]
 			break;
@@ -255,7 +247,7 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 					DTCSetting = Off;
 					break;
 				default:
-					NegativeResponseMessageControlDTCSetting(SubFunctionNotSupported);
+					NegativeResponseMessage(ControlDtcSetting,SubFunctionNotSupported);
 					break;
 			} //End Switch data[1]
 			break;
@@ -284,24 +276,24 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 							PositiveResponseMessageSecurityAccessWithSeed(accessType, seed);
 							break;
 						case SA_TIME_DELAY_NOT_EXPIRED:
-							NegativeResponseMessageSecurityAccess(RequiredTimeDelayNotExpired);
+							NegativeResponseMessage(SecurityAccess,RequiredTimeDelayNotExpired);
 							break;
 						case SA_DENIED:
 							//This error will appear if the system is asked to generate a
 							//seed for a not implemented/allowed security access.
 							//UDS 677
-							NegativeResponseMessageSecurityAccess(SubFunctionNotSupported);
+							NegativeResponseMessage(SecurityAccess,SubFunctionNotSupported);
 							break;
 						case SA_REQUEST_SEQUENCE_ERROR:
-							NegativeResponseMessageSecurityAccess(RequestSequenceError);
+							NegativeResponseMessage(SecurityAccess,RequestSequenceError);
 							break;
 						default:
-							NegativeResponseMessageSecurityAccess(ConditionsNotCorrect);
+							NegativeResponseMessage(SecurityAccess,ConditionsNotCorrect);
 							break;
 					}
 #else
 					// TODO: make sure correct response code is sent
-					NegativeResponseMessageSecurityAccess(SubFunctionNotSupported);
+					NegativeResponseMessage(SecurityAccess, SubFunctionNotSupported);
 #endif
 					break;
 				}
@@ -311,7 +303,7 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 #ifdef FLASHLOADER
 					if(*Msg_Size != 4)
 					{
-						NegativeResponseMessageSecurityAccess(IncorrectMessageLengthOrInvalidFormat);
+						NegativeResponseMessage(SecurityAccess,IncorrectMessageLengthOrInvalidFormat);
 						break;
 					}
 					uint16_t key = data[2]<<8 | data[3];
@@ -321,20 +313,20 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 					switch(response)
 					{
 					case SA_POSITIVE_RESPONSE: 		PositiveResponseMessageSecurityAccess(accessType); 				break;
-					case SA_INVALID_KEY: 			NegativeResponseMessageSecurityAccess(InvalidKey); 				break;
-					case SA_REQUEST_SEQUENCE_ERROR: NegativeResponseMessageSecurityAccess(RequestSequenceError); 	break;
-					default: 						NegativeResponseMessageSecurityAccess(ConditionsNotCorrect); 	break;
+					case SA_INVALID_KEY: 			NegativeResponseMessage(SecurityAccess,InvalidKey); 				break;
+					case SA_REQUEST_SEQUENCE_ERROR: NegativeResponseMessage(SecurityAccess,RequestSequenceError); 	break;
+					default: 						NegativeResponseMessage(SecurityAccess,ConditionsNotCorrect); 	break;
 					}
 
 #else
 					// TODO: make sure correct response code is sent
-					NegativeResponseMessageSecurityAccess(SubFunctionNotSupported);
+					NegativeResponseMessage(SecurityAccess,SubFunctionNotSupported);
 #endif
 					break;
 				}
 				default:
 					//UDS 677
-					NegativeResponseMessageSecurityAccess(SubFunctionNotSupported);
+					NegativeResponseMessage(SecurityAccess,SubFunctionNotSupported);
 					break;
 			} //End Switch
 			break;
@@ -367,7 +359,7 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 					break;
 				}
 				default:
-					NegativeResponseMessageWriteDataByIdentifier(RequestOutOfRange);
+					NegativeResponseMessage(WriteDataByIdentifier,RequestOutOfRange);
 					break;
 			} //End Switch DataIdentifier
 			break;
@@ -515,7 +507,7 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 						break;
 					}
 					default:
-						NegativeResponseMessageWriteDataByIdentifier(RequestOutOfRange);
+						NegativeResponseMessage(WriteDataByIdentifier,RequestOutOfRange);
 						break;
 				}
 			}
@@ -555,26 +547,26 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 
 				if ( ExpectedMessageSize != *Msg_Size) {
 					// Invalid message size UDS 934
-					NegativeResponseMessageGeneric(RequestDownload, IncorrectMessageLengthOrInvalidFormat);
+					NegativeResponseMessage(RequestDownload, IncorrectMessageLengthOrInvalidFormat);
 					break;
 				}
 
 				if (UdsFlashProgramming_DownloadActive()) {
 					// Download in progress UDS 935
-					NegativeResponseMessageGeneric(RequestDownload, ConditionsNotCorrect);
+					NegativeResponseMessage(RequestDownload, ConditionsNotCorrect);
 					break;
 				}
 
 				// if data format is not 0x00 ( no compression, no encryption ) send negative response
 				if (DataFormatIdentifier != 0x00) {
 					// unsupported Data format Identifier UDS 936
-					NegativeResponseMessageGeneric(RequestDownload, RequestOutOfRange);
+					NegativeResponseMessage(RequestDownload, RequestOutOfRange);
 					break;
 				}
 
 				if (securityAccess_isLocked(SA_LEVEL_MANUFACTURING_PRODUCTION) ) {
 					// FlashLoader is locked UDS 937
-					NegativeResponseMessageGeneric(RequestDownload, SecurityAccessDenied);
+					NegativeResponseMessage(RequestDownload, SecurityAccessDenied);
 					break;
 				}
 
@@ -608,11 +600,11 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 					LastTransferDataSequenceNumber = 0;
 				} else {
 					// Unable to handle request UDS 938
-					NegativeResponseMessageGeneric(RequestDownload, UploadDownloadNotAccepted);
+					NegativeResponseMessage(RequestDownload, UploadDownloadNotAccepted);
 				}
 			}
 #else
-			NegativeResponseMessageGeneric(RequestDownload, ServiceNotSupportedInActiveSession);
+			NegativeResponseMessage(RequestDownload, ServiceNotSupportedInActiveSession);
 #endif
 			break; // end case RequestDownload
 
@@ -629,20 +621,20 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 
 			if (  *Msg_Size > transferDataMaxSize) {
 				// Invalid message size UDS 1010, FLASH 152
-				NegativeResponseMessageGeneric(TransferData, IncorrectMessageLengthOrInvalidFormat);
+				NegativeResponseMessage(TransferData, IncorrectMessageLengthOrInvalidFormat);
 				break;
 			}
 
 			// TODO: UDS 1011 is for both download and upload, only download is implemented
 			if (!UdsFlashProgramming_DownloadActive()) {
 				// no Download Request in progress UDS 1011
-				NegativeResponseMessageGeneric(TransferData, ConditionsNotCorrect);
+				NegativeResponseMessage(TransferData, ConditionsNotCorrect);
 				break;
 			}
 
 			if (( SequenceNumber != LastTransferDataSequenceNumber) && (SequenceNumber != ExpectedTransferDataSequenceNumber))  {
 				// Invalid sequence number UDS 983, 1015
-				NegativeResponseMessageGeneric(TransferData, WrongBlockSequenceNumber);
+				NegativeResponseMessage(TransferData, WrongBlockSequenceNumber);
 				break;
 			}
 
@@ -651,7 +643,7 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 				SameSequenceNumberCounter++;
 				if (SameSequenceNumberCounter > 5 ) {
 					// send suspended
-					NegativeResponseMessageGeneric(TransferData, TransferDataSuspended);
+					NegativeResponseMessage(TransferData, TransferDataSuspended);
 					// TODO: any thing else Needed here?
 
 				} else {
@@ -682,20 +674,20 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 						}
 						LastTransferDataSequenceNumber = SequenceNumber;
 						SameSequenceNumberCounter = 0;
-						NegativeResponseMessageGeneric(TransferData, RequestCorrectRecievedResponsePending);
+						NegativeResponseMessage(TransferData, RequestCorrectRecievedResponsePending);
 					} else {
 						// Unable to post message UDS 1013
-						NegativeResponseMessageGeneric(TransferData, BusyRepeatRequest);
+						NegativeResponseMessage(TransferData, BusyRepeatRequest);
 					}
 				} else {
 					// Unable get data buffer UDS 1013
-					NegativeResponseMessageGeneric(TransferData, BusyRepeatRequest);
+					NegativeResponseMessage(TransferData, BusyRepeatRequest);
 				}
 			}
 		}
 
 #else
-			NegativeResponseMessageGeneric(RequestDownload, ServiceNotSupportedInActiveSession);
+			NegativeResponseMessage(RequestDownload, ServiceNotSupportedInActiveSession);
 #endif
 			break; // end case TransferData
 		case RequestTransferExit:
@@ -703,19 +695,19 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 		{
 			if ( *Msg_Size != 1) {
 				// Invalid message size UDS 1037
-				NegativeResponseMessageGeneric(RequestTransferExit, IncorrectMessageLengthOrInvalidFormat);
+				NegativeResponseMessage(RequestTransferExit, IncorrectMessageLengthOrInvalidFormat);
 				break;
 			}
 
 			if (!UdsFlashProgramming_DownloadComplete()) {
 				// Invalid message size UDS 1038
-				NegativeResponseMessageGeneric(RequestTransferExit, RequestSequenceError);
+				NegativeResponseMessage(RequestTransferExit, RequestSequenceError);
 				break;
 			}
 
 			if (!UdsFlashProgramming_DownloadActive()) {
 				// Invalid message size UDS 1040
-				NegativeResponseMessageGeneric(RequestTransferExit, RequestSequenceError);
+				NegativeResponseMessage(RequestTransferExit, RequestSequenceError);
 				break;
 			}
 
@@ -725,17 +717,17 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 				PositiveResponseMessageTransferExit( );
 			} else {
 				// Unable to post message UDS 1036
-				NegativeResponseMessageGeneric(RequestTransferExit, BusyRepeatRequest);
+				NegativeResponseMessage(RequestTransferExit, BusyRepeatRequest);
 			}
 		}
 #else
-			NegativeResponseMessageGeneric(RequestTransferExit, ServiceNotSupportedInActiveSession);
+			NegativeResponseMessage(RequestTransferExit, ServiceNotSupportedInActiveSession);
 #endif
 			break; // end case RequestTransferExit
 
 			// end VANTEON ADDED
 		default:
-			NegativeResponseMessageTesterPresent(SubFunctionNotSupported);
+			NegativeResponseMessage(TesterPresent,SubFunctionNotSupported);
 			break;
 	}
 }
@@ -750,7 +742,7 @@ void WriteDataByIdentifierWriteSWFingerPrint( uint8_t * data )
 #ifdef FLASHLOADER
 	if (securityAccess_isLocked(SA_LEVEL_MANUFACTURING_PRODUCTION) ) {
 		// FlashLoader is locked
-		NegativeResponseMessageWriteDataByIdentifier(SecurityAccessDenied);
+		NegativeResponseMessage(WriteDataByIdentifier,SecurityAccessDenied);
 	} else {
 
 		// TODO: this may not be correct
@@ -781,14 +773,14 @@ void RoutineControlRoutineEraseMemory( uint8_t * data )
 #ifdef FLASHLOADER
 	if (securityAccess_isLocked(SA_LEVEL_MANUFACTURING_PRODUCTION) ) {
 		// FlashLoader is locked
-		NegativeResponseMessageGeneric(RoutineControl,SecurityAccessDenied);
+		NegativeResponseMessage(RoutineControl,SecurityAccessDenied);
 		return;
 	}
 
 	// FLASH 132 - Subfunctions StopRoutine and RequestRoutineResult not supported
 	// TODO: Table 10.1-1 only lists StartRoutinePPR, should StartRoutineNPPR be supported?
 	if ((subFunction != StartRoutinePPR) && (subFunction != StartRoutineNPPR)) {
-		NegativeResponseMessageGeneric(RoutineControl,SubFunctionNotSupported);
+		NegativeResponseMessage(RoutineControl,SubFunctionNotSupported);
 	}
 
 	fl_message_t message;
@@ -798,15 +790,15 @@ void RoutineControlRoutineEraseMemory( uint8_t * data )
 	if (UdsFlashProgramming_SendMessage(&message) ) {
 		//  Negative Response with pending positive response
 		// TODO: Question should this negative response be suppressed if StartRoutineNPPR?
-		NegativeResponseMessageGeneric(RoutineControl,RequestCorrectRecievedResponsePending);
+		NegativeResponseMessage(RoutineControl,RequestCorrectRecievedResponsePending);
 	} else {
 		// couldn't queue message
-		NegativeResponseMessageGeneric(RoutineControl,BusyRepeatRequest);
+		NegativeResponseMessage(RoutineControl,BusyRepeatRequest);
 	}
 #else
 	//TODO: Is this the correct response -- JASH
 	// updated to ServiceNotSupportedInActiveSession which should be the correct response - JOTT
-	NegativeResponseMessageGeneric(RoutineControl,ServiceNotSupportedInActiveSession);
+	NegativeResponseMessage(RoutineControl,ServiceNotSupportedInActiveSession);
 
 #endif
 }
@@ -835,29 +827,11 @@ void PositiveResponseMessageDiagnosticSessionControl(uint8_t SubFunction)
 	ret = isotp_send(&g_phylink, g_isotpPhySendBuf, payload_size);
 }
 
-void NegativeResponseMessageDiagnosticSessionControl(uint8_t SubFunction)
-{
-	g_isotpPhySendBuf[0]= 0x7F;
-	g_isotpPhySendBuf[1]= DiagnosticSessionControl;
-	g_isotpPhySendBuf[2]= SubFunction;
-	payload_size = 3;
-	ret = isotp_send(&g_phylink, g_isotpPhySendBuf, payload_size);
-}
-
 void PositiveResponseMessageCommunicationControl(uint8_t SubFunction)
 {
 	g_isotpPhySendBuf[0]= 0x68;
 	g_isotpPhySendBuf[1]= SubFunction;
 	payload_size = 2;
-	ret = isotp_send(&g_phylink, g_isotpPhySendBuf, payload_size);
-}
-
-void NegativeResponseMessageCommunicationControl(uint8_t SubFunction)
-{
-	g_isotpPhySendBuf[0]= 0x7F;
-	g_isotpPhySendBuf[1]= CommunicationControl;
-	g_isotpPhySendBuf[2]= SubFunction;
-	payload_size = 3;
 	ret = isotp_send(&g_phylink, g_isotpPhySendBuf, payload_size);
 }
 
@@ -869,28 +843,11 @@ void PositiveResponseMessageTesterPresent(uint8_t SubFunction)
 	ret = isotp_send(&g_phylink, g_isotpPhySendBuf, payload_size);
 }
 
-void NegativeResponseMessageTesterPresent(uint8_t SubFunction)
-{
-	g_isotpPhySendBuf[0]= 0x7F;
-	g_isotpPhySendBuf[1]= TesterPresent;
-	g_isotpPhySendBuf[2]= SubFunction;
-	payload_size = 3;
-	ret = isotp_send(&g_phylink, g_isotpPhySendBuf, payload_size);
-}
 void PositiveResponseMessageControlDTCSetting(uint8_t SubFunction)
 {
 	g_isotpPhySendBuf[0]= 0xC5;
 	g_isotpPhySendBuf[1]= SubFunction;
 	payload_size = 2;
-	ret = isotp_send(&g_phylink, g_isotpPhySendBuf, payload_size);
-}
-
-void NegativeResponseMessageControlDTCSetting(uint8_t SubFunction)
-{
-	g_isotpPhySendBuf[0]= 0x7F;
-	g_isotpPhySendBuf[1]= ControlDtcSetting;
-	g_isotpPhySendBuf[2]= SubFunction;
-	payload_size = 3;
 	ret = isotp_send(&g_phylink, g_isotpPhySendBuf, payload_size);
 }
 
@@ -914,15 +871,6 @@ void PositiveResponseMessageSecurityAccessWithSeed(uint8_t SubFunction, uint16_t
 	ret = isotp_send(&g_phylink, g_isotpPhySendBuf, payload_size);
 }
 
-void NegativeResponseMessageSecurityAccess(uint8_t SubFunction)
-{
-	g_isotpPhySendBuf[0]= 0x7F;
-	g_isotpPhySendBuf[1]= SecurityAccess;
-	g_isotpPhySendBuf[2]= SubFunction;
-	payload_size = 3;
-	ret = isotp_send(&g_phylink, g_isotpPhySendBuf, payload_size);
-}
-
 void PositiveResponseMessageWriteDataByIdentifier( uint16_t dataIdentifier)
 {
 	// requirements UDS 795, UDS 798
@@ -930,16 +878,6 @@ void PositiveResponseMessageWriteDataByIdentifier( uint16_t dataIdentifier)
 	// NOTE: dataIdentifier is sent high byte first
 	g_isotpPhySendBuf[1] = (uint8_t)((dataIdentifier & 0xFF00) >> 8) ;
 	g_isotpPhySendBuf[2] = (uint8_t)((dataIdentifier & 0x00FF)) ;
-	payload_size = 3;
-	ret = isotp_send(&g_phylink, g_isotpPhySendBuf, payload_size);
-}
-
-void NegativeResponseMessageWriteDataByIdentifier( uint8_t SubFunction)
-{
-	// requirements UDS 799
-	g_isotpPhySendBuf[0]= 0x7F;
-	g_isotpPhySendBuf[1]= WriteDataByIdentifier;
-	g_isotpPhySendBuf[2]= SubFunction;
 	payload_size = 3;
 	ret = isotp_send(&g_phylink, g_isotpPhySendBuf, payload_size);
 }
@@ -955,16 +893,6 @@ void PositiveResponseMessageReadDataByIdentifier( uint16_t dataIdentifier, uint8
 	//TODO: Perform some error checking around dataSize
 	memcpy(&g_isotpPhySendBuf[3],data,dataSize);
 	payload_size = 3 + dataSize;
-	ret = isotp_send(&g_phylink, g_isotpPhySendBuf, payload_size);
-}
-
-void NegativeResponseMessageReadDataByIdentifier( uint8_t SubFunction)
-{
-	// requirements UDS 799
-	g_isotpPhySendBuf[0]= 0x7F;
-	g_isotpPhySendBuf[1]= ReadDataByIdentifier;
-	g_isotpPhySendBuf[2]= SubFunction;
-	payload_size = 3;
 	ret = isotp_send(&g_phylink, g_isotpPhySendBuf, payload_size);
 }
 
@@ -1034,7 +962,7 @@ void PositiveResponseMessageTransferExit( void )
 }
 
 
-void NegativeResponseMessageGeneric( uint8_t SubFunction, uint8_t ResponseCode)
+void NegativeResponseMessage( uint8_t SubFunction, uint8_t ResponseCode)
 {
 	g_isotpPhySendBuf[0]= 0x7F;
 	g_isotpPhySendBuf[1]= SubFunction;
