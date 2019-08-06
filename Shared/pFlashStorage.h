@@ -20,7 +20,8 @@ typedef union
 {
 	uint8_t allData[PFLASH_DATA_SIZE];
 	struct{
-		uint16_t ApplicationVersionNumber;
+		uint16_t VersionNumber;
+		uint16_t MinimumHardwareVersionSupported;
 	}dataStruct;
 }pFLashData_t;
 
