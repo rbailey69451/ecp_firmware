@@ -104,7 +104,15 @@ void rtos_start( void )
  */
     POWER_SYS_Init(&powerConfigsArr, POWER_MANAGER_CONFIG_CNT, &powerStaticCallbacksConfigsArr, POWER_MANAGER_CALLBACK_CNT);
 
-    EEPROM_init();
+    ret = EEPROM_init();
+	if(ret != STATUS_SUCCESS)
+	{
+		while(1)
+		{
+		//Major error with EEPROM
+		}
+	}
+    pFlashStorage_init();
 	/*
 	** Create a  queue. Currently used store a message struct.
 	*/

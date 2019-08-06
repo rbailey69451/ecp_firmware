@@ -33,6 +33,7 @@
 #include "flexcan_driver.h"
 
 #include "ECP_UDS.h"
+#include "pFlashStorage.h"
 
 /*** VANTEON ADDED TEST CODE ****/
 void TestTask_main(void * argument);
@@ -54,6 +55,15 @@ TaskHandle_t	UdsFlashProgram = NULL;
 TaskHandle_t	ECP_UDS1 = NULL;
 
 uint8_t sleep_flag;
+
+/*Store data into PFLASH*/
+const pFLashData_t pFlashData __attribute__((section(".flash_buffer"))) =
+{
+	.dataStruct =
+	{
+			.ApplicationVersionNumber = 0x12
+	}
+};
 
 /**********************************************************************************************
  	 	 	 	 	 	 	 	 NXP Hardware set up
@@ -96,6 +106,7 @@ void rtos_start( void )
     		//Major error with EEPROM
     	}
     }
+    pFlashStorage_init();
     securityAccess_Init(); //Requires EEPROM
 
 	sleep_flag=AWAKE;
