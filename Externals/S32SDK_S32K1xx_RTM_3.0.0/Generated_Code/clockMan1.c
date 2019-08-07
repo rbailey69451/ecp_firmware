@@ -91,20 +91,6 @@ peripheral_clock_config_t peripheralClockConfig0[NUM_OF_PERIPHERAL_CLOCKS_0] = {
 		.divider          = DIVIDE_BY_ONE,
 	},
     {
-        .clockName        = LPSPI0_CLK,
-        .clkGate          = true,
-        .clkSrc           = CLK_SRC_SIRC_DIV1,
-        .frac             = MULTIPLY_BY_ONE,
-        .divider          = DIVIDE_BY_ONE,
-    },
-    {
-        .clockName        = LPSPI1_CLK,
-        .clkGate          = true,
-        .clkSrc           = CLK_SRC_SIRC_DIV1,
-        .frac             = MULTIPLY_BY_ONE,
-        .divider          = DIVIDE_BY_ONE,
-    },
-    {
         .clockName        = PORTA_CLK,
         .clkGate          = true,
         .clkSrc           = CLK_SRC_OFF,
@@ -266,7 +252,7 @@ clock_manager_user_config_t clockMan1_InitConfig0 = {
             .initialize       = true,                                /*!< Initialize    */
             .enableMscm       = true,                                /*!< CGCMSCM       */
             .enableMpu        = true,                                /*!< CGCMPU        */
-            .enableDma        = true,                                /*!< CGCDMA        */
+            .enableDma        = false,                                /*!< CGCDMA        */
             .enableErm        = true,                                /*!< CGCERM        */
             .enableEim        = true,                                /*!< CGCEIM        */
         },
