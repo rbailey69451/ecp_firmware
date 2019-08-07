@@ -35,7 +35,10 @@
  */
 uint8_t	UDSMode,ComMode,TesterPresentStat,DTCSetting;
 
+int UDS_init();
 void IMI_UDS(void * argument);
+uint8_t * UDS_GetIsotpPhySendBuf();
+void UDS_ReturnIsotpPhySendBuf();
 
 /* Diagnostic Session Types */
 typedef enum {
@@ -235,7 +238,6 @@ IsoTpLink g_phylink, g_funclink;
 
 /* Allocate send and receive buffer  in RAM */
 uint8_t g_isotpPhyRecvBuf[512];
-uint8_t g_isotpPhySendBuf[512];
 /* currently functional addressing is not supported with multi-frame messages */
 uint8_t g_isotpFuncRecvBuf[8];
 uint8_t g_isotpFuncSendBuf[8];

@@ -96,7 +96,7 @@ void rtos_start( void )
 
     initVEPS();
 
-    isotpInit();
+
 
     ret = EEPROM_init();
     if(ret != STATUS_SUCCESS)
@@ -108,6 +108,15 @@ void rtos_start( void )
     }
     pFlashStorage_init();
     securityAccess_Init(); //Requires EEPROM
+    ret = UDS_init();
+    if(ret != STATUS_SUCCESS)
+	{
+		while(1)
+		{
+			//Sempharore not able to be created
+		}
+	}
+    isotpInit(); //Must call UDS_init first!l
 
 	sleep_flag=AWAKE;
 /*

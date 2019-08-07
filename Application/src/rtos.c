@@ -96,7 +96,7 @@ void rtos_start( void )
     ADC_init();
     initVEPS();
     valveInit();
-    isotpInit();
+
 
 
 	sleep_flag=SLEEPING;
@@ -114,6 +114,18 @@ void rtos_start( void )
 		}
 	}
     pFlashStorage_init();
+    ret = UDS_init();
+    if(ret != STATUS_SUCCESS)
+	{
+		while(1)
+		{
+			//Sempharore not able to be created
+		}
+	}
+    isotpInit(); //Must call UDS_init first!l
+
+
+
 	/*
 	** Create a  queue. Currently used store a message struct.
 	*/
