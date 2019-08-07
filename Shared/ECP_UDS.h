@@ -37,6 +37,7 @@ uint8_t	UDSMode,ComMode,TesterPresentStat,DTCSetting;
 
 int UDS_init();
 void IMI_UDS(void * argument);
+int UDS_GetIsotpPhySendBufSize();
 uint8_t * UDS_GetIsotpPhySendBuf();
 void UDS_ReturnIsotpPhySendBuf();
 

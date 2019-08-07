@@ -32,6 +32,8 @@
 // end VANTEON ADDED
 /*--Defines--*/
 
+#define PHYSICAL_BUFFER_SIZE 512
+#define FUNCTIONAL_BUFFER_SIZE 8
 
 /* Function declarations */
 void	UDS_parse (uint8_t *, uint16_t *);
@@ -44,12 +46,13 @@ IsoTpLink g_phylink, g_funclink;
 int	ret;
 uint16_t payload_size, out_size, tempp;
 
+
 /* Allocate send and receive buffer statically in RAM */
-uint8_t g_isotpPhyRecvBuf[512];
+uint8_t g_isotpPhyRecvBuf[PHYSICAL_BUFFER_SIZE];
 
 /* currently functional addressing is not supported with multi-frame messages */
-uint8_t g_isotpFuncRecvBuf[8];
-uint8_t g_isotpFuncSendBuf[8];
+uint8_t g_isotpFuncRecvBuf[FUNCTIONAL_BUFFER_SIZE];
+uint8_t g_isotpFuncSendBuf[FUNCTIONAL_BUFFER_SIZE];
 
 SemaphoreHandle_t xSemaphore = NULL;
 
@@ -139,7 +142,7 @@ void IMI_UDS(void * argument)
 		isotp_poll(&g_phylink);
 		isotp_poll(&g_funclink);
 
-		payload_size = 512;
+		payload_size = PHYSICAL_BUFFER_SIZE;
 		ret = isotp_receive(&g_phylink, g_isotpPhyRecvBuf, payload_size, &out_size);
 		if (ISOTP_RET_OK == ret) {
 			UDS_parse(g_isotpPhyRecvBuf,&out_size);
@@ -149,7 +152,7 @@ void IMI_UDS(void * argument)
 			 payload_size = 8;
 		}
 
-		payload_size = 8;
+		payload_size = FUNCTIONAL_BUFFER_SIZE;
 		ret = isotp_receive(&g_funclink, g_isotpFuncRecvBuf, payload_size, &out_size);
 		if (ISOTP_RET_OK == ret) {
 			/* Handle functional addressing message */
@@ -173,10 +176,15 @@ void IMI_UDS(void * argument)
 	}
 }
 
+int UDS_GetIsotpPhySendBufSize()
+{
+	return PHYSICAL_BUFFER_SIZE;
+}
+
 uint8_t * UDS_GetIsotpPhySendBuf()
 {
 	 xSemaphoreTake(xSemaphore,portMAX_DELAY);
-	 static uint8_t isotpPhySendBuf[512];
+	 static uint8_t isotpPhySendBuf[PHYSICAL_BUFFER_SIZE];
 	 return isotpPhySendBuf;
 }
 
@@ -613,7 +621,7 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 					// Format identifier is 0xn0 where n = number bytes used for MaxBlockLength
 					// Format Identifier 0x40 indicates 4 bytes for MaxBlockLength
 					// TODO: Question what is the max?? Need something better than hard coded numbers
-					transferDataMaxSize = (uint32_t)512;
+					transferDataMaxSize = (uint32_t)UDS_GetIsotpPhySendBufSize();
 					PositiveResponseMessageDownloadRequest((uint8_t)0x40, transferDataMaxSize);
 					// ExpectedTransferDataSequenceNumber starts at 1  UDS 978, uDS 979
 					ExpectedTransferDataSequenceNumber = 1;
