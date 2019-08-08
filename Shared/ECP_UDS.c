@@ -363,6 +363,15 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 						PositiveResponseMessageReadDataByIdentifier(DataIdentifier, SWdata, 3);
 						break;
 					}
+					case BootSoftwareVersionInformation:
+					{
+						uint8_t SWdata[3];
+						SWdata[0] = SWYEAR;
+						SWdata[1] = SWWEEK;
+						SWdata[2] = SWPATCH;
+						PositiveResponseMessageReadDataByIdentifier(DataIdentifier, SWdata, 3);
+						break;
+					}
 					case ECUModelType:
 					{
 						uint8_t ECUModel[1];
@@ -463,6 +472,22 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 					{
 						uint8_t ECUDVer[2];
 						ECUDVer[0] = 0x0;	//A001 002 30 99 release 2.8
+						ECUDVer[1] = 0x1b;	//
+						PositiveResponseMessageReadDataByIdentifier(DataIdentifier, ECUDVer, 2);
+						break;
+					}
+					case HardwareSupplierIdentification:
+					{
+						uint8_t ECUDVer[2];
+						ECUDVer[0] = 0xA5;	//IMI supplier TODO update
+						ECUDVer[1] = 0x1b;	//
+						PositiveResponseMessageReadDataByIdentifier(DataIdentifier, ECUDVer, 2);
+						break;
+					}
+					case SoftwareSupplierIdentification:
+					{
+						uint8_t ECUDVer[2];
+						ECUDVer[0] = 0xA5;	//IMI supplier TODO update
 						ECUDVer[1] = 0x1b;	//
 						PositiveResponseMessageReadDataByIdentifier(DataIdentifier, ECUDVer, 2);
 						break;
