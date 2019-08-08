@@ -213,6 +213,11 @@ void vApplicationIdleHook( void )
 		PINS_DRV_SetPinIntSel(PORTE, 4, PORT_DMA_INT_DISABLED);
 		INT_SYS_DisableIRQ(PORTE_IRQn);
 		PINS_DRV_ClearPortIntFlagCmd(PORTE);
+		//Turn the systick back on so RTOS does stuff
+
+		/* Configure SysTick to interrupt at the requested rate. */
+			S32_SysTick->RVR = ( configCPU_CLOCK_HZ / configTICK_RATE_HZ ) - 1UL;
+			S32_SysTick->CSR = ( ( 1UL << 2UL ) | ( 1UL << 1UL ) | ( 1UL << 0UL ) );
 
 
 // enable and initialize the CAN interface
