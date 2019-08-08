@@ -11,6 +11,7 @@
 #include <string.h>
 
 #include "UdsFlashProgramming.h"
+#include "ECP_UDS.h"
 /* Free rtos includes */
 #include "FreeRTOS.h"
 #include "task.h"
@@ -19,9 +20,8 @@
 /* make a size a multiple of 16 */
 
 #define TEST_START_ADDRESS   0x00040000
-#define TEST_INC_ADDRESS     0x00001000
+#define TEST_INC_ADDRESS     0x00000200
 #define TEST_MAX_ADDRESS     0x0007FFFF
-
 
 
 /* RTOS task that implements the UDS Application up date
@@ -33,19 +33,58 @@
  */
 void TestTask_main(void * argument)
 {
-
+	UDS_message_t UdsMessage;
 	// wait a bit for other tasks to start
-	vTaskDelay(1000/portTICK_PERIOD_MS);
+	vTaskDelay(pdMS_TO_TICKS(1000));
 
+#if 1
+	// UDS_PARSE test code
+	// Download request
+	uint8_t p = 0;
+	UdsMessage.data[p++] = RequestDownload;
+	UdsMessage.data[p++] = 0x00;	// Data format Should be 0x00
+	UdsMessage.data[p++] = 0x44;	// Size format
+	UdsMessage.data[p++] = 0x01;
+	UdsMessage.data[p++] = 0x23;
+	UdsMessage.data[p++] = 0x45;
+	UdsMessage.data[p++] = 0x67;
+	UdsMessage.data[p++] = 0x89;
+	UdsMessage.data[p++] = 0xAB;
+	UdsMessage.data[p++] = 0xCD;
+	UdsMessage.data[p++] = 0xEF;
+	UdsMessage.size = p;
+	UDS_SendMessage(&UdsMessage);
+
+	/* Send a test message to the UDS_Parse function */
+	UDS_message_t message;
+	message.data[0] = 0x27;
+	message.data[1] = 0x11;
+	message.size = 2;
+	UDS_SendMessage(&message);
+#endif
 	// TEST code
 	fl_message_t testMessage;
 	data_buffer_t * testBuffer = NULL;
 	uint32_t testCurrentAddress = TEST_START_ADDRESS;
 
+	testMessage.ID = FL_MESS_ERASE;
+	testMessage.payload.erase.index = MemoryAddressIndexApplication;
+	testMessage.payload.erase.surpressPPR = true;
+	UdsFlashProgramming_SendMessage(&testMessage);
+	while ( !UdsFlashProgramming_EraseComplete()) {
+		vTaskDelay(pdMS_TO_TICKS(20));
+	}
+
+	testMessage.ID = FL_MESS_REQUEST_DOWNLOAD;
+	testMessage.payload.reqDownload.start_address = testCurrentAddress;
+	testMessage.payload.reqDownload.size = testBuffer->buffer_size;
+	testMessage.payload.reqDownload.format = 0x00;
+	UdsFlashProgramming_SendMessage(&testMessage);
+
 	while (testCurrentAddress < TEST_MAX_ADDRESS) {
 		while((testBuffer = UdsFlashProgramming_GetBufferFromPool()) == NULL)
 		{
-			vTaskDelay(10 / portTICK_PERIOD_MS);
+			vTaskDelay(pdMS_TO_TICKS(10));
 		}
 
 
@@ -55,31 +94,19 @@ void TestTask_main(void * argument)
 		testBuffer->data_size = testBuffer->buffer_size;
 
 
-		testMessage.ID = FL_MESS_ADDRESS;
-		testMessage.payload.address.start_address = testCurrentAddress;
-		testMessage.payload.address.size = testBuffer->buffer_size;
-
-		UdsFlashProgramming_SendMessage(&testMessage);
-
-		testMessage.ID = FL_MESS_ERASE;
-		testMessage.payload.address.start_address = testCurrentAddress;
-		testMessage.payload.address.size = testBuffer->buffer_size;
-
-		UdsFlashProgramming_SendMessage(&testMessage);
-
-
-		testMessage.ID = FL_MESS_DATA;
+		testMessage.ID = FL_MESS_TRANSFER_DATA;
 		testMessage.payload.data.data_buffer = testBuffer;
 
 		UdsFlashProgramming_SendMessage(&testMessage);
 
-		vTaskDelay(200 / portTICK_PERIOD_MS);
-		testMessage.ID = FL_MESS_VERIFY;
-		testMessage.payload.address.start_address = testCurrentAddress;
-		testMessage.payload.address.size = testBuffer->buffer_size;
+		vTaskDelay(pdMS_TO_TICKS(100));
+
+		testMessage.ID = FL_MESS_CHECK;
+		testMessage.payload.reqDownload.start_address = testCurrentAddress;
+		testMessage.payload.reqDownload.size = testBuffer->buffer_size;
 		UdsFlashProgramming_SendMessage(&testMessage);
 
-		vTaskDelay(10 / portTICK_PERIOD_MS);
+		vTaskDelay(pdMS_TO_TICKS(10));
 		testCurrentAddress += TEST_INC_ADDRESS;
 	}
 
@@ -92,7 +119,7 @@ void TestTask_main(void * argument)
 	{
 		//wait here
 
-		vTaskDelay(10000 / portTICK_PERIOD_MS);
+		vTaskDelay(pdMS_TO_TICKS(10000));
 	}
 
 }

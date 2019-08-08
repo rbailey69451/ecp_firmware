@@ -33,6 +33,7 @@
 //#include "CAN2.h"
 #include "pwm_pal.h"
 #include "ECP_UDS.h"
+#include "EEPROM.h"
 
 
 
@@ -93,6 +94,7 @@ void rtos_start( void )
  */
     POWER_SYS_Init(&powerConfigsArr, POWER_MANAGER_CONFIG_CNT, &powerStaticCallbacksConfigsArr, POWER_MANAGER_CALLBACK_CNT);
 
+    EEPROM_init();
 	/*
 	** Create a  queue. Currently used store a message struct.
 	*/

@@ -26,6 +26,7 @@
 #include "UdsFlashProgramming.h"
 // TODO: Should Security be in shared code ??
 #include "securityAccess.h"
+#include "queue.h" //Used for testing Message Queues (Possibly useful for future Dev)
 #endif
 // end VANTEON ADDED
 /*--Defines--*/
@@ -48,6 +49,22 @@ uint8_t g_isotpPhySendBuf[512];
 /* currently functional addressing is not supported with multi-frame messages */
 uint8_t g_isotpFuncRecvBuf[8];
 uint8_t g_isotpFuncSendBuf[8];
+
+//VANETON ADDED
+#ifdef FLASHLOADER
+//For testing purposes we are adding a test case here
+//to test the UDS parse functions we have setup.
+static QueueHandle_t UDS_message_queue = 0;
+static UDS_message_t messageIn;
+
+// variable for tracking Download/upload data transfers
+static uint32_t transferDataMaxSize = 0;
+static uint8_t  ExpectedTransferDataSequenceNumber = 0;
+static uint8_t  LastTransferDataSequenceNumber = 0;
+static uint8_t  SameSequenceNumberCounter = 0;
+
+#endif
+//END VANTEON ADDED
 
 /*--Prototypes--*/
 void PositiveResponseMessageDiagnosticSessionControl(uint8_t);
@@ -74,6 +91,10 @@ void RoutineControlRoutineEraseMemory( uint8_t * data );
 void RoutineControlRoutineCheckMemory( uint8_t * data );
 void RoutineControlRoutineControlFailSafeReaction( uint8_t * data );
 void RoutineControlRoutineCheckCompatibilityDependencies( uint8_t * data );
+void PositiveResponseMessageDownloadRequest( uint8_t LengthFormat, uint32_t MaxBlockLength);
+void NegativeResponseMessageGeneric( uint8_t SubFunction, uint8_t ResponseCode);
+void PositiveResponseMessageTransferData( uint8_t SequenceNumber, uint8_t * data, uint32_t DataSize);
+void PositiveResponseMessageTransferExit( void );
 // END VANTEON ADDED
 void NegativeResponseMessageWriteDataByIdentifier(uint8_t);
 /*--CODE--*/
@@ -95,6 +116,22 @@ void IMI_UDS(void * argument)
 	ComMode = EnableRxAndTx;
 	TesterPresentStat = false;
 	DTCSetting = On;
+
+	//VANTEON ADDED
+#ifdef FLASHLOADER
+	//For testing purposes we are adding a test case here
+	//to test the UDS parse functions we have setup.
+	UDS_message_queue = xQueueCreate( 10, sizeof( UDS_message_t ) );
+	if( UDS_message_queue == 0 )
+	{
+		// Queue was not created and must not be used.
+		// TODO: add error handling
+		while(1) {
+
+		}
+	}
+#endif
+	//END VANTEON ADDED
 
 	for( ;; )
 	{
@@ -122,6 +159,17 @@ void IMI_UDS(void * argument)
 			 payload_size = 0;
 		}
 
+//VANTEON ADDED
+#ifdef FLASHLOADER
+		//For testing purposes we are adding a test case here
+		//to test the UDS parse functions we have setup.
+		if(xQueueReceive(UDS_message_queue, &messageIn, 0 ) == pdTRUE)
+		{
+			UDS_parse(messageIn.data,&messageIn.size);
+		}
+
+#endif
+//END VANTEON ADDED
 	}
 }
 
@@ -294,7 +342,7 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 		} //End CaseSecurityAccess
 		case WriteDataByIdentifier:
 		{
-			DataIdentifier = ((uint16_t)data[2]) << 8 | ((uint16_t)data[3]);
+			DataIdentifier = ((uint16_t)data[1]) << 8 | ((uint16_t)data[2]);
 
 			switch ( DataIdentifier )
 			{
@@ -512,6 +560,203 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 				}
 			}
 			break;
+		case RequestDownload:
+#ifdef FLASHLOADER
+			/* Request download Record definition
+			 * See 10747 tables 85 and 87 section 8.13
+			 * data[0]   - Request Download
+			 * data[1]   - Data format identifier
+			 * data[2]   - Address and Length Format Identifier
+			 * data[3-n] - Memory Address
+			 * data[(n+1) - k]   - Memory Size
+			 */
+			{
+				uint8_t DataFormatIdentifier = data[1];
+				uint8_t MemoryAddressSize = data[2] & 0x0F;
+				uint8_t MemoryDataSize = (data[2] & 0xF0) >> 4;
+				uint8_t DataIndex;
+				uint32_t MemoryAddess = 0;
+				uint32_t MemorySize = 0;
+				uint8_t ExpectedMessageSize = 3 + MemoryAddressSize + MemoryDataSize;
+
+				if ( ExpectedMessageSize != *Msg_Size) {
+					// Invalid message size UDS 934
+					NegativeResponseMessageGeneric(RequestDownload, IncorrectMessageLengthOrInvalidFormat);
+					break;
+				}
+
+				if (UdsFlashProgramming_DownloadActive()) {
+					// Download in progress UDS 935
+					NegativeResponseMessageGeneric(RequestDownload, ConditionsNotCorrect);
+					break;
+				}
+
+				// if data format is not 0x00 ( no compression, no encryption ) send negative response
+				if (DataFormatIdentifier != 0x00) {
+					// unsupported Data format Identifier UDS 936
+					NegativeResponseMessageGeneric(RequestDownload, RequestOutOfRange);
+					break;
+				}
+
+				if (securityAccess_isLocked(SA_LEVEL_MANUFACTURING_PRODUCTION) ) {
+					// FlashLoader is locked UDS 937
+					NegativeResponseMessageGeneric(RequestDownload, SecurityAccessDenied);
+					break;
+				}
+
+					// Parse memory address and size
+				DataIndex = 3;
+				for ( int i = 0; i < MemoryAddressSize; i++ ) {
+					MemoryAddess = MemoryAddess << 8;
+					MemoryAddess = MemoryAddess | data[DataIndex++];
+				}
+				for ( int i = 0; i < MemoryDataSize; i++ ) {
+					MemorySize = MemorySize << 8;
+					MemorySize = MemorySize | data[DataIndex++];
+				}
+
+				fl_message_t message;
+				message.ID = FL_MESS_REQUEST_DOWNLOAD;
+				message.payload.reqDownload.start_address = MemoryAddess;
+				message.payload.reqDownload.size = MemorySize;
+				message.payload.reqDownload.format = DataFormatIdentifier;
+				if (UdsFlashProgramming_SendMessage(&message) ) {
+					// MaxBlockLength is the MAX length of the TransferData message that can be received
+					// MaxBlockLength the size of the whole message including header and data
+					// Format identifier is 0xn0 where n = number bytes used for MaxBlockLength
+					// TODO: Question what is the max?? Need something better than hard coded numbers
+					transferDataMaxSize = (uint32_t)512;
+					PositiveResponseMessageDownloadRequest((uint8_t)0x40, transferDataMaxSize);
+					// ExpectedTransferDataSequenceNumber starts at 1  UDS 978, uDS 979
+					ExpectedTransferDataSequenceNumber = 1;
+					SameSequenceNumberCounter = 0;
+					LastTransferDataSequenceNumber = 0;
+				} else {
+					// Unable to handle request UDS 938
+					NegativeResponseMessageGeneric(RequestDownload, UploadDownloadNotAccepted);
+				}
+			}
+#else
+			NegativeResponseMessageGeneric(RequestDownload, ServiceNotSupportedInActiveSession);
+#endif
+			break; // end case RequestDownload
+
+		case TransferData:
+#ifdef FLASHLOADER
+		{
+			/* Transfer Data Record definition
+			 * See 10747 tables 93 and 94 section 8.15
+			 * data[0]   - TransferData
+			 * data[1]   - SequenceNumber
+			 * data[2-n] - data
+			 */
+			uint8_t SequenceNumber = data[1];
+
+			if (  *Msg_Size > transferDataMaxSize) {
+				// Invalid message size UDS 1010, FLASH 152
+				NegativeResponseMessageGeneric(TransferData, IncorrectMessageLengthOrInvalidFormat);
+				break;
+			}
+
+			// TODO: UDS 1011 is for both download and upload, only download is implemented
+			if (!UdsFlashProgramming_DownloadActive()) {
+				// no Download Request in progress UDS 1011
+				NegativeResponseMessageGeneric(TransferData, ConditionsNotCorrect);
+				break;
+			}
+
+			if (( SequenceNumber != LastTransferDataSequenceNumber) && (SequenceNumber != ExpectedTransferDataSequenceNumber))  {
+				// Invalid sequence number UDS 983, 1015
+				NegativeResponseMessageGeneric(TransferData, WrongBlockSequenceNumber);
+				break;
+			}
+
+			if ( SequenceNumber == LastTransferDataSequenceNumber) {
+				// same sequence number UDS 983, 984
+				SameSequenceNumberCounter++;
+				if (SameSequenceNumberCounter > 5 ) {
+					// send suspended
+					NegativeResponseMessageGeneric(TransferData, TransferDataSuspended);
+					// TODO: any thing else Needed here?
+
+				} else {
+					// send positive response
+					PositiveResponseMessageTransferData(SequenceNumber, NULL , 0);
+				}
+			}
+
+			if ( SequenceNumber == ExpectedTransferDataSequenceNumber) {
+				// process data block UDS 985
+				data_buffer_t * dataBuffer = NULL;
+				if ((dataBuffer = UdsFlashProgramming_GetBufferFromPool()) != NULL) {
+					dataBuffer->data_size = *Msg_Size - 2;
+					if (dataBuffer->data_size > dataBuffer->buffer_size) {
+						// TODO: better error handling than just trimming data
+						dataBuffer->data_size = dataBuffer->buffer_size;
+					}
+					fl_message_t message;
+					message.ID = FL_MESS_TRANSFER_DATA;
+					message.payload.data.data_buffer = dataBuffer;
+					if (UdsFlashProgramming_SendMessage(&message) ) {
+						// Sequence number wrap to 0 from 0xFF
+						if ( ExpectedTransferDataSequenceNumber == 0xFF) {
+							ExpectedTransferDataSequenceNumber = 0;
+						} else {
+							ExpectedTransferDataSequenceNumber = SequenceNumber + 1;
+						}
+						LastTransferDataSequenceNumber = SequenceNumber;
+						SameSequenceNumberCounter = 0;
+						NegativeResponseMessageGeneric(TransferData, RequestCorrectRecievedResponsePending);
+					} else {
+						// Unable to post message UDS 1013
+						NegativeResponseMessageGeneric(TransferData, BusyRepeatRequest);
+					}
+				} else {
+					// Unable get data buffer UDS 1013
+					NegativeResponseMessageGeneric(TransferData, BusyRepeatRequest);
+				}
+			}
+		}
+
+#else
+			NegativeResponseMessageGeneric(RequestDownload, ServiceNotSupportedInActiveSession);
+#endif
+			break; // end case TransferData
+		case RequestTransferExit:
+#ifdef FLASHLOADER
+		{
+			if ( *Msg_Size != 1) {
+				// Invalid message size UDS 1037
+				NegativeResponseMessageGeneric(RequestTransferExit, IncorrectMessageLengthOrInvalidFormat);
+				break;
+			}
+
+			if (!UdsFlashProgramming_DownloadComplete()) {
+				// Invalid message size UDS 1038
+				NegativeResponseMessageGeneric(RequestTransferExit, RequestSequenceError);
+				break;
+			}
+
+			if (!UdsFlashProgramming_DownloadActive()) {
+				// Invalid message size UDS 1040
+				NegativeResponseMessageGeneric(RequestTransferExit, RequestSequenceError);
+				break;
+			}
+
+			fl_message_t message;
+			message.ID = FL_MESS_TRANSFER_EXIT;
+			if (UdsFlashProgramming_SendMessage(&message) ) {
+				PositiveResponseMessageTransferExit( );
+			} else {
+				// Unable to post message UDS 1036
+				NegativeResponseMessageGeneric(RequestTransferExit, BusyRepeatRequest);
+			}
+		}
+#else
+			NegativeResponseMessageGeneric(RequestTransferExit, ServiceNotSupportedInActiveSession);
+#endif
+			break; // end case RequestTransferExit
+
 			// end VANTEON ADDED
 		default:
 			NegativeResponseMessageTesterPresent(SubFunctionNotSupported);
@@ -532,9 +777,10 @@ void WriteDataByIdentifierWriteSWFingerPrint( uint8_t * data )
 		NegativeResponseMessageWriteDataByIdentifier(SecurityAccessDenied);
 	} else {
 
+		// TODO: this may not be correct
 		fl_message_t message;
-		message.ID = FL_MESS_ADDRESS;
-		message.payload.address.start_address =
+		message.ID = FL_MESS_REQUEST_DOWNLOAD;
+		message.payload.reqDownload.start_address =
 				(((uint32_t)data[3]) << 24) | (((uint32_t)data[4]) << 16) | (((uint32_t)data[5]) << 8) | ((uint32_t)data[6]);
 		UdsFlashProgramming_SendMessage(&message);
 		PositiveResponseMessageWriteDataByIdentifier(dataIdentifier);
@@ -546,10 +792,15 @@ void WriteDataByIdentifierWriteSWFingerPrint( uint8_t * data )
 
 void RoutineControlRoutineEraseMemory( uint8_t * data )
 {
+	/* Routine Control Erase Memory Record definition
+	 * See 10747 table 82 section 8.12 and A0010023099 Table 65 section 6.2
+	 * data[0]   - Routine Control
+	 * data[1]   - subfunction
+	 * data[2-3] - RoutineIdentifier
+	 * data[4]   - addressFormatIdentifier (always 0x01)
+	 * data[5]   - MemoryAddressIndex
+	 */
 	uint8_t subFunction = data[1];
-	uint8_t RoutineIdentifier;
-
-	RoutineIdentifier = (((uint32_t)data[2]) << 8) | ((uint32_t)data[3]);
 
 #ifdef FLASHLOADER
 	if (securityAccess_isLocked(SA_LEVEL_MANUFACTURING_PRODUCTION) ) {
@@ -557,13 +808,25 @@ void RoutineControlRoutineEraseMemory( uint8_t * data )
 		NegativeResponseMessageRoutineControl(SecurityAccessDenied);
 	} else {
 
-		fl_message_t message;
-		message.ID = FL_MESS_ERASE;
-		// TODO: DOes a finger print need to be extracted?
-		UdsFlashProgramming_SendMessage(&message);
-		// TODO Probably should be Negative Response with pending
-		PositiveResponseMessageRoutineControl(subFunction, RoutineIdentifier, NULL, 0);
+		if ((subFunction == StartRoutinePPR) || (subFunction == StartRoutineNPPR)) {
+			fl_message_t message;
+			message.ID = FL_MESS_ERASE;
+			message.payload.erase.index = data[5];
+			message.payload.erase.surpressPPR = (subFunction == StartRoutineNPPR);
+			if (UdsFlashProgramming_SendMessage(&message) ) {
+				//  Negative Response with pending positive response
+				// TODO: Question should this negative response be suppressed if StartRoutineNPPR?
+				NegativeResponseMessageRoutineControl(RequestCorrectRecievedResponsePending);
+			} else {
+				// couldn't queue message
+				NegativeResponseMessageRoutineControl(BusyRepeatRequest);
+			}
+		}
 	}
+#else
+	//TODO: Is this the correct response -- JASH
+	// updated to ServiceNotSupportedInActiveSession which should be the correct response - JOTT
+	NegativeResponseMessageRoutineControl(ServiceNotSupportedInActiveSession);
 
 #endif
 }
@@ -755,4 +1018,81 @@ void NegativeResponseMessageRoutineControl( uint8_t responseCode)
 	payload_size = 3;
 	ret = isotp_send(&g_phylink, g_isotpPhySendBuf, payload_size);
 }
+void PositiveResponseMessageDownloadRequest( uint8_t LengthFormat, uint32_t MaxBlockLength)
+{
+	uint8_t MaxBlockLengthSize = LengthFormat >> 4;
+	uint8_t shift;
+
+	// requirements UDS 926, 929,
+	// table 86 in 10747 defines LengthFromat
+	g_isotpPhySendBuf[0]= 0x74;
+	g_isotpPhySendBuf[1]= LengthFormat;
+	// Store MaxBlockLength MSB first
+	shift = 8*(MaxBlockLengthSize - 1);
+	payload_size = 2;
+	for (int i = 0; i < MaxBlockLengthSize; i++) {
+		g_isotpPhySendBuf[payload_size++] = (uint8_t)((MaxBlockLength >> shift) & 0xFF);
+		shift -= 8;
+	}
+	ret = isotp_send(&g_phylink, g_isotpPhySendBuf, payload_size);
+}
+void PositiveResponseMessageTransferData( uint8_t SequenceNumber, uint8_t * data, uint32_t DataLen)
+{
+	// requirements UDS 998, 1004
+	g_isotpPhySendBuf[0]= 0x76;
+	g_isotpPhySendBuf[1]= SequenceNumber;
+	payload_size = 2;
+	// upload data
+	if ((data != NULL) && (DataLen != 0)) {
+		if (DataLen > (sizeof(g_isotpPhySendBuf)-payload_size)) {
+			// Data too big trim
+			DataLen = sizeof(g_isotpPhySendBuf)-payload_size;
+		}
+		for (int i = 0; i < DataLen; i++) {
+			g_isotpPhySendBuf[payload_size++] = data[i];
+		}
+	}
+	ret = isotp_send(&g_phylink, g_isotpPhySendBuf, payload_size);
+}
+void PositiveResponseMessageTransferExit( void )
+{
+	// requirements UDS 1029
+	g_isotpPhySendBuf[0]= 0x7;
+	payload_size = 1;
+	ret = isotp_send(&g_phylink, g_isotpPhySendBuf, payload_size);
+}
+
+
+void NegativeResponseMessageGeneric( uint8_t SubFunction, uint8_t ResponseCode)
+{
+	g_isotpPhySendBuf[0]= 0x7F;
+	g_isotpPhySendBuf[1]= SubFunction;
+	g_isotpPhySendBuf[2]= ResponseCode;
+	payload_size = 3;
+	ret = isotp_send(&g_phylink, g_isotpPhySendBuf, payload_size);
+}
+
+#ifdef FLASHLOADER
+//For testing purposes we are adding a test case here
+//to test the UDS parse functions we have setup.
+
+/* API call to send message to ECP_UDS task
+ *
+ * Function: UDS_SendMessage
+ * Input: 	message - message to send
+ * Return: 	0 if success, 1 if message couldn't be set
+ * Notes: 	The message is copied upon success
+ */
+int UDS_SendMessage(UDS_message_t* message)
+{
+	int ret_val = 1; // assume failure
+
+	if(UDS_message_queue != 0) {
+		if (xQueueSend( UDS_message_queue, message, 0 ) == pdTRUE) {
+			ret_val = 0;
+		}
+	}
+	return ret_val;
+}
+#endif
 // END VANTEON ADDED
