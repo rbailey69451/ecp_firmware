@@ -22,18 +22,16 @@
 #include "pin_mux.h"
 #include "pwrMan1.h"
 #include "EEPROM.h"
-#include "securityAccess.h"
 
 //Specific to the ECP project
-
 #include "BoardDefines.h"
 #include "CAN1.h"
-
 #include "CANMapping.h"
 #include "flexcan_driver.h"
-
 #include "ECP_UDS.h"
 #include "pFlashStorage.h"
+#include "BootManager.h"
+#include "securityAccess.h"
 
 /*** VANTEON ADDED TEST CODE ****/
 void TestTask_main(void * argument);
@@ -89,23 +87,32 @@ static QueueHandle_t xQueue1 = NULL;
 void rtos_start( void )
 {
 	int ret;
+	/******************************************************
+	 *     Initialization required for BootManager        *
+	 ******************************************************/
 
 	/* Configure the NVIC, LED outputs and button inputs. */
 	prvSetupHardware();
+	/* Init EEPROM */
+	ret = EEPROM_init();
+	if(ret != STATUS_SUCCESS)
+	{
+		while(1)
+		{
+			//The size of EEPROM does not match
+		}
+	}
+
+	/******************************************************
+	 *                   Run BootManager                  *
+	 ******************************************************/
+	BootManager_main();
+
+	/******************************************************
+	 *     Initialization required for FlashLoader        *
+	 ******************************************************/
     CAN1_Init();
-
     initVEPS();
-
-
-
-    ret = EEPROM_init();
-    if(ret != STATUS_SUCCESS)
-    {
-    	while(1)
-    	{
-    		//Major error with EEPROM
-    	}
-    }
     pFlashStorage_init();
     securityAccess_Init(); //Requires EEPROM
     ret = UDS_init();
@@ -116,39 +123,26 @@ void rtos_start( void )
 			//Sempharore not able to be created
 		}
 	}
-    isotpInit(); //Must call UDS_init first!l
+    isotpInit(); //Must call UDS_init first!
 
 	sleep_flag=AWAKE;
-/*
- * set up power mode initialization
- */
+    /* set up power mode initialization */
     POWER_SYS_Init(&powerConfigsArr, POWER_MANAGER_CONFIG_CNT, &powerStaticCallbacksConfigsArr, POWER_MANAGER_CALLBACK_CNT);
 
-	/*
-	** Create a  queue. Currently used store a message struct.
-	*/
-
-/*          start the can sends status task                                     */
+    /******************************************************
+	 *                   Initialize Tasks                 *
+	 ******************************************************/
 	xTaskCreate(CAN1_SendStatus, "CAN1_SendStatus", 256, NULL, 2, &can1_send);
-
-
 	xTaskCreate(UdsFlashProgramming_main, "Flash programming Main Task", 256, NULL, 2, &UdsFlashProgram);
-
 	xTaskCreate(CAN1_RecieveMessage, "CAN receive Task", 256, ( void * ) xQueue1, 2, &can1_rec);
-
-
-	/*			start the Valve transition monitoring task             */
 	xTaskCreate(IMI_UDS, "ECP UDS task", 256, NULL, 2, &ECP_UDS1);
-
-	/*** VANTEON ADDED TEST CODE ****/
-	/* use lower priority */
+	//TODO: This task is a vanton debugging task
 	xTaskCreate(TestTask_main, "Test task Task", 256, NULL, 2, NULL);
-	/*** End VANTEON ADDED TEST CODE ****/
 
-
-	/* Start the tasks and timer running. */
+    /******************************************************
+	 *              Start Freertos & Tasks                *
+	 ******************************************************/
 	vTaskStartScheduler();
-
 
 	/* If all is well, the scheduler will now be running, and the following line
 	will never be reached.  If the following line does execute, then there was

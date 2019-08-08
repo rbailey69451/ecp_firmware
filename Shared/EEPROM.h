@@ -10,8 +10,9 @@
 
 #include <stdbool.h>
 #include <stdint.h>
+#include "ECP_UDS.h"
 
-#define SIZE_OF_EEPROM_DATA 37
+#define SIZE_OF_EEPROM_DATA 59
 #define SOLENOID_MAP_SIZE 20
 #define TIMING_SIZE 10
 
@@ -30,6 +31,10 @@ typedef union __attribute__ ((packed))
 		uint8_t uds_nmTiming[TIMING_SIZE];
 		uint8_t Security_FalseAccessAttempt; //DPRS 1352
 		uint32_t Security_ExtraSeedValueForRand;
+		uint8_t SessionControl; //DiagnosticSessionTypes
+		uint8_t LogicalBlock1_StatusInformation;  //is block programmed correctly?
+		uint8_t LogicalBlock1_FingerPrint[20]; //TODO: Make this a struct?
+
 		/******** READ ME: ***********
 		 * If more data is added to the EEPROM, update the packedData size above.
 		 * In production Data should only be added to the end of the EEPROM To
@@ -45,6 +50,9 @@ int EEPROM_GetExtraSeedValueForRand();
 void EEPROM_SetExtraSeedValueForRand(int value);
 void EEPROM_GetSolenoidMap(uint8_t* solenoidMap);
 void EEPROM_SetSolenoidMap(uint8_t* solenoidMap);
-
+DiagnosticSessionTypes EEPROM_GetSessionControl();
+void EEPROM_SetSessionControl(DiagnosticSessionTypes value);
+uint8_t EEPROM_GetLogicalBlock1_StatusInformation();
+void EEPROM_SetLogicalBlock1_StatusInformation(uint8_t value);
 
 #endif /* EEPROM_H_ */

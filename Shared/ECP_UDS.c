@@ -206,18 +206,22 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 			{
 				case DefaultSessionPPR:
 					UDSMode = DefaultSession;
+					EEPROM_SetSessionControl(UDSMode);
 					PositiveResponseMessageDiagnosticSessionControl(DefaultSessionPPR);
 					break;
 				case ProgrammingSessionPPR:
 					UDSMode = ProgrammingSession;
+					EEPROM_SetSessionControl(UDSMode);
 					PositiveResponseMessageDiagnosticSessionControl(ProgrammingSessionPPR);
 					break;
 				case ExtendedDiagnosticSessionPPR:
 					UDSMode = ExtendedDiagnosticSession;
+					EEPROM_SetSessionControl(UDSMode);
 					PositiveResponseMessageDiagnosticSessionControl(ExtendedDiagnosticSessionPPR);
 					break;
 				case ExtendedDiagnosticSessionNPPR:
 					UDSMode = ExtendedDiagnosticSession;
+					EEPROM_SetSessionControl(UDSMode);
 					break;
 				default:
 					NegativeResponseMessage(DiagnosticSessionControl,SubFunctionNotSupported);

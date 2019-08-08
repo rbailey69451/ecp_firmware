@@ -10,6 +10,7 @@
 #include "EEPROM.h"
 #include "flash_driver.h"
 #include "flash1.h"
+#include "ECP_UDS.h" // DiagnosticSessionTypes
 
 /* Private Variables */
 EEPROMData_t EEPROMData;
@@ -34,7 +35,6 @@ int EEPROM_init()
 	}
 	return STATUS_SUCCESS;
 }
-
 
 /**
  * Access function for getting the "FalseAccessAttempts" variable
@@ -125,6 +125,49 @@ void EEPROM_SetNmTiming(uint8_t* nmTiming)
 	writeEEPROM();
 }
 
+/**
+ * Get the session control
+ *
+ *
+ * @return The extra seed value
+ */
+DiagnosticSessionTypes EEPROM_GetSessionControl()
+{
+	return EEPROMData.dataStruct.SessionControl;
+}
+
+/**
+ * Set the session control
+ *
+ * @param value to write.
+ */
+void EEPROM_SetSessionControl(DiagnosticSessionTypes value)
+{
+	EEPROMData.dataStruct.SessionControl = value;
+	writeEEPROM();
+}
+
+/**
+ * Get the Status Information
+ *
+ *
+ * @return The extra seed value
+ */
+uint8_t EEPROM_GetLogicalBlock1_StatusInformation()
+{
+	return EEPROMData.dataStruct.LogicalBlock1_StatusInformation;
+}
+
+/**
+ * Set the Status Information
+ *
+ * @param value to write.
+ */
+void EEPROM_SetLogicalBlock1_StatusInformation(uint8_t value)
+{
+	EEPROMData.dataStruct.LogicalBlock1_StatusInformation = value;
+	writeEEPROM();
+}
 
 
 /* Private Function implementations */
