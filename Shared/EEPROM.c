@@ -10,6 +10,7 @@
 #include "EEPROM.h"
 #include "flash_driver.h"
 #include "flash1.h"
+#include "ECP_UDS.h" // DiagnosticSessionTypes
 
 /* Private Variables */
 EEPROMData_t EEPROMData;
@@ -22,11 +23,18 @@ void writeEEPROM();
 
 /* Function implementations */
 
-void EEPROM_init()
+int EEPROM_init()
 {
 	readEEPROM();
-}
+	EEPROMData.dataStruct.EEPromSize = SIZE_OF_EEPROM_DATA;
+	EEPROMData.dataStruct.EEPromVersion = EEPROM_VERSION;
 
+	if(SIZE_OF_EEPROM_DATA != sizeof(EEPROMData.dataStruct))
+	{
+		return STATUS_EEE_ERROR_DATA_NOT_FOUND;
+	}
+	return STATUS_SUCCESS;
+}
 
 /**
  * Access function for getting the "FalseAccessAttempts" variable
@@ -36,7 +44,7 @@ void EEPROM_init()
  */
 bool EEPROM_GetFalseAccessAttempt()
 {
-	return EEPROMData.dataStruct.Security_FalseAccessAttempt;
+	return (bool)EEPROMData.dataStruct.Security_FalseAccessAttempt;
 }
 
 /**
@@ -47,7 +55,7 @@ bool EEPROM_GetFalseAccessAttempt()
  */
 void EEPROM_SetFlaseAccessAttempt(bool input)
 {
-	EEPROMData.dataStruct.Security_FalseAccessAttempt = input;
+	EEPROMData.dataStruct.Security_FalseAccessAttempt = (uint8_t)input;
 	writeEEPROM();
 }
 
@@ -59,7 +67,7 @@ void EEPROM_SetFlaseAccessAttempt(bool input)
  */
 int EEPROM_GetExtraSeedValueForRand()
 {
-	return EEPROMData.dataStruct.Security_ExtraSeedValueForRand;
+	return (int)EEPROMData.dataStruct.Security_ExtraSeedValueForRand;
 }
 
 /**
@@ -69,7 +77,7 @@ int EEPROM_GetExtraSeedValueForRand()
  */
 void EEPROM_SetExtraSeedValueForRand(int value)
 {
-	EEPROMData.dataStruct.Security_ExtraSeedValueForRand = value;
+	EEPROMData.dataStruct.Security_ExtraSeedValueForRand = (uint32_t)value;
 	writeEEPROM();
 }
 
@@ -92,6 +100,72 @@ void EEPROM_GetSolenoidMap(uint8_t* solenoidMap)
 void EEPROM_SetSolenoidMap(uint8_t* solenoidMap)
 {
 	memcpy(EEPROMData.dataStruct.solenoidMap, solenoidMap, SOLENOID_MAP_SIZE);
+	writeEEPROM();
+}
+
+/**
+ * get the nmTiming Map from the EEPROM
+ *
+ * @param nmTiming this is the output value for the nmTiming map.
+ */
+void EEPROM_GetNmTiming(uint8_t* nmTiming)
+{
+	memcpy(nmTiming, EEPROMData.dataStruct.uds_nmTiming, TIMING_SIZE);
+}
+
+/**
+ * Set the nmTiming map to EEPROM
+ *
+ * @param nmTiming This is the input for the
+ * storing data in the EEPROM.
+ */
+void EEPROM_SetNmTiming(uint8_t* nmTiming)
+{
+	memcpy(EEPROMData.dataStruct.uds_nmTiming, nmTiming, TIMING_SIZE);
+	writeEEPROM();
+}
+
+/**
+ * Get the session control
+ *
+ *
+ * @return The extra seed value
+ */
+DiagnosticSessionTypes EEPROM_GetSessionControl()
+{
+	return EEPROMData.dataStruct.SessionControl;
+}
+
+/**
+ * Set the session control
+ *
+ * @param value to write.
+ */
+void EEPROM_SetSessionControl(DiagnosticSessionTypes value)
+{
+	EEPROMData.dataStruct.SessionControl = value;
+	writeEEPROM();
+}
+
+/**
+ * Get the Status Information
+ *
+ *
+ * @return The extra seed value
+ */
+uint8_t EEPROM_GetLogicalBlock1_StatusInformation()
+{
+	return EEPROMData.dataStruct.LogicalBlock1_StatusInformation;
+}
+
+/**
+ * Set the Status Information
+ *
+ * @param value to write.
+ */
+void EEPROM_SetLogicalBlock1_StatusInformation(uint8_t value)
+{
+	EEPROMData.dataStruct.LogicalBlock1_StatusInformation = value;
 	writeEEPROM();
 }
 

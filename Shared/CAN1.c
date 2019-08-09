@@ -304,9 +304,11 @@ void GoToSleep(void)
 
 void	isotpInit() {
 
+	uint8_t *buf = UDS_GetIsotpPhySendBuf();
     isotp_init_link(&g_phylink, PhyCanRspID,
-					g_isotpPhySendBuf, sizeof(g_isotpPhySendBuf),
-					g_isotpPhyRecvBuf, sizeof(g_isotpPhyRecvBuf));
+    				buf, sizeof(buf),
+					g_isotpPhyRecvBuf, UDS_GetIsotpPhySendBufSize());
+    UDS_ReturnIsotpPhySendBuf();
     isotp_init_link(&g_funclink, PhyCanRspID,
 					g_isotpFuncSendBuf, sizeof(g_isotpFuncSendBuf),
 					g_isotpFuncRecvBuf, sizeof(g_isotpFuncRecvBuf));

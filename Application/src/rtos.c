@@ -34,6 +34,7 @@
 #include "pwm_pal.h"
 #include "ECP_UDS.h"
 #include "EEPROM.h"
+#include "pFlashStorage.h"
 
 
 
@@ -41,6 +42,7 @@
 will remove items as they are added, meaning the send task should always find
 the queue empty. */
 #define mainQUEUE_LENGTH					( 20 )
+#define VER
 
 /*
  * Global variables - task handles
@@ -54,6 +56,15 @@ TaskHandle_t	valve_state = NULL;
 TaskHandle_t	ECP_UDS1 = NULL;
 
 uint8_t sleep_flag = GO_TO_SLEEP;
+
+/*Store data into PFLASH*/
+const pFLashData_t pFlashData __attribute__((section(".flash_buffer"))) =
+{
+	.dataStruct =
+	{
+			.VersionNumber = 0x03
+	}
+};
 
 /**********************************************************************************************
  	 	 	 	 	 	 	 	 NXP Hardware set up
@@ -85,7 +96,7 @@ void rtos_start( void )
     ADC_init();
     initVEPS();
     valveInit();
-    isotpInit();
+
 
 
 
@@ -94,7 +105,27 @@ void rtos_start( void )
  */
     POWER_SYS_Init(&powerConfigsArr, POWER_MANAGER_CONFIG_CNT, &powerStaticCallbacksConfigsArr, POWER_MANAGER_CALLBACK_CNT);
 
-    EEPROM_init();
+    int ret = EEPROM_init();
+	if(ret != STATUS_SUCCESS)
+	{
+		while(1)
+		{
+		//Major error with EEPROM
+		}
+	}
+    pFlashStorage_init();
+    ret = UDS_init();
+    if(ret != STATUS_SUCCESS)
+	{
+		while(1)
+		{
+			//Sempharore not able to be created
+		}
+	}
+    isotpInit(); //Must call UDS_init first!l
+
+
+
 	/*
 	** Create a  queue. Currently used store a message struct.
 	*/
