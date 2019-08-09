@@ -193,7 +193,7 @@ static void prvOneShotTimerCallback2( TimerHandle_t xTimer )
 		vTaskSuspend(can1_rec);
 		vTaskSuspend(ECP_UDS1);
 	}
-	xTimerStop(xOneShotTimer2,0);
+	//xTimerStop(xOneShotTimer2,0);
 }
 
 /*
@@ -214,7 +214,7 @@ static void prvOneShotTimerCallback( TimerHandle_t xTimer )
 		vTaskSuspend(valve_state);
 		vTaskSuspend(can1_rec);
 		vTaskSuspend(ECP_UDS1);
-		xTimerStop(xOneShotTimer,0);
+		//xTimerStop(xOneShotTimer,0);
 	}
 }
 
@@ -424,7 +424,7 @@ AppStatusTypeDef CAN1_Init(void)
     /* Create the one shot timer, storing the handle to the created timer in xOneShotTimer. */
     xOneShotTimer = xTimerCreate(
     /* Text name for the software timer - not used by FreeRTOS. */
-    "OneShot",
+    "5Second",
     /* The software timer's period in ticks. */
     mainONE_SHOT_TIMER_PERIOD,
     /* Setting uxAutoRealod to pdFALSE creates a one-shot software timer. */
@@ -437,7 +437,7 @@ AppStatusTypeDef CAN1_Init(void)
     /* Create the one shot timer, storing the handle to the created timer in xOneShotTimer. */
     xOneShotTimer2 = xTimerCreate(
     /* Text name for the software timer - not used by FreeRTOS. */
-    "OneShot",
+    "2Second",
     /* The software timer's period in ticks. */
     mainONE_SHOT_TIMER_PERIOD2,
     /* Setting uxAutoRealod to pdFALSE creates a one-shot software timer. */
@@ -625,13 +625,17 @@ void CAN1_RecieveMessage(void * parameters)
 
 	CAN1_Rec_Init();
 
+	//Setup the on boot sleep time out
+	sleep_flag=GO_TO_SLEEP;
+	xTimerStart(xOneShotTimer2,1);
+
 	for( ;; )
 	{
 
 		//if we woke up from sleeping start the 5 second to go back to sleep
 		if (sleep_flag == SLEEPING)
 		{
-			xTimerStart(xOneShotTimer,0);
+			xTimerStart(xOneShotTimer,1);
 			sleep_flag = WAKEING;
 		}
 
