@@ -98,9 +98,9 @@ typedef enum {
 	MFTBCECUIdentificationSW = 0xf128,
 	HardwareVersionInformation = 0xf150,	//done
 	SoftwareVersionInformation = 0xf151,	//done
-	BootSoftwareVersionInformation = 0xf153,
-	HardwareSupplierIdentification = 0xf154,
-	SoftwareSupplierIdentification = 0xf155,
+	BootSoftwareVersionInformation = 0xf153,	//done
+	HardwareSupplierIdentification = 0xf154,	//done
+	SoftwareSupplierIdentification = 0xf155,	//done
 	ECUModelType = 0xf159,	//done
 	WriteSWFingerPrint = 0xf15a,
 	ReadSoftwareFingerprint = 0xf15b,

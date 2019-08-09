@@ -55,7 +55,7 @@ TaskHandle_t	valve_tran = NULL;
 TaskHandle_t	valve_state = NULL;
 TaskHandle_t	ECP_UDS1 = NULL;
 
-uint8_t sleep_flag;
+uint8_t sleep_flag = GO_TO_SLEEP;
 
 /*Store data into PFLASH*/
 const pFLashData_t pFlashData __attribute__((section(".flash_buffer"))) =
@@ -99,7 +99,7 @@ void rtos_start( void )
 
 
 
-	sleep_flag=SLEEPING;
+
 /*
  * set up power mode initialization
  */
@@ -155,8 +155,14 @@ void rtos_start( void )
 	/*			start the Valve transition monitoring task             */
 	xTaskCreate(IMI_UDS, "ECP UDS task", 256, NULL, 2, &ECP_UDS1);
 
+	//Setup the on boot sleep time out
+
+	sleep_flag=GO_TO_SLEEP;
+	xTimerStart(xOneShotTimer2,0);
+
 	/* Start the tasks and timer running. */
 	vTaskStartScheduler();
+
 
 
 	/* If all is well, the scheduler will now be running, and the following line
@@ -244,6 +250,11 @@ void vApplicationIdleHook( void )
 		PINS_DRV_SetPinIntSel(PORTE, 4, PORT_DMA_INT_DISABLED);
 		INT_SYS_DisableIRQ(PORTE_IRQn);
 		PINS_DRV_ClearPortIntFlagCmd(PORTE);
+		//Turn the systick back on so RTOS does stuff
+
+		/* Configure SysTick to interrupt at the requested rate. */
+			S32_SysTick->RVR = ( configCPU_CLOCK_HZ / configTICK_RATE_HZ ) - 1UL;
+			S32_SysTick->CSR = ( ( 1UL << 2UL ) | ( 1UL << 1UL ) | ( 1UL << 0UL ) );
 
 
 // enable and initialize the CAN interface
