@@ -53,7 +53,7 @@ TaskHandle_t	valve_tran = NULL;
 TaskHandle_t	valve_state = NULL;
 TaskHandle_t	ECP_UDS1 = NULL;
 
-uint8_t sleep_flag;
+uint8_t sleep_flag = GO_TO_SLEEP;
 
 /**********************************************************************************************
  	 	 	 	 	 	 	 	 NXP Hardware set up
@@ -88,7 +88,7 @@ void rtos_start( void )
     isotpInit();
 
 
-	sleep_flag=SLEEPING;
+
 /*
  * set up power mode initialization
  */
@@ -124,8 +124,14 @@ void rtos_start( void )
 	/*			start the Valve transition monitoring task             */
 	xTaskCreate(IMI_UDS, "ECP UDS task", 256, NULL, 2, &ECP_UDS1);
 
+	//Setup the on boot sleep time out
+
+	sleep_flag=GO_TO_SLEEP;
+	xTimerStart(xOneShotTimer2,0);
+
 	/* Start the tasks and timer running. */
 	vTaskStartScheduler();
+
 
 
 	/* If all is well, the scheduler will now be running, and the following line

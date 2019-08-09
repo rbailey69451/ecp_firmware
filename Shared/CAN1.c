@@ -77,7 +77,7 @@ QueueHandle_t xQueue1;
 port_interrupt_config_t temp;
 pins_channel_type_t temp1;
 pins_channel_type_t temp2;
-uint8_t sleep_flag, intcounter,beenhere1,beenhere2,beenhere3;
+uint8_t intcounter,beenhere1,beenhere2,beenhere3;
 
 status_t MCALstatus;
 flexcan_data_info_t statData1, statData2, statData3, statData4;
@@ -627,13 +627,15 @@ void CAN1_RecieveMessage(void * parameters)
 
 	for( ;; )
 	{
+
+		//if we woke up from sleeping start the 5 second to go back to sleep
 		if (sleep_flag == SLEEPING)
 		{
 			xTimerStart(xOneShotTimer,0);
 			sleep_flag = WAKEING;
 		}
 
-		xTimerReset(xOneShotTimer2,0);
+
 
 /* Start receive data after a Rx FIFO interrupt occurs */
 		FLEXCAN_DRV_RxFifo(CAN_INST_1, &recievedData);
