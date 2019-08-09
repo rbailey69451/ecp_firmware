@@ -106,7 +106,9 @@ void rtos_start( void )
 	/******************************************************
 	 *                   Run BootManager                  *
 	 ******************************************************/
-	BootManager_main();
+	//TODO: Un-comment this code.
+	//For debug purposes, we are commenting out this code so the application will not boot.
+	//BootManager_main();
 
 	/******************************************************
 	 *     Initialization required for FlashLoader        *

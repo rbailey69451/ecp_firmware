@@ -11,19 +11,35 @@
 #include "ECP_UDS.h"
 #include "EEPROM.h"
 
+/** DEFINES **/
 #define APP_START_ADDRESS 0x00040000
 
+/** PRIVATE FUNCTION DECLARATIONS **/
 bool isProgrammingRequestSet();
 bool isApplicationValid();
-void JumpToUserApplication(unsigned int userSP, unsigned int userStartup);
+void JumpToApplication(unsigned int userSP, unsigned int userStartup);
 
+
+/**
+ * BootManager_main
+ *
+ * This function determines if all conditions are good to run the
+ * application code. If the system is not requesting a reprogramming
+ * and the application code is still valid, the system will boot the
+ * application.
+ *
+ * If either of those options are not set, than the application will
+ * not be booted, and instead the FlashLoader code will continue to run.
+ *
+ * NOTE: EEPROM required to check the above settings
+ */
 int BootManager_main()
 {
 	if(false == isProgrammingRequestSet())
 	{
 		if(true == isApplicationValid())
 		{
-			JumpToUserApplication(*((uint32_t*)APP_START_ADDRESS), *((uint32_t*)(APP_START_ADDRESS + 4)));
+			JumpToApplication(*((uint32_t*)APP_START_ADDRESS), *((uint32_t*)(APP_START_ADDRESS + 4)));
 			while(1)
 			{
 				//Should never get here, the bootmanager
@@ -34,6 +50,11 @@ int BootManager_main()
 	return STATUS_SUCCESS;
 }
 
+/**
+ * Check the EEPROM to see if the last time the application
+ * ran if the ProgrammingSession was requested.
+ * If it was the application will NOT boot.
+ */
 bool isProgrammingRequestSet()
 {
 	bool ret = false;
@@ -44,6 +65,13 @@ bool isProgrammingRequestSet()
 	return ret;
 }
 
+/**
+ * Check the EEPROM Logical block to see if the
+ * application code is valid
+ * This is determined at programming time by checking
+ * a CRC and Security Signature.
+ * If the code is NOT valid. Than the system will NOT boot.
+ */
 bool isApplicationValid()
 {
 	bool ret = false;
@@ -59,7 +87,7 @@ bool isApplicationValid()
  * The Vector table of the user application must be located at 0x1000
  *
  * */
-void JumpToUserApplication(unsigned int userSP, unsigned int userStartup)
+void JumpToApplication(unsigned int userSP, unsigned int userStartup)
 {
 	/* Set up stack pointer */
 	__asm("msr msp, r0");
