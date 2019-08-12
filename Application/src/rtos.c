@@ -140,28 +140,28 @@ void rtos_start( void )
 
 /*          start the can sends status task                                     */
 	xTaskCreate(CAN1_SendStatus, "CAN1_SendStatus", 256, NULL, 2, &can1_send);
-	SEGGER_SYSVIEW_OnTaskCreate(&CAN1_SendStatus);
+
 
 /*          start the ADC task                                     */
 	xTaskCreate(runADC_convert, "runADC_convert", 256, NULL, 2, &convert_acd);
-	SEGGER_SYSVIEW_OnTaskCreate(&runADC_convert);
+
 /*															       */
 
 	xTaskCreate(CAN1_RecieveMessage, "CAN receive Task", 256, ( void * ) xQueue1, 2, &can1_rec);
-	SEGGER_SYSVIEW_OnTaskCreate(&CAN1_RecieveMessage);
+;
 
 	/* start the Valve task
 	** pass the Valve queue as a parameter into this task
 	*/
 	xTaskCreate(valveTransition, "valve Transit Task", 256, ( void * ) xQueue1, 2, &valve_tran);
-	SEGGER_SYSVIEW_OnTaskCreate(&valveTransition);
+
 	/*			start the Valve transition monitoring task             */
 	xTaskCreate(checkForValveStateChange, "valve Transition Monitor", 256, NULL, 2, &valve_state);
-	SEGGER_SYSVIEW_OnTaskCreate(&checkForValveStateChange);
+
 	/*			start the Valve transition monitoring task             */
 	xTaskCreate(IMI_UDS, "ECP UDS task", 256, NULL, 2, &ECP_UDS1);
-	SEGGER_SYSVIEW_OnTaskCreate(&IMI_UDS);
-	SEGGER_SYSVIEW_SendTaskList();
+
+//	SEGGER_SYSVIEW_SendTaskList();
 
 
 
@@ -241,7 +241,7 @@ void vApplicationIdleHook( void )
 	does nothing useful, other than report the amount of FreeRTOS heap that
 	remains unallocated. */
 	xFreeHeapSpace = xPortGetFreeHeapSize();
-	SEGGER_SYSVIEW_OnIdle();
+//	SEGGER_SYSVIEW_OnIdle();
 	if(sleep_flag == GO_TO_SLEEP)
 	{
 		sleep_flag=SLEEPING;
