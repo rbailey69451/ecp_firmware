@@ -167,11 +167,9 @@ void SleepISR(void)
     /* Clear button IRQ flag */
     PINS_DRV_ClearPortIntFlagCmd(PORTE);
 
-    //set the sleep flag to wake up - signal to idle mode in rtos.c
-//    sleep_flag=WAKEUP;
-
-    //DEBUG stuff
-    intcounter++;
+    //When the Wake on pin ISR happens we just clear the IRQ
+    //The code will than excute directly after the _WFI call that put the MCU to sleep.
+    //The wake up code should all be handled back in that functoin and not in this ISR.
 }
 
 /*
