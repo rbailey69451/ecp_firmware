@@ -12,13 +12,42 @@
 #include <stdint.h>
 #include "ECP_UDS.h"
 
-#define SIZE_OF_EEPROM_DATA 99
+#define SIZE_OF_EEPROM_DATA 118
 #define SOLENOID_MAP_SIZE 20
 #define TIMING_SIZE 10
+#define FINGERPRINT_SIZE 20
+#define SERIAL_NUMBER_SIZE 10
 
+#define VERSION_AND_SIZE_SIZE 2
 /* In production update this version number so if in the future you
  * need to rearrange the system, you know what EEPROM storage they have */
 #define EEPROM_VERSION 1
+
+//Only need 2, but to be safe, I am adding space for expansion
+#define NUMBER_OF_LOGICAL_BLOCKS 3
+
+typedef enum
+{
+	isSoftwareValid = 0x01,
+	isSoftwareMismatch = 0x02,
+	isHardwareMismatch = 0x04,
+	isMemeoryErased = 0x08,
+}statusInformationBits_t;
+
+typedef struct
+{
+	uint16_t SupplierIdentification;
+	uint8_t Year;
+	uint8_t Month;
+	uint8_t Day;
+	uint32_t DiagnosticToolSerialNumber;
+}LogicalBlock_t;
+
+typedef struct
+{
+	uint8_t statusInformation; //statusInformationBits_t
+	LogicalBlock_t logicalBlocks[NUMBER_OF_LOGICAL_BLOCKS];
+} FingerPrint_t;
 
 //TODO: Add PACKED compiler Flag
 typedef union __attribute__ ((packed))
@@ -32,8 +61,7 @@ typedef union __attribute__ ((packed))
 		uint8_t Security_FalseAccessAttempt; //DPRS 1352
 		uint32_t Security_ExtraSeedValueForRand;
 		uint8_t SessionControl; //DiagnosticSessionTypes
-		uint8_t LogicalBlock1_StatusInformation;  //is block programmed correctly?
-		uint8_t LogicalBlock1_FingerPrint[20]; //TODO: Make this a struct?
+		FingerPrint_t FingerPrint;
 		uint16_t ReprogrammingAttemptCounter;
 		uint32_t HistoricalInterrogationRecord; //Turn into a struct so we get get only 3 bytes
 		uint32_t VINOdometerCounter;
@@ -44,7 +72,7 @@ typedef union __attribute__ ((packed))
 		uint32_t ActiveDiagnosticInformation;
 		uint16_t ECUConfiguration;
 		uint32_t DiagnosticSpecificationInformation;
-		uint8_t ECUSerialNumber[10]; //10 bytes A0010023099 page 36
+		uint8_t ECUSerialNumber[SERIAL_NUMBER_SIZE]; //10 bytes A0010023099 page 36
 
 		/******** READ ME: ***********
 		 * If more data is added to the EEPROM, update the packedData size above.

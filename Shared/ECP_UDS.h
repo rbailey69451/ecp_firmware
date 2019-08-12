@@ -83,7 +83,7 @@ typedef enum {
 	VINOdometerCounter = 0x103,						// EEPROM
 	VINOdometerCounterLimit = 0x104,				// EEPROM
 	ConfigurationWriteCounter = 0x109,				// EEPROM
-	AdjustBlockSizeandSTminParameter = 0x10b,		// EEPROM
+	AdjustBlockSizeandSTminParameter = 0x10b,		// EEPROM 10761 15.1.1.2
 	NumberOfAvailableAnalogValues = 0x1d00,			// Not certain EEPROM or #define?
 	NumberOfAvailableDiscreteValueBytes = 0x1e00,	// Not certain EEPROM or #define?
 	CompatibilityList = 0xe000,						// EEPROM
