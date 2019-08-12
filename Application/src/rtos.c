@@ -147,16 +147,15 @@ void rtos_start( void )
 
 /*															       */
 
-	xTaskCreate(CAN1_RecieveMessage, "CAN receive Task", 256, ( void * ) xQueue1, 2, &can1_rec);
-;
+	xTaskCreate(CAN1_RecieveMessage, "CAN1 receive", 256, ( void * ) xQueue1, 2, &can1_rec);
 
 	/* start the Valve task
 	** pass the Valve queue as a parameter into this task
 	*/
-	xTaskCreate(valveTransition, "valve Transit Task", 256, ( void * ) xQueue1, 2, &valve_tran);
+	xTaskCreate(valveTransition, "valve control", 256, ( void * ) xQueue1, 2, &valve_tran);
 
 	/*			start the Valve transition monitoring task             */
-	xTaskCreate(checkForValveStateChange, "valve Transition Monitor", 256, NULL, 2, &valve_state);
+	xTaskCreate(checkForValveStateChange, "valve Monitor", 256, NULL, 3, &valve_state);
 
 	/*			start the Valve transition monitoring task             */
 	xTaskCreate(IMI_UDS, "ECP UDS task", 256, NULL, 2, &ECP_UDS1);
