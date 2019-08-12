@@ -1,0 +1,70 @@
+/*
+ * CAN2.h
+ *
+ *      Author: R. Bailey
+ */
+
+#ifndef SOURCES_CAN2_H_
+#define SOURCES_CAN2_H_
+
+/*--Includes--*/
+#include <ECP_MASTER_DEFS.h>
+#include "CANMapping.h"
+#include "canCom2.h"
+#include "timers.h"
+
+
+/*--Definitions--*/
+
+#define	STATUS1_CYCLE_TIME			100			/*Cycle time in ms for the ECP status update*/
+
+// IMI CAN messages from children
+#define IMI_ID_00	0x10ffff00
+#define IMI_ID_01	0x10ffff01
+#define IMI_ID_02	0x10ffff02
+#define IMI_ID_03	0x10ffff03
+// IMI CAN messages to children
+#define IMI_ID_04	0x10ffff04
+#define IMI_ID_05	0x10ffff05
+
+// Vanteon CAN messages from children
+#define VAN_ID_00	0x1affff00
+#define VAN_ID_01	0x1affff01
+#define VAN_ID_02	0x1affff02
+#define VAN_ID_03	0x1affff03
+// Vanteon CAN messages to children
+#define VAN_ID_04	0x1affff04
+#define VAN_ID_05	0x1affff05
+
+/*Function List*/
+
+#define CAN_INST_2 1	/*CAN instance 1 (channel 1)*/
+/* Definition of power modes indexes, as configured in Power Manager Component
+ *  Refer to the Reference Manual for details about the power modes.
+ */
+
+
+/*--Public Prototypes--*/
+
+
+
+//check if valid input
+AppStatusTypeDef CAN2_Init(void);
+void CAN2_Rec_Init(void);
+
+
+
+/*Structure Defines*/
+
+/* message name defines */
+
+
+/*                                       
+**define structure for a can message
+**
+*/
+
+//sends status to ECP
+
+
+#endif /* SOURCES_CAN1_H_ */
