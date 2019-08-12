@@ -33,6 +33,8 @@
 //#include "CAN2.h"
 #include "pwm_pal.h"
 #include "ECP_UDS.h"
+#include "EEPROM.h"
+#include "pFlashStorage.h"
 
 #include "SEGGER_SYSVIEW.h"
 
@@ -42,6 +44,7 @@
 will remove items as they are added, meaning the send task should always find
 the queue empty. */
 #define mainQUEUE_LENGTH					( 20 )
+#define VER
 
 /*
  * Global variables - task handles
@@ -54,7 +57,16 @@ TaskHandle_t	valve_tran = NULL;
 TaskHandle_t	valve_state = NULL;
 TaskHandle_t	ECP_UDS1 = NULL;
 
-uint8_t sleep_flag;
+uint8_t sleep_flag = GO_TO_SLEEP;
+
+/*Store data into PFLASH*/
+const pFLashData_t pFlashData __attribute__((section(".flash_buffer"))) =
+{
+	.dataStruct =
+	{
+			.VersionNumber = 0x03
+	}
+};
 
 /**********************************************************************************************
  	 	 	 	 	 	 	 	 NXP Hardware set up
@@ -88,14 +100,35 @@ void rtos_start( void )
     ADC_init();
     initVEPS();
     valveInit();
-    isotpInit();
 
 
-	sleep_flag=AWAKE;
+
+
 /*
  * set up power mode initialization
  */
     POWER_SYS_Init(&powerConfigsArr, POWER_MANAGER_CONFIG_CNT, &powerStaticCallbacksConfigsArr, POWER_MANAGER_CALLBACK_CNT);
+
+    int ret = EEPROM_init();
+	if(ret != STATUS_SUCCESS)
+	{
+		while(1)
+		{
+		//Major error with EEPROM
+		}
+	}
+    pFlashStorage_init();
+    ret = UDS_init();
+    if(ret != STATUS_SUCCESS)
+	{
+		while(1)
+		{
+			//Sempharore not able to be created
+		}
+	}
+    isotpInit(); //Must call UDS_init first!l
+
+
 
 	/*
 	** Create a  queue. Currently used store a message struct.
@@ -129,8 +162,13 @@ void rtos_start( void )
 	xTaskCreate(IMI_UDS, "ECP UDS task", 256, NULL, 2, &ECP_UDS1);
 	SEGGER_SYSVIEW_OnTaskCreate(&IMI_UDS);
 	SEGGER_SYSVIEW_SendTaskList();
+
+
+
+
 	/* Start the tasks and timer running. */
 	vTaskStartScheduler();
+
 
 
 	/* If all is well, the scheduler will now be running, and the following line
@@ -217,6 +255,11 @@ void vApplicationIdleHook( void )
 		PINS_DRV_SetPinIntSel(PORTE, 4, PORT_DMA_INT_DISABLED);
 		INT_SYS_DisableIRQ(PORTE_IRQn);
 		PINS_DRV_ClearPortIntFlagCmd(PORTE);
+		//Turn the systick back on so RTOS does stuff
+
+		/* Configure SysTick to interrupt at the requested rate. */
+			S32_SysTick->RVR = ( configCPU_CLOCK_HZ / configTICK_RATE_HZ ) - 1UL;
+			S32_SysTick->CSR = ( ( 1UL << 2UL ) | ( 1UL << 1UL ) | ( 1UL << 0UL ) );
 
 
 // enable and initialize the CAN interface

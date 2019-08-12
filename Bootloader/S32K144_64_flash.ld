@@ -47,11 +47,14 @@ MEMORY
   /* Flash */
   m_interrupts          (RX)  : ORIGIN = 0x00000000, LENGTH = 0x00000400
   m_flash_config        (RX)  : ORIGIN = 0x00000400, LENGTH = 0x00000010
-  m_text                (RX)  : ORIGIN = 0x00000410, LENGTH = 0x0003FBF0
+  m_flash_data          (RX)  : ORIGIN = 0x00000410, LENGTH = 0x00000100
+  m_text                (RX)  : ORIGIN = 0x00000510, LENGTH = 0x0003FAF0
 
   /* SRAM_L */
  /* m_data                (RW)  : ORIGIN = 0x1FFF8000, LENGTH = 0x00008000*/
- 	m_data                (RW)  : ORIGIN = 0x1FFF8000, LENGTH = 0x00006000
+ 	m_data                (RW)  : ORIGIN = 0x1FFF8000, LENGTH = 0x00004000
+ 	m_buffer              (RW)  : ORIGIN = 0x1FFFC000, LENGTH = 0x00002000
+
   /* SRAM_U */
 /*  m_data_2              (RW)  : ORIGIN = 0x20000000, LENGTH = 0x00007000*/
 	m_data_2              (RW)  : ORIGIN = 0x1FFFE000, LENGTH = 0x00009000
@@ -77,6 +80,13 @@ SECTIONS
     KEEP(*(.FlashConfig))    /* Flash Configuration Field (FCF) */
     . = ALIGN(4);
   } > m_flash_config
+  
+  .flash_data :
+  {
+    . = ALIGN(4);
+    KEEP(*(.flash_buffer))
+    . = ALIGN(4);
+  } > m_flash_data
 
   /* The program code and other data goes into internal flash */
   .text :
@@ -145,7 +155,22 @@ SECTIONS
   } > m_data
 
   __CODE_END = __CODE_ROM + (__code_end__ - __code_start__);
-  __CUSTOM_ROM = __CODE_END;
+  __BUFFER_ROM = __CODE_END;
+
+  .buffers : AT(__BUFFER_ROM)
+  {
+    . = ALIGN(4);
+    __BUFFER_RAM = .;
+    __buffer_start__ = .;      /* Create a global symbol at buffer start. */
+    __buffer_ram_start__ = .;
+    *(.buffer_ram)             /* Custom section for storing buffers in RAM */
+    . = ALIGN(4);
+    __buffer_end__ = .;        /* Define a global symbol at buffer end. */
+    __buffer_ram_end__ = .;
+  } > m_buffer
+
+  __BUFFER_END = __BUFFER_ROM + (__buffer_end__ - __buffer_start__); 
+  __CUSTOM_ROM = __BUFFER_END;
 
   /* Custom Section Block that can be used to place data at absolute address. */
   /* Use __attribute__((section (".customSection"))) to place data here. */

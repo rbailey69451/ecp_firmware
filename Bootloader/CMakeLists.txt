@@ -43,6 +43,7 @@ SET(SRC
 	src/UdsFlashProgramming.c
     src/securityAccess.c
     src/TestTask.c
+    src/BootManager.c
 )
 
 include_directories(
@@ -64,6 +65,8 @@ SET(SRC
 	${SHRD}/IMI_NM.c
 	${SHRD}/irq.c
     ${SHRD}/EEPROM.c
+    ${SHRD}/pFlashStorage.c
+    ${SHRD}/S32K144_Functions.c
 	)
 
 include_directories(

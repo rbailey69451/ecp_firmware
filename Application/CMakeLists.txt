@@ -63,6 +63,7 @@ SET(SRC
 	${SHRD}/IMI_NM.c
 	${SHRD}/irq.c
     ${SHRD}/EEPROM.c
+    ${SHRD}/pFlashStorage.c
 	)
 
 include_directories(

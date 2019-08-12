@@ -16,10 +16,30 @@
 #include "flash1.h"
 #include "isotp.h"
 
+/*
+ * Defines for hardware and software version number
+ */
+#define HWYEAR	19
+#define HWWEEK	31
+#define HWPATCH	0
 
+#define SWYEAR	19
+#define SWWEEK	31
+#define SWPATCH	0
+
+#define	ECUModel_NUMBER 1
+
+
+/*
+ * Variable declares
+ */
 uint8_t	UDSMode,ComMode,TesterPresentStat,DTCSetting;
 
+int UDS_init();
 void IMI_UDS(void * argument);
+int UDS_GetIsotpPhySendBufSize();
+uint8_t * UDS_GetIsotpPhySendBuf();
+void UDS_ReturnIsotpPhySendBuf();
 
 /* Diagnostic Session Types */
 typedef enum {
@@ -34,24 +54,21 @@ typedef enum {
 	IncorrectMessageLengthOrInvalidFormat = 0x13,
 	ConditionsNotCorrect = 0x22,
 	RequestOutOfRange = 0x31,
-} DiagnosticSessionControlNegativeResponseTroubleCode;
-
-// VANTEON ADDED
-/* Negative Response Message Definition - Security Access */
-typedef enum {
-	//SubFunctionNotSupported = 0x12, //ALREADY DECLARED ABOVE
-	//IncorrectMessageLengthOrInvalidFormat = 0x13, //ALREADY DECLARED ABOVE
-	//ConditionsNotCorrect = 0x22, //ALREADY DECLARED ABOVE
+	// VANTEON ADDED
+	BusyRepeatRequest = 0x21,
 	RequestSequenceError =0x24,
 	SecurityAccessDenied = 0x33,
 	InvalidKey = 0x35,
 	RequiredTimeDelayNotExpired = 0x37,
+	UploadDownloadNotAccepted = 0x70,
+	TransferDataSuspended = 0x71,
+	GeneralPromgrammingFailure = 0x72,
+	WrongBlockSequenceNumber = 0x73,
 	RequestCorrectRecievedResponsePending = 0x78,
 	ServiceNotSupportedInActiveSession = 0x7F,
-} ExtendedNegativeResponseTroubleCode;
+	// end VANTEON ADDED
+} DiagnosticSessionControlNegativeResponseTroubleCode;
 
-
-// end VANTEON ADDED
 
 /* Communication Control Types */
 typedef enum {
@@ -67,41 +84,41 @@ typedef enum {
 	VINOdometerCounterLimit = 0x104,
 	ConfigurationWriteCounter = 0x109,
 	AdjustBlockSizeandSTminParameter = 0x10b,
-	NumberOfAvailableAnalogValues = 0x1d00,
-	NumberOfAvailableDiscreteValueBytes = 0x1e00,
+	NumberOfAvailableAnalogValues = 0x1d00,		//done
+	NumberOfAvailableDiscreteValueBytes = 0x1e00,		//done
 	CompatibilityList = 0xe000,
 	ActiveDiagnosticInformation = 0xf100,
 	ECUConfiguration = 0xf10b,
-	DiagnosticSpecificationInformation = 0xf10d,
+	DiagnosticSpecificationInformation = 0xf10d,	//done
 	MBTruckECUIdentificationHW = 0xf116,
 	FreightlinerECUIdentificationHW = 0xf117,
 	MFTBCECUIdentificationHW = 0xf118,
 	MBTruckECUIdentificationSW = 0xf126,
 	FreightlinerECUIdentificationSW = 0xf127,
 	MFTBCECUIdentificationSW = 0xf128,
-	HardwareVersionInformation = 0xf150,
-	SoftwareVersionInformation = 0xf151,
-	BootSoftwareVersionInformation = 0xf153,
-	HardwareSupplierIdentification = 0xf154,
-	SoftwareSupplierIdentification = 0xf155,
-	ECUModelType = 0xf159,
+	HardwareVersionInformation = 0xf150,	//done
+	SoftwareVersionInformation = 0xf151,	//done
+	BootSoftwareVersionInformation = 0xf153,	//done
+	HardwareSupplierIdentification = 0xf154,	//done
+	SoftwareSupplierIdentification = 0xf155,	//done
+	ECUModelType = 0xf159,	//done
 	WriteSWFingerPrint = 0xf15a,
 	ReadSoftwareFingerprint = 0xf15b,
 	WriteConfigurationFingerprint = 0xf15c,
 	ReadConfigurationFingerprint = 0xf15d,
-	ECUSerialNumber = 0xF18c,
+	ECUSerialNumber = 0xF18c,	//done
 	VINOriginal = 0xF190,
-	SystemSupplierECUHardwarePartNumber = 0xF192,
-	SystemSupplierECUHardwareVersionNumber = 0xF193,
-	SystemSupplierECUSoftwarePartNumber = 0xF194,
-	SystemSupplierECUSoftwareVersionNumber = 0xF195,
+	SystemSupplierECUHardwarePartNumber = 0xF192,	//done
+	SystemSupplierECUHardwareVersionNumber = 0xF193,	//done
+	SystemSupplierECUSoftwarePartNumber = 0xF194,	//done
+	SystemSupplierECUSoftwareVersionNumber = 0xF195,	//done
 	VINCurrent = 0xF1a0,
-	DiagnosticSpecificationVersionInformationStandardizedDiagnosticData = 0xF1a2,
+	DiagnosticSpecificationVersionInformationStandardizedDiagnosticData = 0xF1a2,	//done
 	RemoteDiagnosisInformation = 0xF200,
 
 
 
-	VESPTable = 0x200,
+	VESPTable = 0x200,	//done
 	WaitForSleep = 0x201,
 } DataIdentifierTypes;
 
@@ -178,6 +195,14 @@ typedef enum {
 } UdsSubFunctions;
 
 // VANTEON ADDED
+
+#ifdef FLASHLOADER
+typedef struct{
+	uint8_t data[16];
+	uint16_t size;
+}UDS_message_t;
+#endif
+
 // Data Identifiers section 12.1 Table 12.1-1 in 10761
 /*
 typedef enum {
@@ -214,9 +239,14 @@ IsoTpLink g_phylink, g_funclink;
 
 /* Allocate send and receive buffer  in RAM */
 uint8_t g_isotpPhyRecvBuf[512];
-uint8_t g_isotpPhySendBuf[512];
 /* currently functional addressing is not supported with multi-frame messages */
 uint8_t g_isotpFuncRecvBuf[8];
 uint8_t g_isotpFuncSendBuf[8];
+
+//VANTEON ADDED
+#ifdef FLASHLOADER
+int UDS_SendMessage(UDS_message_t* message);
+#endif
+//END VANTEON ADDED
 
 #endif /* SOURCES_ECP_UDS_H_ */

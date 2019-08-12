@@ -55,6 +55,7 @@ void IMI_NM_can( uint8_t* message)
 	opcodept21 OpCodePt2;
 	memcpy (&messageStruct.data,message,8);
 
+	//A keep bust awake while we are awake message
 	if (messageStruct.data.data0_32bits.nm_appl_nmt.values.NM_Mode == Ring
 			&& messageStruct.data.data0_32bits.nm_appl_nmt.values.NM_Sleep_Ack == false
 			&& sleep_flag == AWAKE
@@ -65,10 +66,10 @@ void IMI_NM_can( uint8_t* message)
 		OpCodePt2.NmOpCode2u.NM_Sleep_Ind=messageStruct.data.data0_32bits.nm_appl_nmt.values.NM_Sleep_Ind;
 		SendNmMessage(Ring,OpCodePt2.NmOpCode2);
 	}
-
+	//request to go to sleep
 	if (messageStruct.data.data0_32bits.nm_appl_nmt.values.NM_Mode == Ring
 			&& messageStruct.data.data0_32bits.nm_appl_nmt.values.NM_Sleep_Ack == false
-			&& sleep_flag == AWAKE
+			//&& sleep_flag == AWAKE
 			&& messageStruct.data.data0_32bits.nm_appl_nmt.values.NM_Sleep_Ind == true)
 	{
 		OpCodePt2.NmOpCode2u.NM_Ud_Launch=0;
@@ -76,9 +77,10 @@ void IMI_NM_can( uint8_t* message)
 		OpCodePt2.NmOpCode2u.NM_Sleep_Ind=messageStruct.data.data0_32bits.nm_appl_nmt.values.NM_Sleep_Ind;
 		SendNmMessage(Ring,OpCodePt2.NmOpCode2);
 	}
+	//now Go to sleep
 	if (messageStruct.data.data0_32bits.nm_appl_nmt.values.NM_Mode == Ring
 			&& messageStruct.data.data0_32bits.nm_appl_nmt.values.NM_Sleep_Ack == true
-			&& sleep_flag == AWAKE
+			//&& sleep_flag == AWAKE
 			&& messageStruct.data.data0_32bits.nm_appl_nmt.values.NM_Sleep_Ind == true)
 	{
 		OpCodePt2.NmOpCode2u.NM_Ud_Launch=0;
@@ -89,10 +91,13 @@ void IMI_NM_can( uint8_t* message)
 		// start the sleep delay timer
 		xTimerStart(xOneShotTimer2,0);
 	}
+	//Wake up message if we are not already awake
 	if (messageStruct.data.data0_32bits.nm_appl_nmt.values.NM_Mode == Ring
 			&& messageStruct.data.data0_32bits.nm_appl_nmt.values.NM_Sleep_Ack == false
 			&& messageStruct.data.data0_32bits.nm_appl_nmt.values.NM_Sleep_Ind == false
-			&& ( sleep_flag == SLEEPING || sleep_flag == WAKEING))
+			//&& ( sleep_flag == SLEEPING || sleep_flag == WAKEING)
+			&& !(sleep_flag == AWAKE)
+			)
 	{
 	// its a wake-up command. resume all scheduler tasks and set the sleep flag to awake
 		taskENTER_CRITICAL();
@@ -103,6 +108,7 @@ void IMI_NM_can( uint8_t* message)
 		vTaskResume(ECP_UDS1);
 		sleep_flag=AWAKE;
 		xTimerStop(xOneShotTimer,0);
+		xTimerStop(xOneShotTimer2,0);
 		taskEXIT_CRITICAL();
 	// send ring message
 		OpCodePt2.NmOpCode2u.NM_Ud_Launch=0;
