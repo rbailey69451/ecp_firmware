@@ -819,6 +819,9 @@ void CAN1_RecieveMessage(void * parameters)
 		{
 			isotp_on_can_message(&g_phylink, (uint8_t*)&recievedData.data, 8);
 		}
+
+		//A value of zero allows another task to run, but will come back to this one the others are done.
+		vTaskDelay(0);
 	}
 }
 

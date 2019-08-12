@@ -251,7 +251,7 @@ void valveTransition(void * parameters)
 
 			valveStartParam valveMessage;
 			//recieve the next valve message
-			BaseType_t recieved = xQueueReceive( xQueue1, &valveMessage, 0 );
+			BaseType_t recieved = xQueueReceive( xQueue1, &valveMessage, pdMS_TO_TICKS(1) );
 			if(recieved == pdPASS)
 			{
 				ValveStateTypeDef ValveDir = valveMessage.ValveDir;
@@ -473,7 +473,7 @@ void checkForValveStateChange(void * parameters)
 {
 	for( ;; )
 	{
-//		SEGGER_SYSVIEW_OnTaskStartExec(&checkForValveStateChange);
+
 		//check if a valve is currently transitioning, if so, do check
 		if(valveTransitionCheck.isTransitioning)
 		{
@@ -493,7 +493,8 @@ void checkForValveStateChange(void * parameters)
 				endValveTransition(false);
 			}
 		}
-//		SEGGER_SYSVIEW_OnTaskStopExec();
+		//A value of zero allows another task to run, but will come back to this one the others are done.
+		vTaskDelay(0);
 	}
 }
 
