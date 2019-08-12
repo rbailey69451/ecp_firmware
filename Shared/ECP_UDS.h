@@ -78,47 +78,47 @@ typedef enum {
 
 /* data Identifiers Types */
 typedef enum {
-	ReprogrammingAttemptCounter = 0x100,
-	HistoricalInterrogationRecord = 0x101,
-	VINOdometerCounter = 0x103,
-	VINOdometerCounterLimit = 0x104,
-	ConfigurationWriteCounter = 0x109,
-	AdjustBlockSizeandSTminParameter = 0x10b,
-	NumberOfAvailableAnalogValues = 0x1d00,		//done
-	NumberOfAvailableDiscreteValueBytes = 0x1e00,		//done
-	CompatibilityList = 0xe000,
-	ActiveDiagnosticInformation = 0xf100,
-	ECUConfiguration = 0xf10b,
-	DiagnosticSpecificationInformation = 0xf10d,	//done
-	MBTruckECUIdentificationHW = 0xf116,
-	FreightlinerECUIdentificationHW = 0xf117,
-	MFTBCECUIdentificationHW = 0xf118,
-	MBTruckECUIdentificationSW = 0xf126,
-	FreightlinerECUIdentificationSW = 0xf127,
-	MFTBCECUIdentificationSW = 0xf128,
-	HardwareVersionInformation = 0xf150,	//done
-	SoftwareVersionInformation = 0xf151,	//done
-	BootSoftwareVersionInformation = 0xf153,	//done
-	HardwareSupplierIdentification = 0xf154,	//done
-	SoftwareSupplierIdentification = 0xf155,	//done
-	ECUModelType = 0xf159,	//done
-	WriteSWFingerPrint = 0xf15a,
-	ReadSoftwareFingerprint = 0xf15b,
-	WriteConfigurationFingerprint = 0xf15c,
-	ReadConfigurationFingerprint = 0xf15d,
-	ECUSerialNumber = 0xF18c,	//done
-	VINOriginal = 0xF190,
-	SystemSupplierECUHardwarePartNumber = 0xF192,	//done
-	SystemSupplierECUHardwareVersionNumber = 0xF193,	//done
-	SystemSupplierECUSoftwarePartNumber = 0xF194,	//done
-	SystemSupplierECUSoftwareVersionNumber = 0xF195,	//done
-	VINCurrent = 0xF1a0,
-	DiagnosticSpecificationVersionInformationStandardizedDiagnosticData = 0xF1a2,	//done
-	RemoteDiagnosisInformation = 0xF200,
+	ReprogrammingAttemptCounter = 0x100, 			// EEPROM
+	HistoricalInterrogationRecord = 0x101, 			// EEPROM Page 99 of 10746
+	VINOdometerCounter = 0x103,						// EEPROM
+	VINOdometerCounterLimit = 0x104,				// EEPROM
+	ConfigurationWriteCounter = 0x109,				// EEPROM
+	AdjustBlockSizeandSTminParameter = 0x10b,		// EEPROM 10761 15.1.1.2
+	NumberOfAvailableAnalogValues = 0x1d00,			// Not certain EEPROM or #define?
+	NumberOfAvailableDiscreteValueBytes = 0x1e00,	// Not certain EEPROM or #define?
+	CompatibilityList = 0xe000,						// EEPROM
+	ActiveDiagnosticInformation = 0xf100,			// EEPROM
+	ECUConfiguration = 0xf10b,						// EEPROM
+	DiagnosticSpecificationInformation = 0xf10d,	// EEPROM
+	MBTruckECUIdentificationHWPartNumber = 0xf116,			// Not certain OTP? OR define
+	FreightlinerECUIdentificationHWPartNumber = 0xf117,		// Not certain OTP? OR define
+	MFTBCECUIdentificationHWPartNumber = 0xf118,			// Not certain OTP? OR define
+	MBTruckECUIdentificationSWPartNumber = 0xf126,			// Not certain OTP? OR define
+	FreightlinerECUIdentificationSWPartNumber = 0xf127,		// Not certain OTP? OR define
+	MFTBCECUIdentificationSWPartNumber = 0xf128,			// Not certain OTP? OR define
+	HardwareVersionInformation = 0xf150,			// OTP
+	SoftwareVersionInformation = 0xf151,			// PFlash
+	BootSoftwareVersionInformation = 0xf153,		// PFlash
+	HardwareSupplierIdentification = 0xf154,		// OTP
+	SoftwareSupplierIdentification = 0xf155,		// #define or PFlash (Does this need to be accessible from Bootloader)
+	ECUModelType = 0xf159,							// I believe this is OTP b/c its about hardware
+	WriteSWFingerPrint = 0xf15a,					// EEPROM
+	ReadSoftwareFingerprint = 0xf15b,				// Really confused How is this different from above.
+	WriteConfigurationFingerprint = 0xf15c,			// EEPROM
+	ReadConfigurationFingerprint = 0xf15d,			// Really confused How is this different from above.
+	ECUSerialNumber = 0xF18c,						// OTP or EEPROM 10 bytes
+	VINOriginal = 0xF190,							// OTP or EEPROM 16 bytes
+	SystemSupplierECUHardwarePartNumber = 0xF192,	//done   ????
+	SystemSupplierECUHardwareVersionNumber = 0xF193,	//done   ????
+	SystemSupplierECUSoftwarePartNumber = 0xF194,	//done   ????
+	SystemSupplierECUSoftwareVersionNumber = 0xF195,	//done   ????
+	VINCurrent = 0xF1a0,							// OTP or EEPROM 16 bytes
+	DiagnosticSpecificationVersionInformationStandardizedDiagnosticData = 0xF1a2,	//done    ????
+	RemoteDiagnosisInformation = 0xF200, //    ????
 
 
 
-	VESPTable = 0x200,	//done
+	VESPTable = 0x200,	// EEPROM Solenoid Map
 	WaitForSleep = 0x201,
 } DataIdentifierTypes;
 
