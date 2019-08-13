@@ -20,11 +20,16 @@ flash_ssd_config_t flashSSDConfig;
 /* Function declarations */
 void readEEPROM();
 void writeEEPROM();
+void setDefaults();
+void readOnlyVersionAndSize();
 
 /* Function implementations */
 
 int EEPROM_init()
 {
+	setDefaults();
+	readOnlyVersionAndSize();
+
 	readEEPROM();
 	EEPROMData.dataStruct.EEPromSize = SIZE_OF_EEPROM_DATA;
 	EEPROMData.dataStruct.EEPromVersion = EEPROM_VERSION;
@@ -125,6 +130,7 @@ void EEPROM_SetNmTiming(uint8_t* nmTiming)
 	writeEEPROM();
 }
 
+
 /**
  * Get the session control
  *
@@ -155,7 +161,7 @@ void EEPROM_SetSessionControl(DiagnosticSessionTypes value)
  */
 uint8_t EEPROM_GetLogicalBlock1_StatusInformation()
 {
-	return EEPROMData.dataStruct.LogicalBlock1_StatusInformation;
+	return EEPROMData.dataStruct.FingerPrint.statusInformation;
 }
 
 /**
@@ -165,7 +171,7 @@ uint8_t EEPROM_GetLogicalBlock1_StatusInformation()
  */
 void EEPROM_SetLogicalBlock1_StatusInformation(uint8_t value)
 {
-	EEPROMData.dataStruct.LogicalBlock1_StatusInformation = value;
+	EEPROMData.dataStruct.FingerPrint.statusInformation = value;
 	writeEEPROM();
 }
 
@@ -181,7 +187,10 @@ void readEEPROM()
 {
 	FLASH_DRV_Init(&Flash1_InitConfig0, &flashSSDConfig);
 	int address = flashSSDConfig.EERAMBase;
-	memcpy(EEPROMData.packedData,(void *)address,sizeof(EEPROMData_t));
+	if(EEPROMData.dataStruct.EEPromSize != 0xFFFF)
+	{
+		memcpy(EEPROMData.packedData,(void *)address,sizeof(EEPROMData.dataStruct.EEPromSize));
+	}
 }
 
 /**
@@ -195,4 +204,35 @@ void writeEEPROM()
 	FLASH_DRV_Init(&Flash1_InitConfig0, &flashSSDConfig);
     ret = FLASH_DRV_EEEWrite(&flashSSDConfig, address, sizeof(EEPROMData_t), EEPROMData.packedData);
     DEV_ASSERT(STATUS_SUCCESS == ret);
+}
+
+void setDefaults()
+{
+	EEPROMData.dataStruct.EEPromVersion = 0;
+	EEPROMData.dataStruct.EEPromSize = 0;
+	memset(EEPROMData.dataStruct.solenoidMap, 0, SOLENOID_MAP_SIZE);
+	memset(EEPROMData.dataStruct.uds_nmTiming, 0, TIMING_SIZE);
+	EEPROMData.dataStruct.Security_FalseAccessAttempt = false;
+	EEPROMData.dataStruct.Security_ExtraSeedValueForRand = 0;
+	EEPROMData.dataStruct.SessionControl = DefaultSession;
+	memset(&EEPROMData.dataStruct.FingerPrint, 0,sizeof(FingerPrint_t));
+	EEPROMData.dataStruct.ReprogrammingAttemptCounter = 0;
+	EEPROMData.dataStruct.HistoricalInterrogationRecord = 0;
+	EEPROMData.dataStruct.VINOdometerCounter =0;
+	EEPROMData.dataStruct.VINOdometerCounterLimit =0;
+	EEPROMData.dataStruct.ConfigurationWriteCounter =0;
+	EEPROMData.dataStruct.AdjustBlockSizeandSTminParameter =0;
+	EEPROMData.dataStruct.CompatibilityList =0;
+	EEPROMData.dataStruct.ActiveDiagnosticInformation =0;
+	EEPROMData.dataStruct.ECUConfiguration =0;
+	EEPROMData.dataStruct.DiagnosticSpecificationInformation =0;
+	memset(EEPROMData.dataStruct.ECUSerialNumber,0, SERIAL_NUMBER_SIZE);
+}
+
+void readOnlyVersionAndSize()
+{
+
+	FLASH_DRV_Init(&Flash1_InitConfig0, &flashSSDConfig);
+	int address = flashSSDConfig.EERAMBase;
+	memcpy(EEPROMData.packedData,(void *)address,VERSION_AND_SIZE_SIZE);
 }
