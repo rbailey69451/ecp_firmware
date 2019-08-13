@@ -27,7 +27,7 @@
 #include "ADC.h"
 #include "FreeRTOS.h"
 #include "pin_mux.h"
-#include "SEGGER_SYSVIEW.h"
+#include "SEGGER_RTT.h"
 #include "EEPROM.h"
 
 
@@ -493,6 +493,10 @@ void checkForValveStateChange(void * parameters)
 				endValveTransition(false);
 			}
 		}
+		SEGGER_RTT_WriteString(1, "sending ADC Data");
+		SEGGER_RTT_Write(1, &analogValues.CURRENT_VALUE0, 4);
+		SEGGER_RTT_Write(1, &analogValues.CURRENT_VALUE1, 4);
+
 		//A value of zero allows another task to run, but will come back to this one the others are done.
 		vTaskDelay(0);
 	}

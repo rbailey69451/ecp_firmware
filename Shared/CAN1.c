@@ -939,7 +939,6 @@ void CAN1_SendStatus(void * argument)
 		//only send the status if we are fully awake, incase the task happens to run when transtioning...
 		if(AWAKE == sleep_flag)
 		{
-		SEGGER_SYSVIEW_OnTaskStartExec(&CAN1_SendStatus);
 		epc_c01.data.data0_32bits.ecpcan1.values.WnchBRKSol_Stat_ECP = get_status(WnchBrkSol_Stat_ECP);
 		epc_c01.data.data0_32bits.ecpcan1.values.TrlrHldSol_Stat_ECP = get_status(TrlrHldSol_Stat_ECP);
 		epc_c01.data.data0_32bits.ecpcan1.values.SuspDmpApplySol_Stat_ECP = get_status(SuspDmpApplySol_Stat_ECP);
@@ -1003,7 +1002,6 @@ void CAN1_SendStatus(void * argument)
 		}
 //	Wait for 100ms ish to send next status messages
 		vTaskDelay(STATUS1_CYCLE_TIME);
-		SEGGER_SYSVIEW_OnTaskStopExec();
 	}
 }
 

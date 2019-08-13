@@ -1,9 +1,12 @@
 /*--Includes--*/
 
 #include "ADC.h"
+#include "SEGGER_SYSVIEW.h"
+
 #include "FreeRTOS.h"
 
-#include "SEGGER_SYSVIEW.h"
+#include "task.h"
+
 
 /*--CODE--*/
 
