@@ -108,7 +108,7 @@ void IMI_NM_can( uint8_t* message)
 		vTaskResume(ECP_UDS1);
 		sleep_flag=AWAKE;
 		xTimerStop(xOneShotTimer,0);
-		xTimerReset(xOneShotTimer2,0);
+		xTimerStop(xOneShotTimer2,0);
 		taskEXIT_CRITICAL();
 	// send ring message
 		OpCodePt2.NmOpCode2u.NM_Ud_Launch=0;
