@@ -7,6 +7,7 @@
 
 #include "string.h"
 #include "FreeRTOS.h"
+#include "S32K144_Functions.h"
 #include "flexcan_driver.h"
 #include "CAN1.h"
 #include "ECP_MASTER_DEFS.h"
@@ -78,7 +79,6 @@ void PositiveResponseMessageDiagnosticSessionControl(uint8_t);
 void PositiveResponseMessageSecurityAccessWithSeed(uint8_t, uint16_t);
 void PositiveResponseMessageWriteDataByIdentifier( uint16_t dataIdentifier);
 void PositiveResponseMessageReadDataByIdentifier( uint16_t dataIdentifier, uint8_t *data, int dataSize);
-void PositiveResponseMessageRoutineControl( uint8_t SubFunction, uint16_t RoutineIdentifier, uint8_t * status, uint8_t statusLen);
 
 void WriteDataByIdentifierWriteSWFingerPrint(  uint8_t * data  );
 void RoutineControlRoutineEraseMemory( uint8_t * data );
@@ -86,7 +86,6 @@ void RoutineControlRoutineCheckMemory( uint8_t * data );
 void RoutineControlRoutineControlFailSafeReaction( uint8_t * data );
 void RoutineControlRoutineCheckCompatibilityDependencies( uint8_t * data );
 void PositiveResponseMessageDownloadRequest( uint8_t LengthFormat, uint32_t MaxBlockLength);
-void PositiveResponseMessageTransferData( uint8_t SequenceNumber, uint8_t * data, uint32_t DataSize);
 void PositiveResponseMessageTransferExit( void );
 void NegativeResponseMessage( uint8_t SubFunction, uint8_t ResponseCode);
 void PositiveResponseMessageSimple(uint8_t ServiceID, uint8_t SubFunction);
@@ -209,10 +208,18 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 					EEPROM_SetSessionControl(UDSMode);
 					PositiveResponseMessageDiagnosticSessionControl(DefaultSessionPPR);
 					break;
+				case DefaultSessionNPPR:
+					UDSMode = DefaultSession;
+					EEPROM_SetSessionControl(UDSMode);
+					break;
 				case ProgrammingSessionPPR:
 					UDSMode = ProgrammingSession;
 					EEPROM_SetSessionControl(UDSMode);
 					PositiveResponseMessageDiagnosticSessionControl(ProgrammingSessionPPR);
+					break;
+				case ProgrammingSessionNPPR:
+					UDSMode = ProgrammingSession;
+					EEPROM_SetSessionControl(UDSMode);
 					break;
 				case ExtendedDiagnosticSessionPPR:
 					UDSMode = ExtendedDiagnosticSession;
@@ -228,6 +235,19 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 					break;
 			} //End Switch data[1]
 			break;
+		case EcuReset:
+			switch (data[1])
+			{
+				case HardResetPPR:
+					// TODO: send positive response first and wait before reset
+					S32K144_SystemSoftwareReset();
+					break;
+				case HardResetNPPR:
+					// no response needed just reset
+					S32K144_SystemSoftwareReset();
+					break;
+			}
+			break;
 		case CommunicationControl:
 			switch (data[1])
 			{
@@ -242,6 +262,9 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 				case EnableRxAndTxNPPR:
 					ComMode = EnableRxAndTx;
 					break;
+				case EnableRxAndDisableTxNPPR:
+					ComMode = EnableRxAndDisableTx;
+					break;
 				default:
 					NegativeResponseMessage(CommunicationControl,SubFunctionNotSupported);
 					break;
@@ -255,6 +278,7 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 					PositiveResponseMessageSimple(0x7E, TesterPresentPPR);
 					break;
 				case TesterPresentNPPR:
+					// TODO This should probably be true
 					TesterPresentStat = false;
 					break;
 				default:
@@ -372,6 +396,10 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 			{
 				case WriteSWFingerPrint: WriteDataByIdentifierWriteSWFingerPrint(data); break;
 
+				case AdjustBlockSizeandSTminParameter:
+					// TODO: See FLASH 258 through 262 chapter 15 10761
+					break;
+
 				case VESPTable:
 				{
 					uint8_t solenoidMap[SOLENOID_MAP_SIZE];
@@ -437,6 +465,7 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 					}
 					case BootSoftwareVersionInformation:
 					{
+						// TODO: Should this be different than Above SW version??
 						uint8_t SWdata[3];
 						SWdata[0] = SWYEAR;
 						SWdata[1] = SWWEEK;
@@ -669,6 +698,8 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 		case TransferData:
 #ifdef FLASHLOADER
 		{
+			// TODO: this is the download case. Question do we need upload case??
+
 			/* Transfer Data Record definition
 			 * See 10747 tables 93 and 94 section 8.15
 			 * data[0]   - TransferData
@@ -722,6 +753,7 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 					fl_message_t message;
 					message.ID = FL_MESS_TRANSFER_DATA;
 					message.payload.data.data_buffer = dataBuffer;
+					message.payload.data.sequenceNumber = SequenceNumber;
 					memcpy(dataBuffer->data, &data[2],dataBuffer->data_size);
 					if (UdsFlashProgramming_SendMessage(&message) ) {
 						// Sequence number wrap to 0 from 0xFF
@@ -739,6 +771,7 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 					}
 				} else {
 					// Unable get data buffer UDS 1013
+					// TODO: with one buffer in the pool this is also the case where the previous transfer is not complete
 					NegativeResponseMessage(TransferData, BusyRepeatRequest);
 				}
 			}
@@ -866,11 +899,12 @@ void RoutineControlRoutineCheckMemory( uint8_t * data )
 }
 void RoutineControlRoutineControlFailSafeReaction( uint8_t * data )
 {
+	// TODO: need to implement both start and stop with and without PPR (see table 10.1-1 in 10761)
 
 }
 void RoutineControlRoutineCheckCompatibilityDependencies( uint8_t * data )
 {
-
+	// TODO: Need to implement start with PPR (see table 10.1-1 in 10761)
 }
 
 void PositiveResponseMessageDiagnosticSessionControl(uint8_t SubFunction)
@@ -973,6 +1007,7 @@ void PositiveResponseMessageDownloadRequest( uint8_t LengthFormat, uint32_t MaxB
 	ret = isotp_send(&g_phylink, buf, payload_size);
 	UDS_ReturnIsotpPhySendBuf();
 }
+
 void PositiveResponseMessageTransferData( uint8_t SequenceNumber, uint8_t * data, uint32_t DataLen)
 {
 	uint8_t *buf = UDS_GetIsotpPhySendBuf();

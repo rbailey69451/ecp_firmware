@@ -47,6 +47,7 @@ typedef struct {
 }fl_mess_erase_t;
 
 typedef struct  {
+	uint8_t  sequenceNumber;
 	data_buffer_t * data_buffer;
 } fl_mess_data_t;
 
@@ -66,6 +67,9 @@ int UdsFlashProgramming_SendMessage(fl_message_t* message);
 bool UdsFlashProgramming_Busy( void );
 bool UdsFlashProgramming_DownloadActive( void );
 bool UdsFlashProgramming_DownloadComplete( void );
+bool UdsFlashProgramming_TransferActive( void );
+bool UdsFlashProgramming_TransferComplete( void );
+bool UdsFlashProgramming_VerifyActive( void );
 bool UdsFlashProgramming_EraseComplete( void );
 
 void UdsFlashProgramming_ReturnBufferToPool ( data_buffer_t * buffer );

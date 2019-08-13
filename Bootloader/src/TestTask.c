@@ -22,6 +22,7 @@
 #define TEST_START_ADDRESS   0x00040000
 #define TEST_INC_ADDRESS     0x00000200
 #define TEST_MAX_ADDRESS     0x0007FFFF
+#define TEST_DOWNLOAD_SIZE   ((uint32_t)(uint32_t)TEST_MAX_ADDRESS-(uint32_t)TEST_START_ADDRESS)
 
 
 /* RTOS task that implements the UDS Application up date
@@ -37,7 +38,7 @@ void TestTask_main(void * argument)
 	// wait a bit for other tasks to start
 	vTaskDelay(pdMS_TO_TICKS(1000));
 
-#if 1
+#if 0
 	// UDS_PARSE test code
 	// Download request
 	uint8_t p = 0;
@@ -75,9 +76,11 @@ void TestTask_main(void * argument)
 		vTaskDelay(pdMS_TO_TICKS(20));
 	}
 
+	vTaskDelay(pdMS_TO_TICKS(1000));
+
 	testMessage.ID = FL_MESS_REQUEST_DOWNLOAD;
 	testMessage.payload.reqDownload.start_address = testCurrentAddress;
-	testMessage.payload.reqDownload.size = testBuffer->buffer_size;
+	testMessage.payload.reqDownload.size = TEST_DOWNLOAD_SIZE;
 	testMessage.payload.reqDownload.format = 0x00;
 	UdsFlashProgramming_SendMessage(&testMessage);
 
@@ -99,17 +102,24 @@ void TestTask_main(void * argument)
 
 		UdsFlashProgramming_SendMessage(&testMessage);
 
-		vTaskDelay(pdMS_TO_TICKS(100));
+		while(!UdsFlashProgramming_TransferComplete()) {
+			//wait until transfer is complete
+		}
 
 		testMessage.ID = FL_MESS_CHECK;
 		testMessage.payload.reqDownload.start_address = testCurrentAddress;
 		testMessage.payload.reqDownload.size = testBuffer->buffer_size;
 		UdsFlashProgramming_SendMessage(&testMessage);
 
-		vTaskDelay(pdMS_TO_TICKS(10));
+		while (UdsFlashProgramming_VerifyActive()) {
+			// wait until verify is complete
+		}
 		testCurrentAddress += TEST_INC_ADDRESS;
 	}
 
+	testMessage.ID = FL_MESS_TRANSFER_EXIT;
+
+	UdsFlashProgramming_SendMessage(&testMessage);
 
 
 	// *** end TEST code
