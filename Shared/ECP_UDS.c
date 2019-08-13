@@ -36,6 +36,10 @@
 #define PHYSICAL_BUFFER_SIZE 512
 #define FUNCTIONAL_BUFFER_SIZE 8
 
+// time to wait before reset after reset request
+// Should provide enough time for messages to get sent should be less than time out P2 (10761 figure 15.3-2)
+#define RESET_WAIT pdMS_TO_TICKS(1000)
+
 /* Function declarations */
 void	UDS_parse (uint8_t *, uint16_t *);
 
@@ -87,7 +91,6 @@ void RoutineControlRoutineControlFailSafeReaction( uint8_t * data );
 void RoutineControlRoutineCheckCompatibilityDependencies( uint8_t * data );
 void PositiveResponseMessageDownloadRequest( uint8_t LengthFormat, uint32_t MaxBlockLength);
 void PositiveResponseMessageTransferExit( void );
-void NegativeResponseMessage( uint8_t SubFunction, uint8_t ResponseCode);
 void PositiveResponseMessageSimple(uint8_t ServiceID, uint8_t SubFunction);
 
 // END VANTEON ADDED
@@ -201,6 +204,10 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 	switch (ServiceIdentifier)
 	{
 		case DiagnosticSessionControl:
+		{
+			bool resetRequired = false;
+			// TODO set resetRequired to be true when reset is needed
+			// See 10761 figure 15.3-1 and 15.3-2
 			switch (data[1])
 			{
 				case DefaultSessionPPR:
@@ -234,16 +241,24 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 					NegativeResponseMessage(DiagnosticSessionControl,SubFunctionNotSupported);
 					break;
 			} //End Switch data[1]
+
+			if (resetRequired) {
+				vTaskDelay ( RESET_WAIT );
+				S32K144_SystemSoftwareReset();
+			}
+		}
 			break;
 		case EcuReset:
 			switch (data[1])
 			{
 				case HardResetPPR:
 					// TODO: send positive response first and wait before reset
+					vTaskDelay ( RESET_WAIT );
 					S32K144_SystemSoftwareReset();
 					break;
 				case HardResetNPPR:
 					// no response needed just reset
+					vTaskDelay ( RESET_WAIT );
 					S32K144_SystemSoftwareReset();
 					break;
 			}
@@ -605,10 +620,12 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 				RoutineIdentifier = (((uint32_t)data[2]) << 8) | ((uint32_t)data[3]);
 				switch (RoutineIdentifier)
 				{
-				case RoutineEraseMemory: RoutineControlRoutineEraseMemory(data); break;
-				case RoutineCheckMemory: RoutineControlRoutineCheckMemory(data); break;
-				case RoutineControlFailSafeReaction: RoutineControlRoutineControlFailSafeReaction(data); break;
-				case RoutineCheckCompatibilityDependencies: RoutineControlRoutineCheckCompatibilityDependencies(data); break;
+					case RoutineEraseMemory: RoutineControlRoutineEraseMemory(data); break;
+					case RoutineCheckMemory: RoutineControlRoutineCheckMemory(data); break;
+					case RoutineControlFailSafeReaction: RoutineControlRoutineControlFailSafeReaction(data); break;
+					case RoutineCheckCompatibilityDependencies: RoutineControlRoutineCheckCompatibilityDependencies(data); break;
+
+					default:   NegativeResponseMessage(RoutineControl,RequestOutOfRange); break;
 
 				}
 			}
@@ -833,7 +850,7 @@ void WriteDataByIdentifierWriteSWFingerPrint( uint8_t * data )
 		NegativeResponseMessage(WriteDataByIdentifier,SecurityAccessDenied);
 	} else {
 
-		// TODO: this may not be correct
+		// TODO: this IS not be correct, data should go to EEPROM.
 		fl_message_t message;
 		message.ID = FL_MESS_REQUEST_DOWNLOAD;
 		message.payload.reqDownload.start_address =
@@ -856,9 +873,10 @@ void RoutineControlRoutineEraseMemory( uint8_t * data )
 	 * data[4]   - addressFormatIdentifier (always 0x01)
 	 * data[5]   - MemoryAddressIndex
 	 */
-	uint8_t subFunction = data[1];
 
 #ifdef FLASHLOADER
+	uint8_t subFunction = data[1];
+
 	if (securityAccess_isLocked(SA_LEVEL_MANUFACTURING_PRODUCTION) ) {
 		// FlashLoader is locked
 		NegativeResponseMessage(RoutineControl,SecurityAccessDenied);
@@ -884,14 +902,68 @@ void RoutineControlRoutineEraseMemory( uint8_t * data )
 		NegativeResponseMessage(RoutineControl,BusyRepeatRequest);
 	}
 #else
-	//TODO: Is this the correct response -- JASH
-	// updated to ServiceNotSupportedInActiveSession which should be the correct response - JOTT
+	// FLASH-137 serviceNotSupportedInActiceSession ECU is not in
+	// a) BootMode – ExtendedDiagnosticSession or
+	// b) BootMode – ProgrammingSession
 	NegativeResponseMessage(RoutineControl,ServiceNotSupportedInActiveSession);
 
 #endif
 }
 void RoutineControlRoutineCheckMemory( uint8_t * data )
 {
+	/* Routine Control Check Memory Record definition
+	 * See 10747 table 82 section 8.12 and A0010023099 Table 76 section 6.2
+	 * data[0]     - Routine Control
+	 * data[1]     - subfunction
+	 * data[2-3]   - RoutineIdentifier
+	 * data[4-5]   - number of CRC bytes (always 4)
+	 * data[6-9]   - CRC value (high byte first)
+	 * data[10-11] - number of Signature bytes ( 128 for Class CCC )
+	 * data[12-n]  - signature
+	 */
+
+#ifdef FLASHLOADER
+	uint8_t subFunction = data[1];
+
+	// FLASH 132 - Subfunctions StopRoutine and RequestRoutineResult not supported
+	// TODO: Table 10.1-1 only lists StartRoutinePPR, should StartRoutineNPPR be supported?
+	if ((subFunction != StartRoutinePPR) && (subFunction != StartRoutineNPPR)) {
+		NegativeResponseMessage(RoutineControl,SubFunctionNotSupported);
+	}
+
+	//  FLASH 140 - No valid security access sequence was executed in the past. Security access is not granted.
+	if (securityAccess_isLocked(SA_LEVEL_MANUFACTURING_PRODUCTION) ) {
+		NegativeResponseMessage(RoutineControl,SecurityAccessDenied);
+		return;
+	}
+
+	// FLASH - 140  sequenceError - No diagnostic service request “RequestTransferExit” was received in the past.
+	if (UdsFlashProgramming_DownloadActive()) {
+		NegativeResponseMessage(RoutineControl, RequestSequenceError);
+	}
+
+	fl_message_t message;
+	message.ID = FL_MESS_CHECK;
+	message.payload.checkMemory.numCrcBytes = ((uint16_t)data[4]) << 8 | ((uint16_t)data[5]);
+	memcpy(message.payload.checkMemory.CrcBytes, &data[6],message.payload.checkMemory.numCrcBytes);
+	message.payload.checkMemory.numSignatureBytes = ((uint16_t)data[10]) << 8 | ((uint16_t)data[11]);
+	memcpy(message.payload.checkMemory.signatureBytes, &data[12],message.payload.checkMemory.numSignatureBytes);
+	if (UdsFlashProgramming_SendMessage(&message) ) {
+		//  Negative Response with pending positive response
+		// TODO: Question should this negative response be suppressed if StartRoutineNPPR?
+		NegativeResponseMessage(RoutineControl,RequestCorrectRecievedResponsePending);
+	} else {
+		// couldn't queue message
+		NegativeResponseMessage(RoutineControl,BusyRepeatRequest);
+	}
+#else
+	// FLASH-140 serviceNotSupportedInActiceSession ECU is not in
+	// a) BootMode – ExtendedDiagnosticSession or
+	// b) BootMode – ProgrammingSession
+	NegativeResponseMessage(RoutineControl,ServiceNotSupportedInActiveSession);
+
+#endif
+
 
 }
 void RoutineControlRoutineControlFailSafeReaction( uint8_t * data )
@@ -901,7 +973,50 @@ void RoutineControlRoutineControlFailSafeReaction( uint8_t * data )
 }
 void RoutineControlRoutineCheckCompatibilityDependencies( uint8_t * data )
 {
-	// TODO: Need to implement start with PPR (see table 10.1-1 in 10761)
+
+	/* Routine Control Check Compatibility Record definition
+	 * See 10747 table 82 section 8.12 and A0010023099 section 6.2.7
+	 * data[0]   - Routine Control
+	 * data[1]   - subfunction
+	 * data[2-3] - RoutineIdentifier
+	 */
+
+#ifdef FLASHLOADER
+	uint8_t subFunction = data[1];
+	// FLASH 132 - Subfunctions StopRoutine and RequestRoutineResult not supported
+	// TODO: Table 10.1-1 only lists StartRoutinePPR, should StartRoutineNPPR be supported?
+	if ((subFunction != StartRoutinePPR) && (subFunction != StartRoutineNPPR)) {
+		NegativeResponseMessage(RoutineControl,SubFunctionNotSupported);
+	}
+
+	//  FLASH 143 - No valid security access sequence was executed in the past. Security access is not granted.
+	if (securityAccess_isLocked(SA_LEVEL_MANUFACTURING_PRODUCTION) ) {
+		NegativeResponseMessage(RoutineControl,SecurityAccessDenied);
+		return;
+	}
+
+	// FLASH - 143  sequenceError - No diagnostic service request RoutineControl – Start Routine – CheckMemory" was received in the past..
+	if (UdsFlashProgramming_MemoryCheckComplete()) {
+		NegativeResponseMessage(RoutineControl, RequestSequenceError);
+	}
+
+	fl_message_t message;
+	message.ID = F_MESS_COMPATIBILITY;
+	if (UdsFlashProgramming_SendMessage(&message) ) {
+		//  Negative Response with pending positive response
+		// TODO: Question should this negative response be suppressed if StartRoutineNPPR?
+		NegativeResponseMessage(RoutineControl,RequestCorrectRecievedResponsePending);
+	} else {
+		// couldn't queue message
+		NegativeResponseMessage(RoutineControl,BusyRepeatRequest);
+	}
+#else
+	// FLASH-140 serviceNotSupportedInActiceSession ECU is not in
+	// a) BootMode – ExtendedDiagnosticSession or
+	// b) BootMode – ProgrammingSession
+	NegativeResponseMessage(RoutineControl,ServiceNotSupportedInActiveSession);
+
+#endif
 }
 
 void PositiveResponseMessageDiagnosticSessionControl(uint8_t SubFunction)

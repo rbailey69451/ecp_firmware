@@ -68,8 +68,9 @@ typedef enum fl_state {
 	FL_STATE_ERASE = 2,
 	FL_STATE_WRITE = 3,
 	FL_STATE_EXIT = 4,
-	FL_STATE_VERIFY = 5,
-	FL_STATE_ABORT = 6,
+	FL_STATE_CHECK_MEMORY = 5,
+	FL_STATE_COMPATIBILITY = 6,
+	FL_STATE_ABORT = 7,
 
 } fl_state_t;
 
@@ -78,6 +79,7 @@ static uint32_t addressCurrent = 0;
 static uint32_t downloadBytesToWrite = 0;
 static uint32_t	transferBytesToWrite = 0;
 static uint8_t * ptrDataToWrite = NULL;
+static uint8_t flashStatus = 0;			// see FlashStatusInformationBits_t
 static uint32_t eraseAddress = 0;
 static uint32_t eraseSize = 0;
 static uint32_t eraseBlockSize = 0;
@@ -89,7 +91,8 @@ static fl_state_t nextState = FL_STATE_IDLE;
 static bool downloadActive = false;
 static bool transferActive = false;
 static uint8_t transferSequenceNumber;
-static bool verifyActive = false;
+static bool memoryCheckActive = false;
+static bool memoryCheckComplete = false;
 
 
 /* DEBUG flash timing */
@@ -183,7 +186,10 @@ void UdsFlashProgramming_main(void * argument)
 					addressStart = messageIn.payload.reqDownload.start_address;
 					addressCurrent = addressStart;
 					downloadBytesToWrite = messageIn.payload.reqDownload.size;
+					// clear any write error in status
+					flashStatus &= ~WriteError;
 					downloadActive = true;
+					memoryCheckComplete = false;
 					GPIO_DEBUG_FLASH_PROG_ALL_START;
 					break;
 
@@ -194,6 +200,8 @@ void UdsFlashProgramming_main(void * argument)
 						currentState = FL_STATE_ERASE;
 					    waitTime = NO_WAIT_TIME;
 						eraseSurpressPPR = messageIn.payload.erase.surpressPPR;
+						// clear any erase error in status
+						flashStatus &= ~EraseError;
 						GPIO_DEBUG_FLASH_ERASE_ALL_START;
 					} else {
 						// TODO handle error condition
@@ -226,13 +234,22 @@ void UdsFlashProgramming_main(void * argument)
 
 				case FL_MESS_CHECK:
 					if ( currentState == FL_STATE_IDLE) {
-						currentState = FL_STATE_VERIFY;
-						verifyActive = true;
+						currentState = FL_STATE_CHECK_MEMORY;
+						memoryCheckActive = true;
 					} else {
 						// TODO: for now place back in queue
 						UdsFlashProgramming_SendMessage(&messageIn);
 					}
 
+					break;
+
+				case F_MESS_COMPATIBILITY:
+					if ( currentState == FL_STATE_IDLE) {
+						currentState = FL_STATE_COMPATIBILITY;
+					} else {
+						// TODO: for now place back in queue
+						UdsFlashProgramming_SendMessage(&messageIn);
+					}
 					break;
 
 				default:
@@ -269,8 +286,13 @@ void UdsFlashProgramming_main(void * argument)
 				ret = FLASH_DRV_EraseSector(&flashSSDConfig, eraseAddress, size);
 				GPIO_DEBUG_FLASH_ERASE_SECTOR_END;
 				INT_SYS_EnableIRQGlobal();
+				eraseAddress += size;
+				eraseSize -= size;
 				if (ret != STATUS_SUCCESS){
-					// TODO: handle failure case, Flash erase
+					// Indicate failure in Flash erase
+					flashStatus |= EraseError;
+					// terminate Erase by seting the size to zero
+					eraseSize = 0;
 				}
 				// timing
 				flashEraseEnd = xTaskGetTickCount();
@@ -281,11 +303,12 @@ void UdsFlashProgramming_main(void * argument)
 				flashEraseNum += 1.0;
 				flashEraseAve = flashEraseTotal/flashEraseNum;
 				// end timing
-				eraseAddress += size;
-				eraseSize -= size;
 				if ( eraseSize == 0x00) {
 					GPIO_DEBUG_FLASH_ERASE_ALL_END;
-					if (!eraseSurpressPPR) {
+					if ((flashStatus & EraseError) != 0 ) {
+						// UDS 1014 - negative response with generalProgrammingFailure if error detected during erase/write.
+						NegativeResponseMessage(TransferData, GeneralPromgrammingFailure);
+					} else if (!eraseSurpressPPR) {
 						// Positive response status table 65 in A0010023099_2018_07
 						uint8_t status[2];
 						status[0] = SuccessfullyRunToCompletion;
@@ -325,17 +348,25 @@ void UdsFlashProgramming_main(void * argument)
 					ptrDataToWrite += size;
 					addressCurrent += size;
 				} else {
-					// TODO: handle failure case, flash write
+					// Indicate failure in Flash write
+					flashStatus |= WriteError;
+					// terminate transfer by setting bytes to 0
+					transferBytesToWrite = 0;
 				}
 
 				if ( transferBytesToWrite == 0 ) {
 					downloadBytesToWrite -= dataBufferTowrite->data_size;
 					// release buffer
-					// TODO DEBUG Hold on to buffer until verify
-					//UdsFlashProgramming_ReturnBufferToPool(dataBufferTowrite);
+					UdsFlashProgramming_ReturnBufferToPool(dataBufferTowrite);
 
-					// Send positive response
-					PositiveResponseMessageTransferData(transferSequenceNumber, NULL , 0);
+					// Send response
+
+					if ( (flashStatus & WriteError) != 0 ) {
+						// UDS 1014 - negative response with generalProgrammingFailure if error detected during erase/write.
+						NegativeResponseMessage(TransferData, GeneralPromgrammingFailure);
+					} else {
+						PositiveResponseMessageTransferData(transferSequenceNumber, NULL , 0);
+					}
 
 					flashEnd = xTaskGetTickCount();
 					flashTime = flashEnd-flashStart;
@@ -358,9 +389,11 @@ void UdsFlashProgramming_main(void * argument)
 				currentState = FL_STATE_IDLE;
 				break;
 
-			case FL_STATE_VERIFY:
+			case FL_STATE_CHECK_MEMORY:
 			/*Check the data at the block we wrote */
 			{
+				// TODO implement check memory state.  need CRC and Signature
+
 				// DEBUG validate contents
 				// Real code will use CRC
 				// Brute force way
@@ -387,11 +420,15 @@ void UdsFlashProgramming_main(void * argument)
 				}
 #endif
 
-				// TODO DEBUG release buffer should be released in write
-				UdsFlashProgramming_ReturnBufferToPool(dataBufferTowrite);
-				verifyActive = false;
+				memoryCheckActive = false;
+				memoryCheckComplete = true;
 				currentState = FL_STATE_IDLE;
 			}
+				break;
+
+			case FL_STATE_COMPATIBILITY:
+
+				// TODO implement compatibility state.  Question would this be better as a callable function?
 				break;
 
 			case FL_STATE_ABORT:
@@ -468,19 +505,31 @@ bool UdsFlashProgramming_TransferActive( void )
 	return transferActive;
 }
 
-/* API call to see if verify is active
+/* API call to see if memory check is active
 *
- * Function: UdsFlashProgramming_VerifyActive
+ * Function: UdsFlashProgramming_memoryCheckActive
  * Input: 	None
- * Return: 	0 if idle, 1 Verify Active
+ * Return: 	0 if idle, 1 memory check Active
  * Notes:
  */
 
-bool UdsFlashProgramming_VerifyActive( void )
+bool UdsFlashProgramming_MemoryCheckActive( void )
 {
-	return verifyActive;
+	return memoryCheckActive;
 }
 
+/* API call to see if memory Check is complete
+*
+ * Function: UdsFlashProgramming_memoryCheckComplete
+ * Input: 	None
+ * Return: 	0 if idle, 1 memorycCheck complete
+ * Notes:
+ */
+
+bool UdsFlashProgramming_MemoryCheckComplete( void )
+{
+	return memoryCheckComplete;
+}
 
 /* API call to see if erase is complete
 *

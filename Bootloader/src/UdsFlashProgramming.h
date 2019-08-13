@@ -31,7 +31,8 @@ typedef enum FL_MESSAGE_ID {
 	FL_MESS_ERASE = 2,
 	FL_MESS_ABORT = 3,
 	FL_MESS_CHECK = 4,
-	FL_MESS_TRANSFER_EXIT = 5,
+	F_MESS_COMPATIBILITY = 5,
+	FL_MESS_TRANSFER_EXIT = 6,
 
 } eFL_MESSAGE_ID_t;
 
@@ -51,15 +52,34 @@ typedef struct  {
 	data_buffer_t * data_buffer;
 } fl_mess_data_t;
 
+
+// A0010023099  section 6.2.5.4 page 87 Table 76 defines Check Memory record and sizes
+#define MAX_CRC_BYTES  4
+#define MAX_SIGNATURE_BYTES 128
+typedef struct {
+	uint16_t numCrcBytes;
+	uint8_t CrcBytes[MAX_CRC_BYTES];
+	uint16_t numSignatureBytes;
+	uint8_t  signatureBytes[MAX_SIGNATURE_BYTES];
+}fl_mess_check_memory_t;
+
 typedef struct  {
 	eFL_MESSAGE_ID_t ID;
 	union {
 		fl_mess_data_t data;
 		fl_mess_req_download_t reqDownload;
 		fl_mess_erase_t erase;
+		fl_mess_check_memory_t checkMemory;
 	}payload;
 
 } fl_message_t;
+
+typedef enum
+{
+	EraseError = 0x01,				// Erase Flash encountered an error
+	WriteError = 0x02,				// Flash Write encountered an error
+}FlashStatusInformationBits_t;
+
 
 void UdsFlashProgramming_main(void * argument);
 
@@ -69,7 +89,8 @@ bool UdsFlashProgramming_DownloadActive( void );
 bool UdsFlashProgramming_DownloadComplete( void );
 bool UdsFlashProgramming_TransferActive( void );
 bool UdsFlashProgramming_TransferComplete( void );
-bool UdsFlashProgramming_VerifyActive( void );
+bool UdsFlashProgramming_MemoryCheckActive( void );
+bool UdsFlashProgramming_MemoryCheckComplete( void );
 bool UdsFlashProgramming_EraseComplete( void );
 
 void UdsFlashProgramming_ReturnBufferToPool ( data_buffer_t * buffer );

@@ -238,6 +238,9 @@ typedef enum {
 	InProgress = 0x01,
 	StoppedWithoutResults = 0x02,
 
+	// Erase memory table 66 in A0010023099
+	EraseFailedGeneral = 0x01, 		// Erase Failed (general failure)
+
 } UdsRoutineStatus;
 
 // end VANTEON ADDED
@@ -255,6 +258,7 @@ uint8_t g_isotpFuncSendBuf[8];
 // exported Response functions
 void PositiveResponseMessageRoutineControl( uint8_t SubFunction, uint16_t RoutineIdentifier, uint8_t * status, uint8_t statusLen);
 void PositiveResponseMessageTransferData( uint8_t SequenceNumber, uint8_t * data, uint32_t DataSize);
+void NegativeResponseMessage( uint8_t SubFunction, uint8_t ResponseCode);
 
 
 #ifdef FLASHLOADER

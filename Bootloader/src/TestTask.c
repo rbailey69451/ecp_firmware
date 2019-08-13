@@ -87,7 +87,7 @@ void TestTask_main(void * argument)
 	while (testCurrentAddress < TEST_MAX_ADDRESS) {
 		while((testBuffer = UdsFlashProgramming_GetBufferFromPool()) == NULL)
 		{
-			vTaskDelay(pdMS_TO_TICKS(10));
+			vTaskDelay(pdMS_TO_TICKS(1));
 		}
 
 
@@ -104,23 +104,24 @@ void TestTask_main(void * argument)
 
 		while(!UdsFlashProgramming_TransferComplete()) {
 			//wait until transfer is complete
+			vTaskDelay(pdMS_TO_TICKS(1));
 		}
 
-		testMessage.ID = FL_MESS_CHECK;
-		testMessage.payload.reqDownload.start_address = testCurrentAddress;
-		testMessage.payload.reqDownload.size = testBuffer->buffer_size;
-		UdsFlashProgramming_SendMessage(&testMessage);
-
-		while (UdsFlashProgramming_VerifyActive()) {
-			// wait until verify is complete
-		}
 		testCurrentAddress += TEST_INC_ADDRESS;
 	}
 
+	// exit download
 	testMessage.ID = FL_MESS_TRANSFER_EXIT;
-
 	UdsFlashProgramming_SendMessage(&testMessage);
 
+	// do check
+	//testMessage.ID = FL_MESS_CHECK;
+	//UdsFlashProgramming_SendMessage(&testMessage);
+
+	while (UdsFlashProgramming_MemoryCheckActive()) {
+		// wait until verify is complete
+		vTaskDelay(pdMS_TO_TICKS(1));
+	}
 
 	// *** end TEST code
 
