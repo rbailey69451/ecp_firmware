@@ -27,12 +27,14 @@ typedef struct {
 	MemoryAddressIndex index;
 	uint32_t StartAddress;
 	uint32_t Length;
+	uint32_t FlashBlockSize;		// FEATURE_FLS_PF_BLOCK_SECTOR_SIZE for Program Flash and FEATURE_FLS_DF_BLOCK_SECTOR_SIZE for Data flash
 }MemoryIndexMap;
 
 #define MEMORY_INDEX_MAP_SIZE 1
 // Start address and size must be based on sectors size of 4096 (0x1000)
 MemoryIndexMap fl_MemoryIndexMap[1] = {
-		{ MemoryAddressIndexApplication, 0x00040000, 0x00040000},
+		// Logical Block Index				Start addr		Size			Flash erase sector Size
+		{ MemoryAddressIndexApplication, 	0x00040000, 	0x00040000,		FEATURE_FLS_PF_BLOCK_SECTOR_SIZE},
 };
 
 
@@ -78,6 +80,7 @@ static uint32_t	transferBytesToWrite = 0;
 static uint8_t * ptrDataToWrite = NULL;
 static uint32_t eraseAddress = 0;
 static uint32_t eraseSize = 0;
+static uint32_t eraseBlockSize = 0;
 static uint8_t eraseAddressIndex = 0;
 static bool eraseSurpressPPR = false;
 static data_buffer_t * dataBufferTowrite = NULL;
@@ -129,7 +132,7 @@ static uint32_t numMessages = 0;
 
 /* static functions */
 static void UdsFlashProgramming_BufferPoolInit ( void );
-static bool UdsFlashProgramming_GetMemoryMap( uint16_t index, uint32_t * startAddress, uint32_t * Length);
+static bool UdsFlashProgramming_GetMemoryMap( uint16_t index, uint32_t * startAddress, uint32_t * Length, uint32_t * blockSize);
 
 /* RTOS task that implements the UDS Application up date
 *
@@ -187,7 +190,7 @@ void UdsFlashProgramming_main(void * argument)
 				case FL_MESS_ERASE:
 					// get start address and length to erase from memory map
 					eraseAddressIndex = messageIn.payload.erase.index;
-					if (UdsFlashProgramming_GetMemoryMap(eraseAddressIndex, &eraseAddress, &eraseSize)) {
+					if (UdsFlashProgramming_GetMemoryMap(eraseAddressIndex, &eraseAddress, &eraseSize, &eraseBlockSize)) {
 						currentState = FL_STATE_ERASE;
 					    waitTime = NO_WAIT_TIME;
 						eraseSurpressPPR = messageIn.payload.erase.surpressPPR;
@@ -257,7 +260,7 @@ void UdsFlashProgramming_main(void * argument)
 			/* Erase the data at the section */
 			case FL_STATE_ERASE:
 			{
-				uint32_t size = (uint32_t)FEATURE_FLS_PF_BLOCK_SECTOR_SIZE;
+				uint32_t size = eraseBlockSize;
 				// TODO: address and size must be 16 bytes for P flash and 8 for D Flash
 				// INterrupts must be disabled.
 				flashEraseStart = xTaskGetTickCount();
@@ -267,7 +270,7 @@ void UdsFlashProgramming_main(void * argument)
 				GPIO_DEBUG_FLASH_ERASE_SECTOR_END;
 				INT_SYS_EnableIRQGlobal();
 				if (ret != STATUS_SUCCESS){
-					// TODO: handle failure case
+					// TODO: handle failure case, Flash erase
 				}
 				// timing
 				flashEraseEnd = xTaskGetTickCount();
@@ -322,7 +325,7 @@ void UdsFlashProgramming_main(void * argument)
 					ptrDataToWrite += size;
 					addressCurrent += size;
 				} else {
-					// TODO: handle failure case
+					// TODO: handle failure case, flash write
 				}
 
 				if ( transferBytesToWrite == 0 ) {
@@ -592,7 +595,7 @@ void UdsFlashProgramming_ReturnBufferToPool ( data_buffer_t * buffer )
  * Return: 	1 if valid index, startAddress and Length return, 0 if index is invalid startAddress and Length unchanged
  * Notes:
  */
-static bool UdsFlashProgramming_GetMemoryMap( uint16_t index, uint32_t * startAddress, uint32_t * Length)
+static bool UdsFlashProgramming_GetMemoryMap( uint16_t index, uint32_t * startAddress, uint32_t * Length, uint32_t * blockSize)
 {
 	bool found = false;
 
@@ -600,6 +603,7 @@ static bool UdsFlashProgramming_GetMemoryMap( uint16_t index, uint32_t * startAd
 		if (fl_MemoryIndexMap[i].index == index) {
 			if (startAddress != NULL ) *startAddress = fl_MemoryIndexMap[i].StartAddress;
 			if (Length != NULL) *Length = fl_MemoryIndexMap[i].Length;
+			if (blockSize != NULL ) *blockSize = fl_MemoryIndexMap[i].FlashBlockSize;
 			found = true;
 			break;
 		}

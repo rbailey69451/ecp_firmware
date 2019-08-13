@@ -678,7 +678,6 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 					// MaxBlockLength the size of the whole message including header and data
 					// Format identifier is 0xn0 where n = number bytes used for MaxBlockLength
 					// Format Identifier 0x40 indicates 4 bytes for MaxBlockLength
-					// TODO: Question what is the max?? Need something better than hard coded numbers
 					transferDataMaxSize = (uint32_t)UDS_GetIsotpPhySendBufSize();
 					PositiveResponseMessageDownloadRequest((uint8_t)0x40, transferDataMaxSize);
 					// ExpectedTransferDataSequenceNumber starts at 1  UDS 978, uDS 979
@@ -698,7 +697,6 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 		case TransferData:
 #ifdef FLASHLOADER
 		{
-			// TODO: this is the download case. Question do we need upload case??
 
 			/* Transfer Data Record definition
 			 * See 10747 tables 93 and 94 section 8.15
@@ -714,7 +712,7 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 				break;
 			}
 
-			// TODO: UDS 1011 is for both download and upload, only download is implemented
+			// TODO: UDS 1011 is for both download and upload, only download is implemented. Question do we need upload case??
 			if (!UdsFlashProgramming_DownloadActive()) {
 				// no Download Request in progress UDS 1011
 				NegativeResponseMessage(TransferData, ConditionsNotCorrect);
@@ -733,7 +731,7 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 				if (SameSequenceNumberCounter > 5 ) {
 					// send suspended
 					NegativeResponseMessage(TransferData, TransferDataSuspended);
-					// TODO: any thing else Needed here?
+					// TODO: any thing else Needed here? Such as bookkeeping
 
 				} else {
 					// send positive response
@@ -771,7 +769,7 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 					}
 				} else {
 					// Unable get data buffer UDS 1013
-					// TODO: with one buffer in the pool this is also the case where the previous transfer is not complete
+					// TODO NOTE: with one buffer in the pool this is also the case where the previous transfer is not complete
 					NegativeResponseMessage(TransferData, BusyRepeatRequest);
 				}
 			}
@@ -829,7 +827,6 @@ void WriteDataByIdentifierWriteSWFingerPrint( uint8_t * data )
 	uint16_t dataIdentifier;
 
 	dataIdentifier = ((uint16_t)data[2]) << 8 | ((uint16_t)data[3]);
-	// TODO Security is 0x11 for Flashloader
 #ifdef FLASHLOADER
 	if (securityAccess_isLocked(SA_LEVEL_MANUFACTURING_PRODUCTION) ) {
 		// FlashLoader is locked
@@ -957,7 +954,10 @@ void PositiveResponseMessageReadDataByIdentifier( uint16_t dataIdentifier, uint8
 	buf[1] = (uint8_t)((dataIdentifier & 0xFF00) >> 8) ;
 	buf[2] = (uint8_t)((dataIdentifier & 0x00FF)) ;
 
-	//TODO: Perform some error checking around dataSize
+	// Perform some error checking around dataSize
+	if ((dataSize + 2) > UDS_GetIsotpPhySendBufSize()) {
+		dataSize = UDS_GetIsotpPhySendBufSize() - 2;
+	}
 	memcpy(&buf[3],data,dataSize);
 	payload_size = 3 + dataSize;
 	ret = isotp_send(&g_phylink, buf, payload_size);
