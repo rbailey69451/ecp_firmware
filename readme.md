@@ -1,3 +1,12 @@
+#Sysview Information
+From this commit forward Segger systemview V3.03 [beta] is included in the project
+It has been configured to show the pendSV IRQ and the freertos functions. 
+As well an RTT terminal 0 has been setup. it currently outputs the valve current ADC measurements
+
+RTT terminal viewer is included with JLINK but sysview must be download via this link 
+https://www.segger.com/downloads/free-utilities/#SystemView
+
+
 # Repository setup for Vanteon
 Clone the repositiory from our own server using one of two commands:
 ```
