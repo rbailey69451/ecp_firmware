@@ -37,7 +37,7 @@
 #include "pFlashStorage.h"
 
 #include "SEGGER_SYSVIEW.h"
-
+#include "SEGGER_RTT.h"
 
 
 /* The number of items the queue can hold.  This is 1 as the receive task
@@ -81,6 +81,7 @@ static void prvSetupHardware( void );
 static QueueHandle_t xQueue1 = NULL;
 
 
+
 /*-----------------------------------------------------------*/
 /**********************************************************************************************
  	 	 	 	 	 	 	 	 Queue Set up /Chris Nee 2/1/19
@@ -96,6 +97,8 @@ void rtos_start( void )
 	prvSetupHardware();
     // setup segger rtt here so we can have debug output & tracing early on
 	SEGGER_SYSVIEW_Conf();
+	SEGGER_RTT_Init();
+
     CAN1_Init();
     ADC_init();
     initVEPS();
