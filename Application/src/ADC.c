@@ -164,6 +164,32 @@ void ADC_config_init()
     	                            /* ADCO=0: One conversion performed */
                                     /* AVGE,AVGS=0: HW average function disabled */
 	/*                                                                   */
+
+  	/*setup all the channels for ADC0 to convert all ADC channels at once*/
+
+  	ADC0->SC1[1] = ADC_SC1_ADCH(2);
+  	ADC0->SC1[2] = ADC_SC1_ADCH(6);
+  	ADC0->SC1[3] = ADC_SC1_ADCH(7);
+  	ADC0->SC1[4] = ADC_SC1_ADCH(12);
+  	ADC0->SC1[5] = ADC_SC1_ADCH(13);
+  	ADC0->SC1[6] = ADC_SC1_ADCH(14);
+  	ADC0->SC1[7] = ADC_SC1_ADCH(15);
+  	//SC1[0] is left to  last it will kick off the conversion process
+  	ADC0->SC1[0] = ADC_SC1_ADCH(3);
+
+  	/**************************************************************/
+  	/*setup all the channels for ADC1 to convert all ADC at once*/
+
+  	ADC1->SC1[1] = ADC_SC1_ADCH(5);
+  	ADC1->SC1[2] = ADC_SC1_ADCH(0);
+  	ADC1->SC1[3] = ADC_SC1_ADCH(1);
+  	ADC1->SC1[4] = ADC_SC1_ADCH(2);
+  	ADC1->SC1[5] = ADC_SC1_ADCH(3);
+  	ADC1->SC1[6] = ADC_SC1_ADCH(6);
+  	ADC1->SC1[7] = ADC_SC1_ADCH(7);
+  	//SC1[0] is left to  last it will kick off the conversion process
+  	ADC1->SC1[0] = ADC_SC1_ADCH(4);
+  	/**************************************************************/
 }
 
 /*
@@ -176,11 +202,13 @@ void convertAdcChan(uint16_t adc0Chan, uint16_t adc1Chan)
 {
 	//start conversion on the 2 ADC's
   	/* For SW trigger mode, SC1[0] is used */
-  	ADC0->SC1[0]&=~ADC_SC1_ADCH_MASK;	      /* Clear prior ADCH bits */
-  	ADC0->SC1[0] = ADC_SC1_ADCH(adc0Chan);   /* Initiate Conversion*/
+  	//ADC0->SC1[0]&=~ADC_SC1_ADCH_MASK;	      /* Clear prior ADCH bits */
+  	//ADC0->SC1[0] = ADC_SC1_ADCH(adc0Chan);   /* Initiate Conversion*/
+  	ADC0->SC1[0] = ADC_SC1_ADCH(3);
 
-  	ADC1->SC1[0]&=~ADC_SC1_ADCH_MASK;	      /* Clear prior ADCH bits */
-  	ADC1->SC1[0] = ADC_SC1_ADCH(adc1Chan);   /* Initiate Conversion*/
+  	//ADC1->SC1[0]&=~ADC_SC1_ADCH_MASK;	      /* Clear prior ADCH bits */
+  	//ADC1->SC1[0] = ADC_SC1_ADCH(adc1Chan);   /* Initiate Conversion*/
+  	ADC1->SC1[0] = ADC_SC1_ADCH(4);
 }
 
 /*
@@ -195,11 +223,11 @@ void runADC_convert(void *parameters)
 	for( ;; )
 	{
 		//check that the current channel pointers both exist
-		if(currentADC0_channel != NULL && currentADC1_channel != NULL)
-		{
+//		if(currentADC0_channel != NULL && currentADC1_channel != NULL)
+//		{
 			//make sure the adc's have been initialized
-			if(!init_adc)
-			{
+			//if(!init_adc)
+			//{
 				bool isrunning = check_is_adc_running();
 				//check if the ADC's are currently running (conversion is progress)
 				if(!isrunning)
@@ -211,16 +239,16 @@ void runADC_convert(void *parameters)
 					uint16_t selIndexADC1 = currentADC1_channel->selIndex;
 					convertAdcChan(selIndexADC0, selIndexADC1);
 				}
-			}
+			//}
 
 			//first run, check that the configuration bits have been cleared and is initialization phase
-			else if(ADC0->SC3 == 0 && ADC1->SC3 == 0 && init_adc)
-			{
-				init_adc = false; //first run is over, set the init bit and start the first conversion
-				convertAdcChan(currentADC0_channel->selIndex, currentADC1_channel->selIndex);
-			}
+//			else if(ADC0->SC3 == 0 && ADC1->SC3 == 0 && init_adc)
+//			{
+//				init_adc = false; //first run is over, set the init bit and start the first conversion
+//				convertAdcChan(currentADC0_channel->selIndex, currentADC1_channel->selIndex);
+//			}
 
-		}
+//		}
 		//A value of zero allows another task to run, but will come back to this one the others are done.
 		vTaskDelay(1);
 	}
