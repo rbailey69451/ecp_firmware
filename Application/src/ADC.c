@@ -222,7 +222,7 @@ void runADC_convert(void *parameters)
 
 		}
 		//A value of zero allows another task to run, but will come back to this one the others are done.
-		vTaskDelay(0);
+		vTaskDelay(1);
 	}
 }
 

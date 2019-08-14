@@ -339,8 +339,9 @@ pin_settings_config_t g_pin_mux_InitConfigArr[NUM_OF_CONFIGURED_PINS] =
         .intConfig     = PORT_DMA_INT_DISABLED,
         .clearIntFlag  = false,
         .gpioBase      = PTD,
-        .direction     = GPIO_INPUT_DIRECTION,
+        .direction     = GPIO_OUTPUT_DIRECTION,
         .digitalFilter = false,
+		.initValue     = 0u,
     },
     {
         .base          = PORTC,
