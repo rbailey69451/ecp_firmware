@@ -20,8 +20,11 @@
 /* make a size a multiple of 16 */
 
 #define TEST_START_ADDRESS   0x00040000
+//#define TEST_INC_ADDRESS     0x00000200
+//#define TEST_MAX_ADDRESS     0x0007FFFF
+// test 10 blocks of 10 bytes
 #define TEST_INC_ADDRESS     0x00000200
-#define TEST_MAX_ADDRESS     0x0007FFFF
+#define TEST_MAX_ADDRESS     0x00041000
 #define TEST_DOWNLOAD_SIZE   ((uint32_t)(uint32_t)TEST_MAX_ADDRESS-(uint32_t)TEST_START_ADDRESS)
 
 
@@ -80,7 +83,7 @@ void TestTask_main(void * argument)
 
 	testMessage.ID = FL_MESS_REQUEST_DOWNLOAD;
 	testMessage.payload.reqDownload.start_address = testCurrentAddress;
-	testMessage.payload.reqDownload.size = TEST_DOWNLOAD_SIZE;
+	testMessage.payload.reqDownload.size = 128;
 	testMessage.payload.reqDownload.format = 0x00;
 	UdsFlashProgramming_SendMessage(&testMessage);
 
@@ -94,7 +97,8 @@ void TestTask_main(void * argument)
 		for (int i=1; i < testBuffer->buffer_size; i++) {
 			testBuffer->data[i] = i;
 		}
-		testBuffer->data_size = testBuffer->buffer_size;
+		//testBuffer->data_size = testBuffer->buffer_size;
+		testBuffer->data_size = TEST_INC_ADDRESS;
 
 
 		testMessage.ID = FL_MESS_TRANSFER_DATA;

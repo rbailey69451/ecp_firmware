@@ -674,7 +674,7 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 					break;
 				}
 
-					// Parse memory address and size
+				// Parse memory address and size
 				DataIndex = 3;
 				for ( int i = 0; i < MemoryAddressSize; i++ ) {
 					MemoryAddess = MemoryAddess << 8;
@@ -683,6 +683,13 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 				for ( int i = 0; i < MemoryDataSize; i++ ) {
 					MemorySize = MemorySize << 8;
 					MemorySize = MemorySize | data[DataIndex++];
+				}
+
+				if ( (MemoryAddess % 8) != 0u) {
+					// invalid address, Must be multiple of 8
+					// use UDS 938 and return 0x70 Not accepted
+					NegativeResponseMessage(RequestDownload, UploadDownloadNotAccepted);
+					break;
 				}
 
 				fl_message_t message;
