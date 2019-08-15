@@ -153,7 +153,9 @@ typedef enum {
  */
 typedef enum {
 	DefaultSessionPPR = 0x01,
+	DefaultSessionNPPR = 0x81,
 	ProgrammingSessionPPR = 0x02,
+	ProgrammingSessionNPPR = 0x82,
 	ExtendedDiagnosticSessionPPR = 0x03,
 	ExtendedDiagnosticSessionNPPR = 0x83,
 
@@ -231,6 +233,15 @@ typedef enum {
 
 }UdsRoutineIdentifier;
 
+typedef enum {
+	SuccessfullyRunToCompletion = 0x00,
+	InProgress = 0x01,
+	StoppedWithoutResults = 0x02,
+
+	// Erase memory table 66 in A0010023099
+	EraseFailedGeneral = 0x01, 		// Erase Failed (general failure)
+
+} UdsRoutineStatus;
 
 // end VANTEON ADDED
 
@@ -244,6 +255,12 @@ uint8_t g_isotpFuncRecvBuf[8];
 uint8_t g_isotpFuncSendBuf[8];
 
 //VANTEON ADDED
+// exported Response functions
+void PositiveResponseMessageRoutineControl( uint8_t SubFunction, uint16_t RoutineIdentifier, uint8_t * status, uint8_t statusLen);
+void PositiveResponseMessageTransferData( uint8_t SequenceNumber, uint8_t * data, uint32_t DataSize);
+void NegativeResponseMessage( uint8_t SubFunction, uint8_t ResponseCode);
+
+
 #ifdef FLASHLOADER
 int UDS_SendMessage(UDS_message_t* message);
 #endif

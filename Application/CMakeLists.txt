@@ -65,6 +65,7 @@ SET(SRC
 	${SHRD}/irq.c
     ${SHRD}/EEPROM.c
     ${SHRD}/pFlashStorage.c
+    ${SHRD}/S32K144_Functions.c
 	)
 
 include_directories(
