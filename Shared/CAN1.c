@@ -30,6 +30,9 @@
 #include "ECP_UDS.h"
 #include "EEPROM.h"
 
+#include "SEGGER_SYSVIEW.h"
+
+
 /*--Defines--*/
 
 #define CAN_INST_2 1	/*CAN instance 2 (channel 2)*/
@@ -816,6 +819,9 @@ void CAN1_RecieveMessage(void * parameters)
 		{
 			isotp_on_can_message(&g_phylink, (uint8_t*)&recievedData.data, 8);
 		}
+
+		//A value of zero allows another task to run, but will come back to this one the others are done.
+		vTaskDelay(0);
 	}
 }
 
@@ -887,7 +893,7 @@ void initVEPS()
 
 	//define the local physical ID of the ECP
 	physicalID = ecp_ids[0].physicalID;
-	functionalID = 0xA68403023;
+//	functionalID = 0xA68403023;
 
 	uint8_t solenoidMap[SOLENOID_MAP_SIZE];
 	EEPROM_GetSolenoidMap(solenoidMap);
