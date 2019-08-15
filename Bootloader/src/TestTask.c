@@ -15,6 +15,7 @@
 /* Free rtos includes */
 #include "FreeRTOS.h"
 #include "task.h"
+//#include "SEGGER_RTT.h"
 
 /* TEST DATA */
 /* make a size a multiple of 16 */
@@ -40,6 +41,7 @@ void TestTask_main(void * argument)
 	UDS_message_t UdsMessage;
 	// wait a bit for other tasks to start
 	vTaskDelay(pdMS_TO_TICKS(1000));
+	//SEGGER_RTT_printf("test task start\n");
 
 #if 0
 	// UDS_PARSE test code
