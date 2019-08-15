@@ -93,6 +93,7 @@ struct channel channel8_1;
 
 void ADC_init(void);
 void ADC_config_init(void);
+void PDB_config_init(void);
 
 /*!
  * @brief Starts an ADC channel conversion process on the input channels index

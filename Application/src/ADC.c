@@ -7,6 +7,8 @@
 
 #include "task.h"
 
+#include "pdb_driver.h"
+
 
 /*--CODE--*/
 
@@ -114,6 +116,7 @@ void ADC_init(void)
 	chanptr8->next = chanptr1;
 
 	ADC_config_init();
+	PDB_config_init();
 }
 
 
@@ -191,6 +194,19 @@ void ADC_config_init()
   	ADC1->SC1[0] = ADC_SC1_ADCH(4);
   	/**************************************************************/
 }
+
+/*
+ * Function: PDB_config_init
+ * Input: 	none
+ * Return: 	void
+ * Notes: 	Configures the PDB registers to roll through all ADC channels
+ */
+void PDB_config_init()
+{
+	PDB0->SC = 0;
+}
+
+
 
 /*
  * Function: convertADCChan
