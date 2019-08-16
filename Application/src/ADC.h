@@ -63,8 +63,7 @@ struct channel
 	enum pinName name;        //name of the channel (enumerated)
 };
 
-struct channel * currentADC0_channel; //current ADC0 channel currently waiting for read
-struct channel * currentADC1_channel; //current ADC1 channel currently waiting for read
+
 struct adcValues analogValues;
 bool init_adc;
 
@@ -95,10 +94,15 @@ void ADC_init(void);
 void ADC_config_init(void);
 void PDB_config_init(void);
 
+
+
+
+
+
 /*!
  * @brief Starts an ADC channel conversion process on the input channels index
  */
-void convertAdcChan(uint16_t,uint16_t);
+void convertAdcChan();
 /*!
  * @brief checks if either ADC is currently converting an analog value
  */
