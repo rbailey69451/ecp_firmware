@@ -696,7 +696,6 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 
 				fl_message_t message;
 				message.ID = FL_MESS_REQUEST_DOWNLOAD;
-				message.payload.reqDownload.start_address = MemoryAddess;
 				message.payload.reqDownload.size = MemorySize;
 				message.payload.reqDownload.format = DataFormatIdentifier;
 				if (UdsFlashProgramming_SendMessage(&message) ) {
@@ -1010,7 +1009,7 @@ void RoutineControlRoutineCheckCompatibilityDependencies( uint8_t * data )
 	}
 
 	fl_message_t message;
-	message.ID = F_MESS_COMPATIBILITY;
+	message.ID = FL_MESS_COMPATIBILITY;
 	if (UdsFlashProgramming_SendMessage(&message) ) {
 		//  Negative Response with pending positive response
 		// TODO: Question should this negative response be suppressed if StartRoutineNPPR?
