@@ -771,7 +771,7 @@ void CAN1_RecieveMessage(void * parameters)
 * else its a wakeup command
 */
 
-			IMI_NM_can((uint8_t*)&recievedData.data);
+			IMI_NM_can((canMessageType*)&recievedData.data);
 
 
 		}
