@@ -33,7 +33,8 @@
 
 #define ECP_C01_ID		0x14FF00DA					/*First status message that comes from the ECP*/
 #define ECP_C02_ID		0x14FF01DA					/*Second status message that comes from the ECP*/
-#define NM_ECP_ID		0x18FF80DA					/*Second status message that comes from the ECP*/
+#define NM_ECP_ID		0x18FF80DA					/*NM that comes from the ECP*/
+#define NM_ECP_Receiver_ID		0xDA
 /*
  * CAN message Defines
  * ECP receive - non UDS

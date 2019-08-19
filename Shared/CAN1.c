@@ -771,7 +771,7 @@ void CAN1_RecieveMessage(void * parameters)
 * else its a wakeup command
 */
 
-			IMI_NM_can((uint8_t*)&recievedData.data);
+			IMI_NM_can((canMessageType*)&recievedData.data);
 
 
 		}
@@ -1080,10 +1080,10 @@ twobitValueDefines	get_status(controlTypeNames controlName)
         // ...
     }
 
-int SendNmMessage(uint8_t MmMode , uint8_t OpCodePt2)
+int SendNmMessage(uint8_t MmMode , uint8_t DestinationID, uint8_t OpCodePt2)
     {
 	payload3[0]=MmMode;
-	payload3[1]=0;
+	payload3[1]=DestinationID;
 	payload3[2]= OpCodePt2;
 	payload3[3]=0;
 	payload3[4]=0;
