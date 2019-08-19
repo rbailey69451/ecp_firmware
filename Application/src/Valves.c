@@ -27,7 +27,9 @@
 #include "ADC.h"
 #include "FreeRTOS.h"
 #include "pin_mux.h"
+#include "SEGGER_RTT.h"
 #include "EEPROM.h"
+
 
 /*--Variables--*/
 	AppStatusTypeDef AppStatus = APP_OK;
@@ -90,6 +92,8 @@ AppStatusTypeDef valveInit(void)
 	bridgeDirA.selChannel = 5;
 	bridgeDirB.pinPointer = PTC;
 	bridgeDirB.selChannel = 2;
+	bridgeCurrentSelect.pinPointer = PTD;
+	bridgeCurrentSelect.selChannel = 5;
 
 	/*
 	** TODO
@@ -199,11 +203,15 @@ AppStatusTypeDef valveDirectionSet(ValveStateTypeDef ValveDir)
 	{
 		//set pwm clockwise
 		PINS_DRV_SetPins(bridgeDirB.pinPointer, 1 << bridgeDirB.selChannel);
+		// Current senst direction set is correct by the clear function (should match DirA setting)
 	}
 	else if(VALVE_CLOSED == ValveDir)
 	{
 		//set pwm counter clockwise
 		PINS_DRV_SetPins(bridgeDirA.pinPointer, 1 << bridgeDirA.selChannel);
+		//Sets the current sense select pin to match direction
+		PINS_DRV_SetPins(bridgeCurrentSelect.pinPointer, 1 << bridgeCurrentSelect.selChannel);
+
 	}
 	else
 	{
@@ -224,6 +232,8 @@ void clearPWMDirections()
 {
 	PINS_DRV_ClearPins(bridgeDirA.pinPointer, 1 << bridgeDirA.selChannel);
 	PINS_DRV_ClearPins(bridgeDirB.pinPointer, 1 << bridgeDirB.selChannel);
+	//clears the current sense direction pin
+	PINS_DRV_ClearPins(bridgeCurrentSelect.pinPointer, 1 << bridgeCurrentSelect.selChannel);
 }
 
 /*
@@ -249,7 +259,7 @@ void valveTransition(void * parameters)
 
 			valveStartParam valveMessage;
 			//recieve the next valve message
-			BaseType_t recieved = xQueueReceive( xQueue1, &valveMessage, 0 );
+			BaseType_t recieved = xQueueReceive( xQueue1, &valveMessage, pdMS_TO_TICKS(1) );
 			if(recieved == pdPASS)
 			{
 				ValveStateTypeDef ValveDir = valveMessage.ValveDir;
@@ -471,6 +481,7 @@ void checkForValveStateChange(void * parameters)
 {
 	for( ;; )
 	{
+
 		//check if a valve is currently transitioning, if so, do check
 		if(valveTransitionCheck.isTransitioning)
 		{
@@ -489,7 +500,12 @@ void checkForValveStateChange(void * parameters)
 				//end transition
 				endValveTransition(false);
 			}
+			SEGGER_RTT_printf(0, "Valve %u ", valveTransitionCheck.valveIndex );
+			SEGGER_RTT_printf(0,"ADC %u, %u \n", analogValues.CURRENT_VALUE0, analogValues.CURRENT_VALUE1 );
 		}
+
+		//A value of zero allows another task to run, but will come back to this one the others are done.
+		vTaskDelay(1);
 	}
 }
 

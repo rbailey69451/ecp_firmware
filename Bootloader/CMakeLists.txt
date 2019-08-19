@@ -44,6 +44,8 @@ SET(SRC
     src/securityAccess.c
     src/TestTask.c
     src/BootManager.c
+    src/MD5.c
+    src/HMAC.c
 )
 
 include_directories(
@@ -159,7 +161,29 @@ set(SRC
 	${CMAKE_SOURCE_DIR}/startup_S32K144.S
 )
 
-###########################################################################################
+#This is for the segger rtt sysview files. starting with NOoS version otherwise it changes files in the RTOS....
+#
+
+
+
+SET(SEGGER_DIR "../Externals/segger/SystemView_Src_V303/SEGGER")
+INCLUDE_DIRECTORIES(${SEGGER_DIR})
+INCLUDE_DIRECTORIES(${SEGGER_DIR}/../Config)
+INCLUDE_DIRECTORIES(${SEGGER_DIR}/../Sample/FreeRTOSV10)
+
+# ASM file for optimizing sysview on the ARM coretex platform
+set_property(SOURCE  ${SEGGER_DIR}/SEGGER_RTT_ASM_ARMv7M.S PROPERTY LANGUAGE C)
+
+SET(SEGGER_SRC
+    ${SEGGER_DIR}/SEGGER_RTT.c
+    ${SEGGER_DIR}/SEGGER_RTT_printf.c
+    ${SEGGER_DIR}/SEGGER_SYSVIEW.c
+    ${SEGGER_DIR}/../Sample/FreeRTOSV10/SEGGER_SYSVIEW_FreeRTOS.c
+    ${SEGGER_DIR}/../SEGGER_SYSVIEW_Config_FreeRTOS.c
+    ${SEGGER_DIR}/SEGGER_RTT_ASM_ARMv7M.S
+)
+
+######################################################################################################################################################################################
 # Rtos files
 # This was setup for FreeRTOS 10.1.1
 
@@ -204,7 +228,7 @@ set(SRC
 
 set(APPLICATION_BIN ${BIN_NAME}.axf)
 
-ADD_EXECUTABLE(${APPLICATION_BIN} ${SRC} )
+ADD_EXECUTABLE(${APPLICATION_BIN} ${SRC} ${SEGGER_SRC} )
 SET_TARGET_PROPERTIES(${APPLICATION_BIN} PROPERTIES LINK_FLAGS "-Xlinker -Map=${BIN_NAME}.map")
 #This shows the build size info on the CMD line when build done.
 ADD_CUSTOM_COMMAND(TARGET ${APPLICATION_BIN} POST_BUILD COMMAND ${SIZE} ${APPLICATION_BIN})

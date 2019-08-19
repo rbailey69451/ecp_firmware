@@ -15,13 +15,18 @@
 /* Free rtos includes */
 #include "FreeRTOS.h"
 #include "task.h"
+//#include "SEGGER_RTT.h"
 
 /* TEST DATA */
 /* make a size a multiple of 16 */
 
 #define TEST_START_ADDRESS   0x00040000
+//#define TEST_INC_ADDRESS     0x00000200
+//#define TEST_MAX_ADDRESS     0x0007FFFF
+// test 10 blocks of 10 bytes
 #define TEST_INC_ADDRESS     0x00000200
-#define TEST_MAX_ADDRESS     0x0007FFFF
+#define TEST_MAX_ADDRESS     0x00041000
+#define TEST_DOWNLOAD_SIZE   ((uint32_t)(uint32_t)TEST_MAX_ADDRESS-(uint32_t)TEST_START_ADDRESS)
 
 
 /* RTOS task that implements the UDS Application up date
@@ -36,8 +41,9 @@ void TestTask_main(void * argument)
 	UDS_message_t UdsMessage;
 	// wait a bit for other tasks to start
 	vTaskDelay(pdMS_TO_TICKS(1000));
+	//SEGGER_RTT_printf("test task start\n");
 
-#if 1
+#if 0
 	// UDS_PARSE test code
 	// Download request
 	uint8_t p = 0;
@@ -75,23 +81,26 @@ void TestTask_main(void * argument)
 		vTaskDelay(pdMS_TO_TICKS(20));
 	}
 
+	vTaskDelay(pdMS_TO_TICKS(1000));
+
 	testMessage.ID = FL_MESS_REQUEST_DOWNLOAD;
 	testMessage.payload.reqDownload.start_address = testCurrentAddress;
-	testMessage.payload.reqDownload.size = testBuffer->buffer_size;
+	testMessage.payload.reqDownload.size = 128;
 	testMessage.payload.reqDownload.format = 0x00;
 	UdsFlashProgramming_SendMessage(&testMessage);
 
 	while (testCurrentAddress < TEST_MAX_ADDRESS) {
 		while((testBuffer = UdsFlashProgramming_GetBufferFromPool()) == NULL)
 		{
-			vTaskDelay(pdMS_TO_TICKS(10));
+			vTaskDelay(pdMS_TO_TICKS(1));
 		}
 
 
 		for (int i=1; i < testBuffer->buffer_size; i++) {
 			testBuffer->data[i] = i;
 		}
-		testBuffer->data_size = testBuffer->buffer_size;
+		//testBuffer->data_size = testBuffer->buffer_size;
+		testBuffer->data_size = TEST_INC_ADDRESS;
 
 
 		testMessage.ID = FL_MESS_TRANSFER_DATA;
@@ -99,18 +108,26 @@ void TestTask_main(void * argument)
 
 		UdsFlashProgramming_SendMessage(&testMessage);
 
-		vTaskDelay(pdMS_TO_TICKS(100));
+		while(!UdsFlashProgramming_TransferComplete()) {
+			//wait until transfer is complete
+			vTaskDelay(pdMS_TO_TICKS(1));
+		}
 
-		testMessage.ID = FL_MESS_CHECK;
-		testMessage.payload.reqDownload.start_address = testCurrentAddress;
-		testMessage.payload.reqDownload.size = testBuffer->buffer_size;
-		UdsFlashProgramming_SendMessage(&testMessage);
-
-		vTaskDelay(pdMS_TO_TICKS(10));
 		testCurrentAddress += TEST_INC_ADDRESS;
 	}
 
+	// exit download
+	testMessage.ID = FL_MESS_TRANSFER_EXIT;
+	UdsFlashProgramming_SendMessage(&testMessage);
 
+	// do check
+	//testMessage.ID = FL_MESS_CHECK;
+	//UdsFlashProgramming_SendMessage(&testMessage);
+
+	while (UdsFlashProgramming_MemoryCheckActive()) {
+		// wait until verify is complete
+		vTaskDelay(pdMS_TO_TICKS(1));
+	}
 
 	// *** end TEST code
 

@@ -93,6 +93,7 @@ typedef struct
 /* global data defines */
 pinDef bridgeDirA; //PWM port A (clockwise motion)
 pinDef bridgeDirB; //PWM port B (counter-clockwise motion)
+pinDef bridgeCurrentSelect;
 valveDef valveCurrentStates[TOT_NUM_SOLINOIDS]; //array of solenoid defines (stores current state)
 isValveTransitioning valveTransitionCheck; //check for a current valve transition
 

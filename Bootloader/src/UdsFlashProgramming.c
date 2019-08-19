@@ -10,6 +10,7 @@
 #include <string.h>
 
 #include "UdsFlashProgramming.h"
+#include "ECP_UDS.h"
 #include "flash_driver.h"
 #include "flash1.h"
 /* Free rtos includes */
@@ -17,7 +18,8 @@
 #include "task.h"
 #include "queue.h"
 #include "semphr.h"
-
+/* Debug */
+#include "GPIO_Debug.h"
 
 /* local variables */
 /* Memory Access Index mapping */
@@ -25,18 +27,20 @@ typedef struct {
 	MemoryAddressIndex index;
 	uint32_t StartAddress;
 	uint32_t Length;
+	uint32_t FlashBlockSize;		// FEATURE_FLS_PF_BLOCK_SECTOR_SIZE for Program Flash and FEATURE_FLS_DF_BLOCK_SECTOR_SIZE for Data flash
 }MemoryIndexMap;
 
 #define MEMORY_INDEX_MAP_SIZE 1
 // Start address and size must be based on sectors size of 4096 (0x1000)
 MemoryIndexMap fl_MemoryIndexMap[1] = {
-		{ MemoryAddressIndexApplication, 0x00040000, 0x00040000},
+		// Logical Block Index				Start addr		Size			Flash erase sector Size
+		{ MemoryAddressIndexApplication, 	0x00040000, 	0x00040000,		FEATURE_FLS_PF_BLOCK_SECTOR_SIZE},
 };
 
 
 /* Data buffer pool */
-// TODO: Determine correct size
-#define BUFFER_SIZE 512
+// TODO: Determine correct size for each buffer
+#define BUFFER_SIZE 4094
 #define BUFFERS_IN_POOL	1
 #define BUFFER_FREE   1
 #define BUFFER_INUSE  0
@@ -64,55 +68,39 @@ typedef enum fl_state {
 	FL_STATE_ERASE = 2,
 	FL_STATE_WRITE = 3,
 	FL_STATE_EXIT = 4,
-	FL_STATE_VERIFY = 5,
-	FL_STATE_ABORT = 6,
+	FL_STATE_CHECK_MEMORY = 5,
+	FL_STATE_COMPATIBILITY = 6,
+	FL_STATE_ABORT = 7,
 
 } fl_state_t;
 
 static uint32_t addressStart = 0;
 static uint32_t addressCurrent = 0;
-static uint32_t downloadBytesToWrite = 0;
-static uint32_t	transfreBytesToWrite = 0;
-static uint8_t * ptrDataToWrite = NULL;
+static uint32_t downloadBytesRequested = 0;
+static uint32_t downloadBytesReceived = 0;
+static uint32_t	transferBytesToWrite = 0;
+static uint8_t * ptrToBufferData = NULL;
+/* When writing to the Flash writes must be 8 bytes and address must be on 8 byte boundary
+ * The transfer hold buffer is used to hold data if the data transfer is not a multiple of 8 bytes
+ */
+#define TRANSFER_HOLD_DATA_SIZE	8
+static uint8_t transferHoldData[TRANSFER_HOLD_DATA_SIZE];
+static bool transferHoldNotEmpty = false;
+static uint8_t transferHoldSize = 0;
+static uint8_t flashStatus = 0;			// see FlashStatusInformationBits_t
 static uint32_t eraseAddress = 0;
 static uint32_t eraseSize = 0;
+static uint32_t eraseBlockSize = 0;
+static uint8_t eraseAddressIndex = 0;
 static bool eraseSurpressPPR = false;
 static data_buffer_t * dataBufferTowrite = NULL;
 static fl_state_t currentState = FL_STATE_IDLE;
 static fl_state_t nextState = FL_STATE_IDLE;
 static bool downloadActive = false;
-
-
-/* DEBUG flash timing */
-// note: times calculated may no reflect reality since all time are based on Rtos tick
-// and flash programming requires interrupts be disabled.
-volatile TickType_t flashStart = 0;
-volatile TickType_t flashEnd = 0;
-volatile TickType_t flashTime = 0;
-volatile TickType_t flashMin = 100000;
-volatile TickType_t flashMax = 0;
-volatile float flashNum = 0;
-volatile float flashTotal = 0;
-volatile float flashAve = 0;
-
-volatile TickType_t flashPhaseStart = 0;
-volatile TickType_t flashPhaseEnd = 0;
-volatile TickType_t flashPhaseTime = 0;
-volatile TickType_t flashPhaseMin = 100000;
-volatile TickType_t flashPhaseMax = 0;
-volatile float flashPhaseNum = 0;
-volatile float flashPhaseTotal = 0;
-volatile float flashPhaseAve = 0;
-
-volatile TickType_t flashEraseStart = 0;
-volatile TickType_t flashEraseEnd = 0;
-volatile TickType_t flashEraseTime = 0;
-volatile TickType_t flashEraseMin = 100000;
-volatile TickType_t flashEraseMax = 0;
-volatile float flashEraseNum = 0;
-volatile float flashEraseTotal = 0;
-volatile float flashEraseAve = 0;
-/* end DEBUG flash timing */
+static bool transferActive = false;
+static uint8_t transferSequenceNumber;
+static bool memoryCheckActive = false;
+static bool memoryCheckComplete = false;
 
 
 /* message */
@@ -123,7 +111,7 @@ static uint32_t numMessages = 0;
 
 /* static functions */
 static void UdsFlashProgramming_BufferPoolInit ( void );
-static bool UdsFlashProgramming_GetMemoryMap( uint16_t index, uint32_t * startAddress, uint32_t * Length);
+static bool UdsFlashProgramming_GetMemoryMap( uint16_t index, uint32_t * startAddress, uint32_t * Length, uint32_t * blockSize);
 
 /* RTOS task that implements the UDS Application up date
 *
@@ -171,18 +159,31 @@ void UdsFlashProgramming_main(void * argument)
 				case FL_MESS_REQUEST_DOWNLOAD:
 					// save start address and size
 					// TODO: Does format need to be handled?
+					// Data is expected to be uncompressed unencrypted, handled in UDS_parse()
 					addressStart = messageIn.payload.reqDownload.start_address;
 					addressCurrent = addressStart;
-					downloadBytesToWrite = messageIn.payload.reqDownload.size;
+					downloadBytesRequested = messageIn.payload.reqDownload.size;
+					downloadBytesReceived = 0;
+					// clear any write error in status
+					flashStatus &= ~WriteError;
 					downloadActive = true;
+					memoryCheckComplete = false;
+					// reset transfer hold data
+					transferHoldNotEmpty = false;
+					transferHoldSize = 0;
+					GPIO_DEBUG_FLASH_PROG_ALL_START;
 					break;
 
 				case FL_MESS_ERASE:
 					// get start address and length to erase from memory map
-					if (UdsFlashProgramming_GetMemoryMap(messageIn.payload.erase.index,&eraseAddress, &eraseSize)) {
+					eraseAddressIndex = messageIn.payload.erase.index;
+					if (UdsFlashProgramming_GetMemoryMap(eraseAddressIndex, &eraseAddress, &eraseSize, &eraseBlockSize)) {
 						currentState = FL_STATE_ERASE;
 					    waitTime = NO_WAIT_TIME;
 						eraseSurpressPPR = messageIn.payload.erase.surpressPPR;
+						// clear any erase error in status
+						flashStatus &= ~EraseError;
+						GPIO_DEBUG_FLASH_ERASE_ALL_START;
 					} else {
 						// TODO handle error condition
 					}
@@ -191,15 +192,17 @@ void UdsFlashProgramming_main(void * argument)
 					break;
 
 				case FL_MESS_TRANSFER_DATA:
-					if( downloadActive ) {
+					if( downloadActive && !UdsFlashProgramming_DownloadComplete()) {
 						dataBufferTowrite = messageIn.payload.data.data_buffer;
-						transfreBytesToWrite = dataBufferTowrite->data_size;
-						ptrDataToWrite = dataBufferTowrite->data;
+						transferBytesToWrite = dataBufferTowrite->data_size;
+						ptrToBufferData = dataBufferTowrite->data;
+						transferSequenceNumber = messageIn.payload.data.sequenceNumber;
 						currentState = FL_STATE_INIT;
 						nextState = FL_STATE_WRITE;
-						flashStart = xTaskGetTickCount();
+						transferActive = true;
 					} else {
-						// TODO: handle failure case
+						// TODO: handle failure case, either no download requested, or more data than requested
+						// NOTE: shouldn't get here due to condition handling in ECP_UDS.c::UDS_parse()
 					}
 					break;
 
@@ -210,12 +213,22 @@ void UdsFlashProgramming_main(void * argument)
 
 				case FL_MESS_CHECK:
 					if ( currentState == FL_STATE_IDLE) {
-						currentState = FL_STATE_VERIFY;
+						currentState = FL_STATE_CHECK_MEMORY;
+						memoryCheckActive = true;
 					} else {
 						// TODO: for now place back in queue
 						UdsFlashProgramming_SendMessage(&messageIn);
 					}
 
+					break;
+
+				case F_MESS_COMPATIBILITY:
+					if ( currentState == FL_STATE_IDLE) {
+						currentState = FL_STATE_COMPATIBILITY;
+					} else {
+						// TODO: for now place back in queue
+						UdsFlashProgramming_SendMessage(&messageIn);
+					}
 					break;
 
 				default:
@@ -243,31 +256,36 @@ void UdsFlashProgramming_main(void * argument)
 			/* Erase the data at the section */
 			case FL_STATE_ERASE:
 			{
-				uint32_t size = (uint32_t)FEATURE_FLS_PF_BLOCK_SECTOR_SIZE;
+				uint32_t size = eraseBlockSize;
 				// TODO: address and size must be 16 bytes for P flash and 8 for D Flash
 				// INterrupts must be disabled.
-				flashEraseStart = xTaskGetTickCount();
 				INT_SYS_DisableIRQGlobal();
+				GPIO_DEBUG_FLASH_ERASE_SECTOR_START;
 				ret = FLASH_DRV_EraseSector(&flashSSDConfig, eraseAddress, size);
+				GPIO_DEBUG_FLASH_ERASE_SECTOR_END;
 				INT_SYS_EnableIRQGlobal();
-				if (ret != STATUS_SUCCESS){
-					// TODO: handle failure case
-				}
-				// timing
-				flashEraseEnd = xTaskGetTickCount();
-				flashEraseTime = flashEraseEnd - flashEraseStart;
-				if (flashEraseTime < flashEraseMin ) flashEraseMin = flashEraseTime;
-				if (flashEraseTime > flashEraseMax ) flashEraseMax = flashEraseTime;
-				flashEraseTotal += (float)flashEraseTime;
-				flashEraseNum += 1.0;
-				flashEraseAve = flashEraseTotal/flashEraseNum;
-				// end timing
 				eraseAddress += size;
 				eraseSize -= size;
+				if (ret != STATUS_SUCCESS){
+					// Indicate failure in Flash erase
+					flashStatus |= EraseError;
+					// terminate Erase by seting the size to zero
+					eraseSize = 0;
+				}
+
 				if ( eraseSize == 0x00) {
-					if (!eraseSurpressPPR) {
-						// TODO: Send positive response
+					GPIO_DEBUG_FLASH_ERASE_ALL_END;
+					if ((flashStatus & EraseError) != 0 ) {
+						// UDS 1014 - negative response with generalProgrammingFailure if error detected during erase/write.
+						NegativeResponseMessage(TransferData, GeneralPromgrammingFailure);
+					} else if (!eraseSurpressPPR) {
+						// Positive response status table 65 in A0010023099_2018_07
+						uint8_t status[2];
+						status[0] = SuccessfullyRunToCompletion;
+						status[1] = eraseAddressIndex;
+						PositiveResponseMessageRoutineControl(StartRoutinePPR, RoutineEraseMemory, status, sizeof(status));
 					}
+					// TODO: Need to set memory bit to erased
 					currentState = FL_STATE_IDLE;
 				}
 			}
@@ -275,71 +293,127 @@ void UdsFlashProgramming_main(void * argument)
 			/*Write some Data*/
 			case FL_STATE_WRITE:
 			{
-				uint32_t size = FEATURE_FLS_PF_BLOCK_WRITE_UNIT_SIZE;
-				if ( size > transfreBytesToWrite)
+				uint32_t sizeToWrite = FEATURE_FLS_PF_BLOCK_WRITE_UNIT_SIZE;
+				uint32_t transferBytesWritten = FEATURE_FLS_PF_BLOCK_WRITE_UNIT_SIZE;
+				uint8_t * ptrDataToWrite = NULL;
+				if ( sizeToWrite > transferBytesToWrite)
 				{
-					size = transfreBytesToWrite;
+					// Not enough data to write to Flash
+					// place data in hold register and wait to see if there if more data
+					sizeToWrite = transferBytesToWrite;
+					memcpy(transferHoldData, ptrToBufferData, sizeToWrite);
+					transferHoldNotEmpty = true;
+					transferHoldSize = sizeToWrite;
+					sizeToWrite = 0;
+					transferBytesToWrite = 0;
+					transferBytesWritten = 0;
+				} else if (transferHoldNotEmpty) {
+					// there is Data on hold from last transfer
+					transferBytesWritten = FEATURE_FLS_PF_BLOCK_WRITE_UNIT_SIZE - transferHoldSize;
+					memcpy(&transferHoldData[transferHoldSize], ptrToBufferData, transferBytesWritten);
+					ptrDataToWrite = transferHoldData;
+					ptrToBufferData += transferBytesWritten;
+					sizeToWrite = FEATURE_FLS_PF_BLOCK_WRITE_UNIT_SIZE;
+					// reset hold buffer
+					transferHoldNotEmpty = false;
+					transferHoldSize = 0;
+				} else {
+					// write data from buffer
+					transferBytesWritten = sizeToWrite;
+					ptrDataToWrite = ptrToBufferData;
+					ptrToBufferData += transferBytesWritten;
 				}
-				flashPhaseStart = xTaskGetTickCount();
-				INT_SYS_DisableIRQGlobal();
-				ret = FLASH_DRV_Program(&flashSSDConfig, addressCurrent, size, ptrDataToWrite);
-				INT_SYS_EnableIRQGlobal();
-				flashPhaseEnd = xTaskGetTickCount();
-				flashPhaseTime = flashPhaseEnd - flashPhaseStart;
-				if (flashPhaseTime < flashPhaseMin ) flashPhaseMin = flashPhaseTime;
-				if (flashPhaseTime > flashPhaseMax ) flashPhaseMax = flashPhaseTime;
-				flashPhaseTotal += (float)flashPhaseTime;
-				flashPhaseNum += 1.0;
-				flashPhaseAve = flashPhaseTotal/flashPhaseNum;
+
+				// When ptrDataToWrite == NULL it means that there was a partial buffer
+				// No data will be written, but it is a SUCCESS so set ret value accordingly
+				ret = STATUS_SUCCESS;
+				if ( ptrDataToWrite != NULL) {
+					INT_SYS_DisableIRQGlobal();
+					GPIO_DEBUG_FLASH_PROG_PHASE_START;
+					ret = FLASH_DRV_Program(&flashSSDConfig, addressCurrent, sizeToWrite, ptrDataToWrite);
+					GPIO_DEBUG_FLASH_PROG_PHASE_END;
+					INT_SYS_EnableIRQGlobal();
+				}
+
 
 				if (ret == STATUS_SUCCESS) {
 					// decrement count and advance address and data pointers
-					transfreBytesToWrite -= size;
-					ptrDataToWrite += size;
-					addressCurrent += size;
+					transferBytesToWrite -= transferBytesWritten;
+					addressCurrent += sizeToWrite;
 				} else {
-					// TODO: handle failure case
+					// Indicate failure in Flash write
+					flashStatus |= WriteError;
+					// terminate transfer by setting bytes to 0
+					transferBytesToWrite = 0;
 				}
 
-				if ( transfreBytesToWrite == 0 ) {
-					// TODO Send positive response
-
+				if ( transferBytesToWrite == 0 ) {
+					downloadBytesReceived += dataBufferTowrite->data_size;
 					// release buffer
-					// DEBUG Hold on to buffer until verify
-					//UdsFlashProgramming_ReturnBufferToPool(dataBufferTowrite);
-					flashEnd = xTaskGetTickCount();
-					flashTime = flashEnd-flashStart;
-					if (flashTime < flashMin ) flashMin = flashTime;
-					if (flashTime > flashMax ) flashMax = flashTime;
-					flashTotal += (float)flashTime;
-					flashNum += 1.0;
-					flashAve = flashTotal/flashNum;
+					UdsFlashProgramming_ReturnBufferToPool(dataBufferTowrite);
 
+					// Send response
+
+					if ( (flashStatus & WriteError) != 0 ) {
+						// UDS 1014 - negative response with generalProgrammingFailure if error detected during erase/write.
+						NegativeResponseMessage(TransferData, GeneralPromgrammingFailure);
+					} else {
+						PositiveResponseMessageTransferData(transferSequenceNumber, NULL , 0);
+					}
+
+					transferActive = false;
 					currentState = FL_STATE_IDLE;
-					waitTime = IDLE_WAIT_TIME_MS;
 				}
 			}
 				break;
 
 			case FL_STATE_EXIT:
+			{
 				/* Do any clean up from download */
+				if (transferHoldNotEmpty) {
+					// still data to write to Flash
+					uint32_t sizeToWrite = FEATURE_FLS_PF_BLOCK_WRITE_UNIT_SIZE - transferHoldSize;
+					// set reset of buffer to FF
+					memset(&transferHoldData[transferHoldSize], 0xFF, sizeToWrite);
+					sizeToWrite = FEATURE_FLS_PF_BLOCK_WRITE_UNIT_SIZE;
+					INT_SYS_DisableIRQGlobal();
+					GPIO_DEBUG_FLASH_PROG_PHASE_START;
+					ret = FLASH_DRV_Program(&flashSSDConfig, addressCurrent, sizeToWrite, transferHoldData);
+					GPIO_DEBUG_FLASH_PROG_PHASE_END;
+					INT_SYS_EnableIRQGlobal();
+
+					if (ret != STATUS_SUCCESS) {
+						// Indicate failure in Flash write
+						flashStatus |= WriteError;
+					}
+
+					transferHoldSize = 0;
+					transferHoldNotEmpty = false;
+				}
+				// TODO: mark memory status as unerased
 				downloadActive = false;
+				currentState = FL_STATE_IDLE;
+				// end of download
+				GPIO_DEBUG_FLASH_PROG_ALL_END;
+			}
 				break;
 
-			case FL_STATE_VERIFY:
+			case FL_STATE_CHECK_MEMORY:
 			/*Check the data at the block we wrote */
 			{
+				// TODO implement check memory state.  need CRC and Signature
+
 				// DEBUG validate contents
 				// Real code will use CRC
 				// Brute force way
 				// make error count static so it won't be optimized out
 				static uint16_t errorCount = 0;
 				uint8_t * flashData = (uint8_t*)messageIn.payload.reqDownload.start_address;
-				ptrDataToWrite = dataBufferTowrite->data;
+				ptrToBufferData = dataBufferTowrite->data;
 
 				for(int i=0;i<dataBufferTowrite->data_size;i++)
 				{
-					if(flashData[i] != ptrDataToWrite[i]) {
+					if(flashData[i] != ptrToBufferData[i]) {
 						errorCount++;
 					}
 				}
@@ -355,10 +429,15 @@ void UdsFlashProgramming_main(void * argument)
 				}
 #endif
 
-				// DEBUG release buffer should be released in write
-				UdsFlashProgramming_ReturnBufferToPool(dataBufferTowrite);
+				memoryCheckActive = false;
+				memoryCheckComplete = true;
 				currentState = FL_STATE_IDLE;
 			}
+				break;
+
+			case FL_STATE_COMPATIBILITY:
+
+				// TODO implement compatibility state.  Question would this be better as a callable function?
 				break;
 
 			case FL_STATE_ABORT:
@@ -396,7 +475,7 @@ bool UdsFlashProgramming_DownloadActive( void )
 	return downloadActive;
 }
 
-/* API call to see if download is complete
+/* API call to see if Download is complete
 *
  * Function: UdsFlashProgramming_DownloadComplete
  * Input: 	None
@@ -405,8 +484,60 @@ bool UdsFlashProgramming_DownloadActive( void )
  */
 bool UdsFlashProgramming_DownloadComplete( void )
 {
-	return (transfreBytesToWrite == 0);
+	return (downloadBytesRequested == downloadBytesReceived);
 
+}
+
+/* API call to see if transfer is complete
+*
+ * Function: UdsFlashProgramming_TransferComplete
+ * Input: 	None
+ * Return: 	0 if not complete, 1 if download complete
+ * Notes:
+ */
+bool UdsFlashProgramming_TransferComplete( void )
+{
+	return (transferBytesToWrite == 0);
+
+}
+
+/* API call to see if transfer is active
+*
+ * Function: UdsFlashProgramming_TransferActive
+ * Input: 	None
+ * Return: 	0 if idle, 1 Transfer Active
+ * Notes:
+ */
+
+bool UdsFlashProgramming_TransferActive( void )
+{
+	return transferActive;
+}
+
+/* API call to see if memory check is active
+*
+ * Function: UdsFlashProgramming_memoryCheckActive
+ * Input: 	None
+ * Return: 	0 if idle, 1 memory check Active
+ * Notes:
+ */
+
+bool UdsFlashProgramming_MemoryCheckActive( void )
+{
+	return memoryCheckActive;
+}
+
+/* API call to see if memory Check is complete
+*
+ * Function: UdsFlashProgramming_memoryCheckComplete
+ * Input: 	None
+ * Return: 	0 if idle, 1 memorycCheck complete
+ * Notes:
+ */
+
+bool UdsFlashProgramming_MemoryCheckComplete( void )
+{
+	return memoryCheckComplete;
 }
 
 /* API call to see if erase is complete
@@ -522,7 +653,7 @@ void UdsFlashProgramming_ReturnBufferToPool ( data_buffer_t * buffer )
  * Return: 	1 if valid index, startAddress and Length return, 0 if index is invalid startAddress and Length unchanged
  * Notes:
  */
-static bool UdsFlashProgramming_GetMemoryMap( uint16_t index, uint32_t * startAddress, uint32_t * Length)
+static bool UdsFlashProgramming_GetMemoryMap( uint16_t index, uint32_t * startAddress, uint32_t * Length, uint32_t * blockSize)
 {
 	bool found = false;
 
@@ -530,6 +661,7 @@ static bool UdsFlashProgramming_GetMemoryMap( uint16_t index, uint32_t * startAd
 		if (fl_MemoryIndexMap[i].index == index) {
 			if (startAddress != NULL ) *startAddress = fl_MemoryIndexMap[i].StartAddress;
 			if (Length != NULL) *Length = fl_MemoryIndexMap[i].Length;
+			if (blockSize != NULL ) *blockSize = fl_MemoryIndexMap[i].FlashBlockSize;
 			found = true;
 			break;
 		}
