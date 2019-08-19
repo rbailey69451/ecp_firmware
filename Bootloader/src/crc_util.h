@@ -9,9 +9,9 @@
 #define SRC_CRC_UTIL_H_
 
 
-void CRC_Init( void );
-void CRC_WriteData( uint8_t * data, uint32_t dataSize );
-uint32_t CRC_GetResult( void );
+void CRCUtil_Init( void );
+void CRCUtil_WriteData( uint8_t * data, uint32_t dataSize );
+uint32_t CRCUtil_GetResult( void );
 
 
 

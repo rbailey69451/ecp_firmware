@@ -20,7 +20,7 @@
 
 /* CRC Initialization function
 *
- * Function: UdsFlashProgramming_InitCRC
+ * Function: CRCUtil_Init
  * Input: 	none
  * Return: 	none
  * Notes:   Initializes the CRC module for 32 bit CRC
@@ -38,7 +38,7 @@
  *  CRC_CTRL_TOT(0)         // No transpose on writes
  */
 
-void CRC_init( void )
+void CRCUtil_Init( void )
 {
 	crc_user_config_t crc1_InitConfig0;
 
@@ -65,7 +65,7 @@ void CRC_init( void )
 
 /* CRC Appends a block of bytes to the current CRC calculation
 *
- * Function: UdsFlashProgramming_CRCWriteData
+ * Function: CRCUtil_WriteData
  * Input: 	data - uint8_t * pointer to data
  *          dataSize - size of data (number of bytes)
  * Return: 	none
@@ -74,7 +74,7 @@ void CRC_init( void )
  *          This function should be called to append data to current CRC
  *          It can be called multiple times
  */
-void CRC_WriteData( uint8_t * data, uint32_t dataSize )
+void CRCUtil_WriteData( uint8_t * data, uint32_t dataSize )
 {
 	// TODO: Calling CRC routines are failing just return for now
 	return;
@@ -84,14 +84,14 @@ void CRC_WriteData( uint8_t * data, uint32_t dataSize )
 
 /* CRC This function returns the current result of the CRC calculation.
 *
- * Function: UdsFlashProgramming_CRCWriteData
+ * Function: CRCUtil_GetResult
  * Input: 	none
  * Return: 	32 bit CRC
  * Notes:   returns CRC Result
  *
  *          This function should be called to getrresults of th current CRC
  */
-uint32_t CRC_GetResult( void )
+uint32_t CRCUtil_GetResult( void )
 {
 	// TODO: Calling CRC routines are failing just return for now
 	return 0;

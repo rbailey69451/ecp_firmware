@@ -253,7 +253,7 @@ void UdsFlashProgramming_main(void * argument)
 					flashStatus &= ~WriteError;
 					downloadActive = true;
 					memoryCheckComplete = false;
-					CRC_Init();
+					CRCUtil_Init();
 					// reset transfer hold data
 					transferHoldNotEmpty = false;
 					transferHoldSize = 0;
@@ -336,7 +336,7 @@ void UdsFlashProgramming_main(void * argument)
 					GPIO_DEBUG_FLASH_PROG_PHASE_END;
 					INT_SYS_EnableIRQGlobal();
 					// read data from Flash for CRC
-					CRC_WriteData((uint8_t *)addressCurrent, sizeToWrite);
+					CRCUtil_WriteData((uint8_t *)addressCurrent, sizeToWrite);
 				}
 
 
@@ -695,12 +695,12 @@ void checkMemory()
 	/*Check the data at the block we wrote */
 		// TODO implement check memory state.  need CRC and Signature
 
-	if ( memoryCheckCRC != CRC_GetResult() ) {
+	if ( memoryCheckCRC != CRCUtil_GetResult() ) {
 		// send negative
-		SEGGER_RTT_printf(0,"CRC Failed %d\n", CRC_GetResult());
+		SEGGER_RTT_printf(0,"CRC Failed %d\n", CRCUtil_GetResult());
 	} else {
 		// send positive
-		SEGGER_RTT_printf(0,"CRC Passed !!!! %d\n", CRC_GetResult());
+		SEGGER_RTT_printf(0,"CRC Passed !!!! %d\n", CRCUtil_GetResult());
 	}
 
 
