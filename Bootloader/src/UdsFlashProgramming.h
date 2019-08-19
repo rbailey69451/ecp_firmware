@@ -26,13 +26,14 @@ typedef struct data_buffer {
 
 /* message */
 typedef enum FL_MESSAGE_ID {
-	FL_MESS_REQUEST_DOWNLOAD = 0,
-	FL_MESS_TRANSFER_DATA = 1,			/* message with data to write */
-	FL_MESS_ERASE = 2,
-	FL_MESS_ABORT = 3,
-	FL_MESS_CHECK = 4,
-	F_MESS_COMPATIBILITY = 5,
-	FL_MESS_TRANSFER_EXIT = 6,
+	FL_MESS_NO_MESS,
+	FL_MESS_REQUEST_DOWNLOAD,
+	FL_MESS_TRANSFER_DATA,			/* message with data to write */
+	FL_MESS_ERASE,
+	FL_MESS_ABORT,
+	FL_MESS_CHECK,
+	FL_MESS_COMPATIBILITY,
+	FL_MESS_TRANSFER_EXIT,
 
 } eFL_MESSAGE_ID_t;
 

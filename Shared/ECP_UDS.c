@@ -1010,7 +1010,7 @@ void RoutineControlRoutineCheckCompatibilityDependencies( uint8_t * data )
 	}
 
 	fl_message_t message;
-	message.ID = F_MESS_COMPATIBILITY;
+	message.ID = FL_MESS_COMPATIBILITY;
 	if (UdsFlashProgramming_SendMessage(&message) ) {
 		//  Negative Response with pending positive response
 		// TODO: Question should this negative response be suppressed if StartRoutineNPPR?

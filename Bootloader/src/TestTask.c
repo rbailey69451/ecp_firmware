@@ -29,6 +29,11 @@
 #define TEST_DOWNLOAD_SIZE   ((uint32_t)(uint32_t)TEST_MAX_ADDRESS-(uint32_t)TEST_START_ADDRESS)
 
 
+// CRC test
+uint8_t crcTestData[] = "123456789";
+#define CRC_TEST_RESULT  0x377A6011
+
+
 /* RTOS task that implements the UDS Application up date
 *
  * Function: TestTask_main
@@ -41,7 +46,7 @@ void TestTask_main(void * argument)
 	UDS_message_t UdsMessage;
 	// wait a bit for other tasks to start
 	vTaskDelay(pdMS_TO_TICKS(1000));
-	//SEGGER_RTT_printf("test task start\n");
+	//SEGGER_RTT_printf(0,"test task start\n");
 
 #if 0
 	// UDS_PARSE test code
@@ -72,10 +77,25 @@ void TestTask_main(void * argument)
 	fl_message_t testMessage;
 	data_buffer_t * testBuffer = NULL;
 	uint32_t testCurrentAddress = TEST_START_ADDRESS;
+#if 1
+	uint32_t testCurrentSize = 0x00020000;
+	uint32_t testBufferSize = TEST_INC_ADDRESS;
+	uint8_t * testDataSource = NULL;
+	uint32_t testCRCResult = 0;
+
+#else // crc test
+	uint32_t testCurrentSize = sizeof(crcTestData);
+	uint32_t testBufferSize = sizeof(crcTestData);
+	uint8_t * testDataSource = crcTestData;
+	uint32_t testCRCResult = CRC_TEST_RESULT;
+#endif
+	uint32_t testCurrentEndAddress = 0;
+
+	testCurrentEndAddress = testCurrentAddress + testCurrentSize;
 
 	testMessage.ID = FL_MESS_ERASE;
 	testMessage.payload.erase.index = MemoryAddressIndexApplication;
-	testMessage.payload.erase.surpressPPR = true;
+	testMessage.payload.erase.surpressPPR = false;
 	UdsFlashProgramming_SendMessage(&testMessage);
 	while ( !UdsFlashProgramming_EraseComplete()) {
 		vTaskDelay(pdMS_TO_TICKS(20));
@@ -85,22 +105,25 @@ void TestTask_main(void * argument)
 
 	testMessage.ID = FL_MESS_REQUEST_DOWNLOAD;
 	testMessage.payload.reqDownload.start_address = testCurrentAddress;
-	testMessage.payload.reqDownload.size = 128;
+	testMessage.payload.reqDownload.size = testCurrentSize;
 	testMessage.payload.reqDownload.format = 0x00;
 	UdsFlashProgramming_SendMessage(&testMessage);
 
-	while (testCurrentAddress < TEST_MAX_ADDRESS) {
+	while (testCurrentAddress < testCurrentEndAddress) {
 		while((testBuffer = UdsFlashProgramming_GetBufferFromPool()) == NULL)
 		{
 			vTaskDelay(pdMS_TO_TICKS(1));
 		}
 
 
-		for (int i=1; i < testBuffer->buffer_size; i++) {
-			testBuffer->data[i] = i;
+		testBuffer->data_size = testBufferSize;
+		for (int i=1; i < testBuffer->data_size; i++) {
+			if ( testDataSource != NULL) {
+				testBuffer->data[i] = *testDataSource++;
+			} else {
+				testBuffer->data[i] = i;
+			}
 		}
-		//testBuffer->data_size = testBuffer->buffer_size;
-		testBuffer->data_size = TEST_INC_ADDRESS;
 
 
 		testMessage.ID = FL_MESS_TRANSFER_DATA;
@@ -121,8 +144,16 @@ void TestTask_main(void * argument)
 	UdsFlashProgramming_SendMessage(&testMessage);
 
 	// do check
-	//testMessage.ID = FL_MESS_CHECK;
-	//UdsFlashProgramming_SendMessage(&testMessage);
+	testMessage.ID = FL_MESS_CHECK;
+	testMessage.payload.checkMemory.numCrcBytes = 4;
+	for (int i = 0; i < testMessage.payload.checkMemory.numCrcBytes; i++) {
+		testMessage.payload.checkMemory.CrcBytes[i] =  (testCRCResult >> (8*(3-i))) &0xFF;
+	}
+	testMessage.payload.checkMemory.numSignatureBytes = 128;
+	for (int i = 0; i < testMessage.payload.checkMemory.numSignatureBytes; i++) {
+		testMessage.payload.checkMemory.signatureBytes[i] =  0;
+	}
+	UdsFlashProgramming_SendMessage(&testMessage);
 
 	while (UdsFlashProgramming_MemoryCheckActive()) {
 		// wait until verify is complete
