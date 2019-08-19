@@ -34,8 +34,8 @@
 /*--Global Variables--*/
 
 
-int	ret;
-
+int			ret, NMrxCount,NMtxCount;
+uint8_t 	DestinationID;
 
 /* Allocate send and receive buffer statically in RAM */
 
@@ -45,6 +45,12 @@ int	ret;
 
 
 /*--CODE--*/
+void IMI_NM_Init()
+{
+	NMrxCount = 0;
+	NMtxCount = 0;
+
+}
 
 
 void IMI_NM_can( uint8_t* message)
@@ -64,7 +70,7 @@ void IMI_NM_can( uint8_t* message)
 		OpCodePt2.NmOpCode2u.NM_Ud_Launch=0;
 		OpCodePt2.NmOpCode2u.NM_Sleep_Ack=messageStruct.data.data0_32bits.nm_appl_nmt.values.NM_Sleep_Ack;
 		OpCodePt2.NmOpCode2u.NM_Sleep_Ind=messageStruct.data.data0_32bits.nm_appl_nmt.values.NM_Sleep_Ind;
-		SendNmMessage(Ring,OpCodePt2.NmOpCode2);
+		SendNmMessage(Ring,DestinationID,OpCodePt2.NmOpCode2);
 	}
 	//request to go to sleep
 	if (messageStruct.data.data0_32bits.nm_appl_nmt.values.NM_Mode == Ring
@@ -75,7 +81,7 @@ void IMI_NM_can( uint8_t* message)
 		OpCodePt2.NmOpCode2u.NM_Ud_Launch=0;
 		OpCodePt2.NmOpCode2u.NM_Sleep_Ack=messageStruct.data.data0_32bits.nm_appl_nmt.values.NM_Sleep_Ack;
 		OpCodePt2.NmOpCode2u.NM_Sleep_Ind=messageStruct.data.data0_32bits.nm_appl_nmt.values.NM_Sleep_Ind;
-		SendNmMessage(Ring,OpCodePt2.NmOpCode2);
+		SendNmMessage(Ring,DestinationID,OpCodePt2.NmOpCode2);
 	}
 	//now Go to sleep
 	if (messageStruct.data.data0_32bits.nm_appl_nmt.values.NM_Mode == Ring
@@ -114,7 +120,7 @@ void IMI_NM_can( uint8_t* message)
 		OpCodePt2.NmOpCode2u.NM_Ud_Launch=0;
 		OpCodePt2.NmOpCode2u.NM_Sleep_Ack=messageStruct.data.data0_32bits.nm_appl_nmt.values.NM_Sleep_Ack;
 		OpCodePt2.NmOpCode2u.NM_Sleep_Ind=messageStruct.data.data0_32bits.nm_appl_nmt.values.NM_Sleep_Ind;
-		SendNmMessage(Ring,OpCodePt2.NmOpCode2);
+		SendNmMessage(Ring,DestinationID,OpCodePt2.NmOpCode2);
 	}
 }
 

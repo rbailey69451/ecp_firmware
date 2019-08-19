@@ -44,6 +44,6 @@ typedef struct
 	} opcodept21;
 /*--Prototypes--*/
 void IMI_NM_can(uint8_t*);
-int SendNmMessage(uint8_t, uint8_t);
+int SendNmMessage(uint8_t, uint8_t, uint8_t);
 extern uint8_t sleep_flag;
 #endif /* SOURCES_IMI_NM_H_ */
