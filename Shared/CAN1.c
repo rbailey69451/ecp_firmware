@@ -131,7 +131,7 @@ const flexcan_user_config_t canCom1_Config_disable = {
     .fd_enable = false,
     .pe_clock = FLEXCAN_CLK_SOURCE_OSC,
     .max_num_mb = 16,
-    .num_id_filters = FLEXCAN_RX_FIFO_ID_FILTERS_24,
+    .num_id_filters = FLEXCAN_RX_FIFO_ID_FILTERS_8,
     .is_rx_fifo_needed = true,
     .flexcanMode = FLEXCAN_DISABLE_MODE,
     .payload = FLEXCAN_PAYLOAD_SIZE_8,
@@ -499,18 +499,18 @@ void CAN1_Rec_Init(void)
 					.isExtendedFrame = true,
 					.id = ECP_CAL
 			},
-			//THese are NM messages that we would like to replace with a mask instead
 			{
 					.isRemoteFrame = 0U,
 					.isExtendedFrame = true,
 					.id = NM_ECP_RX_ID
 			},
+
 			{
 					.isRemoteFrame = 0U,
 					.isExtendedFrame = true,
-					.id = NM_APPL_NWT_ID
-			},
-			{
+					.id = NULL
+			}
+			/*			{
 					.isRemoteFrame = 0U,
 					.isExtendedFrame = true,
 					.id = NM_SCA
@@ -592,14 +592,15 @@ void CAN1_Rec_Init(void)
 					.isRemoteFrame = 0U,
 					.isExtendedFrame = true,
 					.id = NM_EHPS3
-			}
+			} */
+
 	};
 
 
 	FLEXCAN_DRV_ConfigRxFifo(CAN_INST_1, FLEXCAN_RX_FIFO_ID_FORMAT_A, IDTable);
 	//We would like to use a mask for ALL NM messages, but need t oknow the range
 	//And how the masking works on this chip before we use it...
-	//FLEXCAN_DRV_SetRxIndividualMask(CAN_INST_1,FLEXCAN_MSG_ID_EXT , );
+	FLEXCAN_DRV_SetRxIndividualMask(CAN_INST_1,FLEXCAN_MSG_ID_EXT ,6, 0x3fffff00);
 
 }
 

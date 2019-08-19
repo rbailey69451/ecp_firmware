@@ -27,7 +27,7 @@
 
 /*--Defines--*/
 #define SNA  0xFF
-#define mainONE_SHOT_TIMER_PERIOD2 pdMS_TO_TICKS( 2000 )
+#define mainONE_SHOT_TIMER_PERIOD2 pdMS_TO_TICKS( 80 )
 /* Function declarations */
 
 
