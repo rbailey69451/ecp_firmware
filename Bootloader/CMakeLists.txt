@@ -46,6 +46,7 @@ SET(SRC
     src/BootManager.c
     src/MD5.c
     src/HMAC.c
+    src/crc_util.c
 )
 
 include_directories(
