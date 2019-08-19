@@ -18,10 +18,10 @@
 #include "task.h"
 #include "queue.h"
 #include "semphr.h"
+#include "crc_util.h"
 /* Debug */
 #include "GPIO_Debug.h"
-
-
+#include "SEGGER_RTT.h"
 
 /* local variables */
 /* Memory Access Index mapping */
@@ -101,6 +101,8 @@ static bool transferActive = false;
 static uint8_t transferSequenceNumber;
 static bool memoryCheckActive = false;
 static bool memoryCheckComplete = false;
+static uint32_t memoryCheckCRC = 0;
+
 
 /* message */
 static QueueHandle_t FL_message_queue = 0;
@@ -251,6 +253,7 @@ void UdsFlashProgramming_main(void * argument)
 					flashStatus &= ~WriteError;
 					downloadActive = true;
 					memoryCheckComplete = false;
+					CRC_Init();
 					// reset transfer hold data
 					transferHoldNotEmpty = false;
 					transferHoldSize = 0;
@@ -332,6 +335,8 @@ void UdsFlashProgramming_main(void * argument)
 					ret = FLASH_DRV_Program(&flashSSDConfig, addressCurrent, sizeToWrite, ptrDataToWrite);
 					GPIO_DEBUG_FLASH_PROG_PHASE_END;
 					INT_SYS_EnableIRQGlobal();
+					// read data from Flash for CRC
+					CRC_WriteData((uint8_t *)addressCurrent, sizeToWrite);
 				}
 
 
@@ -373,6 +378,13 @@ void UdsFlashProgramming_main(void * argument)
 				{
 					isMessageConsumed = true;
 					memoryCheckActive = true;
+					memoryCheckCRC = 0;
+					for (int i = 0; i < messageIn.payload.checkMemory.numCrcBytes; i++) {
+						// assumes length is 4
+						memoryCheckCRC |= ((uint32_t)messageIn.payload.checkMemory.CrcBytes[i]) << (8*(4-i));
+					}
+					// TODO add signature
+
 					checkMemory();
 					currentState = FL_STATE_READY_FOR_COMPATIBILITY;
 					waitTime = IDLE_WAIT_TIME_MS;
@@ -683,33 +695,17 @@ void checkMemory()
 	/*Check the data at the block we wrote */
 		// TODO implement check memory state.  need CRC and Signature
 
-		// DEBUG validate contents
-		// Real code will use CRC
-		// Brute force way
-		// make error count static so it won't be optimized out
-		static uint16_t errorCount = 0;
-		uint8_t * flashData = (uint8_t*)messageIn.payload.reqDownload.start_address;
-		ptrToBufferData = dataBufferTowrite->data;
+	if ( memoryCheckCRC != CRC_GetResult() ) {
+		// send negative
+		SEGGER_RTT_printf(0,"CRC Failed %d\n", CRC_GetResult());
+	} else {
+		// send positive
+		SEGGER_RTT_printf(0,"CRC Passed !!!! %d\n", CRC_GetResult());
+	}
 
-		for(int i=0;i<dataBufferTowrite->data_size;i++)
-		{
-			if(flashData[i] != ptrToBufferData[i]) {
-				errorCount++;
-			}
-		}
-		//printf("DEBUG: Verify err cnt %d\n", errorCount);
 
-#if 0			// Not sure it is working
-		uint32_t failedAddress = 0;
-
-	    ret = FLASH_DRV_Init(&Flash1_InitConfig0, &flashSSDConfig);
-		FLASH_DRV_ProgramCheck(&flashSSDConfig, addressStart, dataBufferTowrite->data_size, dataBufferTowrite->data, &failedAddress, 0x01);
-		if ( failedAddress != 0 ) {
-			FLASH_DRV_ProgramCheck(&flashSSDConfig, addressStart, dataBufferTowrite->data_size, dataBufferTowrite->data, &failedAddress, 0x02);
-		}
-#endif
-
-		memoryCheckActive = false;
-		memoryCheckComplete = true;
-		currentState = FL_STATE_READY_FOR_COMPATIBILITY;
+	memoryCheckActive = false;
+	memoryCheckComplete = true;
+	currentState = FL_STATE_READY_FOR_COMPATIBILITY;
 }
+
