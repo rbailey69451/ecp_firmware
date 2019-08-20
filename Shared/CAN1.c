@@ -1091,7 +1091,7 @@ int SendNmMessage(uint8_t MmMode , uint8_t DestinationID, uint8_t OpCodePt2)
 		CAN_INST_1,
 		STATUS4_TX_MB,
 	    &statData4,
-		NM_APPL_NWT_ID,
+		NM_ECP_RX_ID,
 		payload3);
 
     }
