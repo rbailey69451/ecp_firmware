@@ -34,7 +34,7 @@
 #define ECP_C01_ID		0x14FF00DA					/*First status message that comes from the ECP*/
 #define ECP_C02_ID		0x14FF01DA					/*Second status message that comes from the ECP*/
 #define NM_ECP_ID		0x18FF80DA					/*NM that comes from the ECP*/
-#define NM_ECP_Receiver_ID		0xDA
+
 /*
  * CAN message Defines
  * ECP receive - non UDS
@@ -47,6 +47,7 @@
 #define NM_SCA			0x18ff8021
 #define NM_CGW			0x18ff8025
 #define NM_APPL_NWT_ID	0x18FF8026
+
 #define NM_CLCS			0x18ff802f
 #define NM_EAPU			0x18ff8030
 #define NM_ASA			0x18ff8038
@@ -60,7 +61,7 @@
 #define NM_EHPS2		0x18ff80A5
 #define NM_EHPS3		0x18ff80A6
 #define NM_ECP_RX_ID	0x18FF80DA
-
+#define NM_ECP_Receiver_ID		0xDA
 
 /* ECP UDS CAN Identifiers */
 #define FunCanID		0x18DBFFF1					/* CAN identifier for functional requests */

@@ -105,7 +105,7 @@ const flexcan_user_config_t canCom1_Config_freez = {
     .fd_enable = false,
     .pe_clock = FLEXCAN_CLK_SOURCE_OSC,
     .max_num_mb = 16,
-    .num_id_filters = FLEXCAN_RX_FIFO_ID_FILTERS_24,
+    .num_id_filters = FLEXCAN_RX_FIFO_ID_FILTERS_8,
     .is_rx_fifo_needed = true,
     .flexcanMode = FLEXCAN_FREEZE_MODE,
     .payload = FLEXCAN_PAYLOAD_SIZE_8,
@@ -502,13 +502,13 @@ void CAN1_Rec_Init(void)
 			{
 					.isRemoteFrame = 0U,
 					.isExtendedFrame = true,
-					.id = NM_ECP_RX_ID
+					.id = NM_APPL_NWT_ID
 			},
 
 			{
 					.isRemoteFrame = 0U,
 					.isExtendedFrame = true,
-					.id = NULL
+					.id = NM_ECP_RX_ID
 			}
 			/*			{
 					.isRemoteFrame = 0U,
@@ -600,7 +600,9 @@ void CAN1_Rec_Init(void)
 	FLEXCAN_DRV_ConfigRxFifo(CAN_INST_1, FLEXCAN_RX_FIFO_ID_FORMAT_A, IDTable);
 	//We would like to use a mask for ALL NM messages, but need t oknow the range
 	//And how the masking works on this chip before we use it...
-	FLEXCAN_DRV_SetRxIndividualMask(CAN_INST_1,FLEXCAN_MSG_ID_EXT ,6, 0x3fffff00);
+//	FLEXCAN_DRV_SetRxFifoGlobalMask ( CAN_INST_1, FLEXCAN_MSG_ID_EXT, 0x1fffffff);
+	FLEXCAN_DRV_SetRxMaskType(CAN_INST_1,FLEXCAN_RX_MASK_INDIVIDUAL );
+	ret = FLEXCAN_DRV_SetRxIndividualMask(CAN_INST_1, FLEXCAN_MSG_ID_EXT , 6 , 0x1FFFFF00);
 
 }
 
@@ -764,16 +766,11 @@ void CAN1_RecieveMessage(void * parameters)
 			checkForValve(bitFieldValue, AuxTxHiPrtSol_Cmd_XMC);
 
 		}
-		//We want all messageID's between NM_SCA and NM_ECP_RX_ID
-		else if((messageStruct.messageID >= NM_SCA) && (messageStruct.messageID <= NM_ECP_RX_ID))
+		//We want all NM messageID's
+		else if((messageStruct.messageID & 0xffffff00) == 0x18ff8000)
 		{
-/*
-* check to see if its a sleep command - IgnSw_Stat_SCA == 0
-* else its a wakeup command
-*/
 
-			IMI_NM_can((canMessageType*)&recievedData.data);
-
+			IMI_NM_can((canMessageType*)&messageStruct);
 
 		}
 		else if(messageStruct.messageID == ECP_CAL)
@@ -1094,7 +1091,7 @@ int SendNmMessage(uint8_t MmMode , uint8_t DestinationID, uint8_t OpCodePt2)
 		CAN_INST_1,
 		STATUS4_TX_MB,
 	    &statData4,
-		NM_ECP_ID,
+		NM_APPL_NWT_ID,
 		payload3);
 
     }

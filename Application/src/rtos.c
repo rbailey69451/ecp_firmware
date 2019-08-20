@@ -33,6 +33,7 @@
 //#include "CAN2.h"
 #include "pwm_pal.h"
 #include "ECP_UDS.h"
+#include "IMI_NM.h"
 #include "EEPROM.h"
 #include "pFlashStorage.h"
 
@@ -100,6 +101,7 @@ void rtos_start( void )
 	SEGGER_RTT_Init();
 
     CAN1_Init();
+    IMI_NM_Init();
     ADC_init();
     initVEPS();
     valveInit();

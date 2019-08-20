@@ -27,7 +27,7 @@
 
 /*--Defines--*/
 #define SNA  0xFF
-#define mainONE_SHOT_TIMER_PERIOD2 pdMS_TO_TICKS( 80 )
+#define mainONE_SHOT_TIMER_PERIOD3 pdMS_TO_TICKS( 80 )
 /* Function declarations */
 
 
@@ -61,7 +61,7 @@ void IMI_NM_Init()
     /* Text name for the software timer - not used by FreeRTOS. */
     "2Second",
     /* The software timer's period in ticks. */
-    mainONE_SHOT_TIMER_PERIOD2,
+    mainONE_SHOT_TIMER_PERIOD3,
     /* Setting uxAutoRealod to pdFALSE creates a one-shot software timer. */
     pdFALSE,
     /* This example does not use the timer id. */
@@ -86,15 +86,13 @@ void IMI_NM_can( canMessageType* message)
 {
 	canMessageType messageStruct;
 
+	SenderId = (message->messageID & 0x000000ff);
 
-
-	SenderId = (message->messageID && 0x000000ff);
-
-	memcpy (&messageStruct.data,message,8);
+	memcpy (&messageStruct.data,&(message->data),8);
 	DestId = messageStruct.data.data0_32bits.nm_appl_nmt.values.NM_Successor;
 
 /*
- * Did we get skipped?
+ * Did we get skipped?-
  */
 	if ((SenderId < DestId && DestId < NM_ECP_Receiver_ID) ||
 		(NM_ECP_Receiver_ID < SenderId && SenderId < DestId) ||
