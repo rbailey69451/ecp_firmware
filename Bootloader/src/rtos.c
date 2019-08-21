@@ -103,6 +103,66 @@ void rtos_start( void )
 		}
 	}
 
+
+
+
+
+
+
+
+
+
+#include "bigd.h"
+
+
+	  BIGD sig, PublicKey, moduleSize, result, temp, tempMath;
+	  /* Create new BIGD objects */
+	  sig = bdNew();
+	  PublicKey = bdNew();
+	  tempMath = bdNew();
+	  moduleSize = bdNew();
+	  result  = bdNew();
+
+	  bdConvFromHex(tempMath, "2");
+	  bdPower(moduleSize,tempMath,1023);
+
+	  /* Signature */
+	  bdConvFromHex(sig, "b78f77ae5afafb0725b8cc85db9469de0854733dde8e7de4ac0142a19e3d7405bcd106dd47be9f6b6510c47fed114983c0cd3a02eb080dfc1f191f7578e3a9d3dacfda34b2567df214f4f3e364e5efb7ac26e955e533118333d9c797a11b6da7556ff22a2a496604cd73a5b002595bbe60f312acc5e033e6aa5fea119332a4fc");
+	  /* Public key */
+	  bdConvFromHex(PublicKey, "d94d889e88853dd89769a18015a0a2e6bf82bf356fe14f251fb4f5e2df0d9f9a94a68a30c428b39e3362fb3779a497eceaea37100f264d7fb9fb1a97fbf621133de55fdcb9b1ad0d7a31b379216d79252f5c527b9bc63d83d4ecf4d1d45cbf843e8474babc655e9bb6799cba77a47eafa838296474afc24beb9c825b73ebf549");
+
+
+	  bdModSquare(tempMath, sig, moduleSize);
+	  for(int i = 0; i < 7;i++)
+	  {
+		  bdModSquare(result, tempMath, moduleSize);
+		  bdModSquare(tempMath, result, moduleSize);
+		  //bdSquare_s(result, tempMath);
+		  //bdModulo_s(tempMath,result,moduleSize);
+	  }
+	  bdModMult(result,tempMath,sig,moduleSize);
+
+	  /* Display the result in hex and decimal */
+	  bdPrintHex("0x", result, "\n");
+
+	  /* Free all objects we made */
+	  bdFree(&result);
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 	/******************************************************
 	 *                   Run BootManager                  *
 	 ******************************************************/

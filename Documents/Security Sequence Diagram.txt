@@ -1,0 +1,78 @@
+title FlashLoader Process
+
+participant IMI
+participant DTNA
+participant Diagnostics Tool
+participant ECP
+
+DTNA->IMI: Public Key
+
+
+IMI->DTNA: .hex file
+IMI->DTNA: verification file (CRC32)
+IMI->DTNA: Flash Job **MODIFIED BY DTNA**
+IMI->DTNA: CANDella file
+note right of DTNA
+    ***
+    We need to understand what 
+    Hash and Signature is being
+    used.
+    
+    Harpreet alluded that this is
+    RIPEMD-160 and RSA 1024
+    ***
+end note
+
+note over DTNA: 
+Hash & Sign Firmware use 
+Binary and CANDella to  
+create ODX. (CFF File)
+end note
+
+note right of Diagnostics Tool
+***
+We would really like to know
+how this file works, so we can 
+test a firmware build on our
+system at home.
+***
+end note
+
+DTNA->Diagnostics Tool: CFF File(ODX) CBF File(CANDella)
+
+
+
+Diagnostics Tool->ECP: Security Access (#27) Request Seed
+ECP->Diagnostics Tool: Return Seed
+note right of ECP:
+***
+This code was implemented using 
+107462-2 Specifically
+page 125 is useful
+***
+end note
+
+note over Diagnostics Tool,ECP: Calculate Key based on Seed
+Diagnostics Tool->ECP: Security Access (#27) Send Key
+ECP->Diagnostics Tool: Security Unlocked
+
+Diagnostics Tool->ECP: Write Finger participant
+ECP->Diagnostics Tool: Success
+
+
+loop Send Application Code (simplified)
+Diagnostics Tool->ECP: Write Flash Data
+ECP->Diagnostics Tool: Status
+end
+
+Diagnostics Tool->ECP: Check Memory [CRC32][Hash/Signature]
+note over ECP: 
+    Perform CRC Validation
+    Use Public Key to
+    check Signature/HASH
+end note
+
+ECP->Diagnostics Tool: Check Memory is succesful
+
+Diagnostics Tool->ECP: Check Compatibility
+ECP->Diagnostics Tool: Compatibility is Sucessful

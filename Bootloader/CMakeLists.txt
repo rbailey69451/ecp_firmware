@@ -47,6 +47,7 @@ SET(SRC
     src/MD5.c
     src/HMAC.c
     src/crc_util.c
+    src/ripeMD.c
 )
 
 include_directories(
@@ -222,6 +223,22 @@ set(SRC
 	${ISO-TP_PATH}/isotp.c
 )
 
+
+######################################################################################################################################################################################
+# Big Digits
+# This library is required to verify the AES Signature
+
+SET(BIG_DIGIT_PATH "../Externals/bigDigits")
+
+include_directories(
+	${BIG_DIGIT_PATH}
+)
+
+set(SRC
+	${SRC}
+	${BIG_DIGIT_PATH}/bigDigits.c
+    ${BIG_DIGIT_PATH}/bigd.c
+)
 
 
 ############################################################################################
