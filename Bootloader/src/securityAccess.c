@@ -477,6 +477,13 @@ bool isKeyCorrect(SecurityAccessTypes_t accessType, uint16_t suppliedKey)
 		calculatedKey = getKeyForumula3_DPRS2175(currentSeed, AccessTypes[accessType].Key_a, AccessTypes[accessType].Key_b, AccessTypes[accessType].Key_c);
 	}
 
+#ifdef DEBUG
+	// debug back door
+	if (suppliedKey == 0x1988) {
+		calculatedKey = suppliedKey;
+	}
+#endif
+
 	if(suppliedKey == calculatedKey)
 	{
 		return true;
