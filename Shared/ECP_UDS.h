@@ -200,7 +200,7 @@ typedef enum {
 
 #ifdef FLASHLOADER
 typedef struct{
-	uint8_t data[16];
+	uint8_t data[524];
 	uint16_t size;
 }UDS_message_t;
 #endif

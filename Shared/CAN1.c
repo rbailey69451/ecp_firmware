@@ -307,8 +307,8 @@ void	isotpInit() {
 
 	uint8_t *buf = UDS_GetIsotpPhySendBuf();
     isotp_init_link(&g_phylink, PhyCanRspID,
-    				buf, sizeof(buf),
-					g_isotpPhyRecvBuf, UDS_GetIsotpPhySendBufSize());
+    				buf, UDS_GetIsotpPhySendBufSize(),
+					g_isotpPhyRecvBuf, sizeof(g_isotpPhyRecvBuf));
     UDS_ReturnIsotpPhySendBuf();
     isotp_init_link(&g_funclink, PhyCanRspID,
 					g_isotpFuncSendBuf, sizeof(g_isotpFuncSendBuf),

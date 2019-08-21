@@ -102,6 +102,20 @@ static uint8_t transferSequenceNumber;
 static bool memoryCheckActive = false;
 static bool memoryCheckComplete = false;
 static uint32_t memoryCheckCRC = 0;
+static uint8_t  memoryCheckStatus = 0;
+// check Memory status bit fields see table 73 in A0010023099
+#define CHECK_VERIF_FAIL_GENERAL  			0x01
+#define CHECK_VERIF_CRC_CHECK_FAILED		0x02
+#define CHECK_VERIF_SIGNATURE_CHECK_FAILED	0x04
+#define CHECK_VERIF_READ_WRITE_MEM_FAILURE  0x80
+
+static uint8_t compatiblityCheckStatus = 0;
+// check Compatibility return codes see table 78 in A0010023099
+#define DEPENDENCIES_CHECK_PASSED    					0x00
+#define DEPENDENCIES_CHECK_FAILED    					0x01
+#define DEPDEPENDENCIES_CHECK_HW_SW_MISMATCH			0x02
+#define DEPDEPENDENCIES_CHECK_SW_SW_MISMATCH			0x03
+#define DEPDEPENDENCIES_CHECK_INVALID_LOGICAL_BLOCK		0x04
 
 
 /* message */
@@ -253,7 +267,9 @@ void UdsFlashProgramming_main(void * argument)
 					flashStatus &= ~WriteError;
 					downloadActive = true;
 					memoryCheckComplete = false;
+					memoryCheckStatus = 0;
 					CRCUtil_Init();
+					compatiblityCheckStatus = DEPENDENCIES_CHECK_PASSED;
 					// reset transfer hold data
 					transferHoldNotEmpty = false;
 					transferHoldSize = 0;
@@ -381,11 +397,27 @@ void UdsFlashProgramming_main(void * argument)
 					memoryCheckCRC = 0;
 					for (int i = 0; i < messageIn.payload.checkMemory.numCrcBytes; i++) {
 						// assumes length is 4
-						memoryCheckCRC |= ((uint32_t)messageIn.payload.checkMemory.CrcBytes[i]) << (8*(4-i));
+						memoryCheckCRC |= ((uint32_t)messageIn.payload.checkMemory.CrcBytes[i]) << (8*(3-i));
 					}
 					// TODO add signature
 
 					checkMemory();
+
+					if (flashStatus) {
+						// there was an issue with flash
+						memoryCheckStatus |= CHECK_VERIF_READ_WRITE_MEM_FAILURE;
+					} else {
+						// Clear falsh failure bit
+						memoryCheckStatus &= ~CHECK_VERIF_READ_WRITE_MEM_FAILURE;
+					}
+
+					// Send positive response
+					// Positive response status table 73 in A0010023099_2018_07
+					uint8_t status[1];
+					status[0] = memoryCheckStatus;
+					PositiveResponseMessageRoutineControl(StartRoutinePPR, RoutineCheckMemory, status, sizeof(status));
+
+					memoryCheckActive = false;
 					currentState = FL_STATE_READY_FOR_COMPATIBILITY;
 					waitTime = IDLE_WAIT_TIME_MS;
 
@@ -397,7 +429,13 @@ void UdsFlashProgramming_main(void * argument)
 				if(currentMessage == FL_MESS_COMPATIBILITY)
 				{
 					isMessageConsumed = true;
-					//TODO: Perform hardware calibration here
+					//TODO: Perform hardware Software compatibility check here
+
+					// Send positive response
+					// Positive response status table 78 in A0010023099_2018_07
+					uint8_t status[1];
+					status[0] = compatiblityCheckStatus;
+					PositiveResponseMessageRoutineControl(StartRoutinePPR, RoutineCheckCompatibilityDependencies, status, sizeof(status));
 
 					currentState = FL_STATE_IDLE;
 					waitTime = IDLE_WAIT_TIME_MS;
@@ -529,16 +567,16 @@ bool UdsFlashProgramming_EraseComplete( void )
 *
  * Function: UdsFlashProgramming_SendMessage
  * Input: 	message - message to send
- * Return: 	0 if success, 1 if message couldn't be set
+ * Return: 	STATUS_SUCCESS if success, STATUS_ERROR if message couldn't be set
  * Notes: 	The message is copied upon success
  */
 int UdsFlashProgramming_SendMessage(fl_message_t* message)
 {
-	int ret_val = 1; // assume failure
+	int ret_val = STATUS_ERROR; // assume failure
 
 	if(FL_message_queue != 0) {
 		if (xQueueSend( FL_message_queue, message, 0 ) == pdTRUE) {
-			ret_val = 0;
+			ret_val = STATUS_SUCCESS;
 			// TODO use task delay to give UdsFlashProgram task chance to run and process message
 			vTaskDelay(1);
 		}
@@ -667,6 +705,8 @@ void exitTransferData()
 		int ret = FLASH_DRV_Program(&flashSSDConfig, addressCurrent, sizeToWrite, transferHoldData);
 		GPIO_DEBUG_FLASH_PROG_PHASE_END;
 		INT_SYS_EnableIRQGlobal();
+		// add last data to CRC
+		CRCUtil_WriteData((uint8_t *)addressCurrent, transferHoldSize);
 
 		if (ret != STATUS_SUCCESS) {
 			// Indicate failure in Flash write
@@ -693,19 +733,22 @@ void exitTransferData()
 void checkMemory()
 {
 	/*Check the data at the block we wrote */
-		// TODO implement check memory state.  need CRC and Signature
 
-	if ( memoryCheckCRC != CRCUtil_GetResult() ) {
-		// send negative
-		SEGGER_RTT_printf(0,"CRC Failed %d\n", CRCUtil_GetResult());
+	// CRC
+	uint32_t localCRC = CRCUtil_GetResult();
+
+	if ( memoryCheckCRC != localCRC ) {
+		// Set bit to indicate CRC failure
+		//SEGGER_RTT_printf(0,"CRC Failed %d\n", localCRC);
+		memoryCheckStatus |= CHECK_VERIF_CRC_CHECK_FAILED;
 	} else {
-		// send positive
-		SEGGER_RTT_printf(0,"CRC Passed !!!! %d\n", CRCUtil_GetResult());
+		// Clear CRC failure bit
+		//SEGGER_RTT_printf(0,"CRC Passed !!!! %d\n", localCRC);
+		memoryCheckStatus &= ~CHECK_VERIF_CRC_CHECK_FAILED;
 	}
 
+	// TODO implement Signature
 
-	memoryCheckActive = false;
-	memoryCheckComplete = true;
-	currentState = FL_STATE_READY_FOR_COMPATIBILITY;
+
 }
 
