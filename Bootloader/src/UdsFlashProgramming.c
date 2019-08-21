@@ -181,7 +181,20 @@ void UdsFlashProgramming_main(void * argument)
 			isMessageConsumed = true;
 		}
 
-
+		/* TODO: Remove this. There is currently a bug with CAN1.
+		 * that if two messages are sent basck-to back the
+		 * initial buffer is over written. This means that
+		 * we only get the last message sent.
+		 *
+		 * Test method:
+		 * NegativeResponseMessage(TransferData, RequestCorrectRecievedResponsePending);
+		 * NegativeResponseMessage(TransferData, RequestCorrectRecievedResponsePending);
+		 * NegativeResponseMessage(TransferData, RequestCorrectRecievedResponsePending);
+		 *
+		 * Expected result: 3 negative messages in CANoe.
+		 * Current result: A single message in CANoe.
+		 */
+		vTaskDelay(1);
 
 		switch(currentState)
 		{
