@@ -96,7 +96,8 @@ void IMI_NM_can( canMessageType* message)
  */
 	if ((SenderId < DestId && DestId < NM_ECP_Receiver_ID) ||
 		(NM_ECP_Receiver_ID < SenderId && SenderId < DestId) ||
-		(DestId < NM_ECP_Receiver_ID && NM_ECP_Receiver_ID < SenderId))
+		(DestId < NM_ECP_Receiver_ID && NM_ECP_Receiver_ID < SenderId) ||
+		(SenderId == DestId))
 	{
 		DestinationID = NM_ECP_Receiver_ID;
 		SucessorID = NM_ECP_Receiver_ID;
