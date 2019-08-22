@@ -42,9 +42,6 @@ void CRCUtil_Init( void )
 {
 	crc_user_config_t crc1_InitConfig0;
 
-	// TODO: Calling CRC routines are failing just return for now
-	return;
-
 	CRC_DRV_GetDefaultConfig(&crc1_InitConfig0);
 	CRC_DRV_Init(INST_CRC1, &crc1_InitConfig0);
 
@@ -76,8 +73,6 @@ void CRCUtil_Init( void )
  */
 void CRCUtil_WriteData( uint8_t * data, uint32_t dataSize )
 {
-	// TODO: Calling CRC routines are failing just return for now
-	return;
 	CRC_DRV_WriteData(INST_CRC1, data, dataSize);
 
 }
@@ -93,8 +88,6 @@ void CRCUtil_WriteData( uint8_t * data, uint32_t dataSize )
  */
 uint32_t CRCUtil_GetResult( void )
 {
-	// TODO: Calling CRC routines are failing just return for now
-	return 0;
 
 	return CRC_DRV_GetCrcResult (INST_CRC1);
 }

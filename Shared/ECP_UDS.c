@@ -66,10 +66,8 @@ SemaphoreHandle_t xSemaphore = NULL;
 //For testing purposes we are adding a test case here
 //to test the UDS parse functions we have setup.
 static QueueHandle_t UDS_message_queue = 0;
-static UDS_message_t messageIn;
 
 // variable for tracking Download/upload data transfers
-static uint32_t transferDataMaxSize = 0;
 static uint8_t  ExpectedTransferDataSequenceNumber = 0;
 static uint8_t  LastTransferDataSequenceNumber = 0;
 static uint8_t  SameSequenceNumberCounter = 0;
@@ -84,11 +82,11 @@ void PositiveResponseMessageSecurityAccessWithSeed(uint8_t, uint16_t);
 void PositiveResponseMessageWriteDataByIdentifier( uint16_t dataIdentifier);
 void PositiveResponseMessageReadDataByIdentifier( uint16_t dataIdentifier, uint8_t *data, int dataSize);
 
-void WriteDataByIdentifierWriteSWFingerPrint(  uint8_t * data  );
-void RoutineControlRoutineEraseMemory( uint8_t * data );
-void RoutineControlRoutineCheckMemory( uint8_t * data );
-void RoutineControlRoutineControlFailSafeReaction( uint8_t * data );
-void RoutineControlRoutineCheckCompatibilityDependencies( uint8_t * data );
+void WriteDataByIdentifierWriteSWFingerPrint(  uint8_t * data, uint16_t * Msg_Size  );
+void RoutineControlRoutineEraseMemory( uint8_t * data, uint16_t* Msg_Size  );
+void RoutineControlRoutineCheckMemory( uint8_t * data,uint16_t* Msg_Size  );
+void RoutineControlRoutineControlFailSafeReaction( uint8_t * data, uint16_t* Msg_Size  );
+void RoutineControlRoutineCheckCompatibilityDependencies( uint8_t * data, uint16_t* Msg_Size  );
 void PositiveResponseMessageDownloadRequest( uint8_t LengthFormat, uint32_t MaxBlockLength);
 void PositiveResponseMessageTransferExit( void );
 void PositiveResponseMessageSimple(uint8_t ServiceID, uint8_t SubFunction);
@@ -126,7 +124,7 @@ void IMI_UDS(void * argument)
 #ifdef FLASHLOADER
 	//For testing purposes we are adding a test case here
 	//to test the UDS parse functions we have setup.
-	UDS_message_queue = xQueueCreate( 10, sizeof( UDS_message_t ) );
+	UDS_message_queue = xQueueCreate( 10, sizeof( void* ) );
 	if( UDS_message_queue == 0 )
 	{
 		// Queue was not created and must not be used.
@@ -168,9 +166,10 @@ void IMI_UDS(void * argument)
 #ifdef FLASHLOADER
 		//For testing purposes we are adding a test case here
 		//to test the UDS parse functions we have setup.
-		if(xQueueReceive(UDS_message_queue, &messageIn, 0 ) == pdTRUE)
+		UDS_message_t *testMessage;
+		if(xQueueReceive(UDS_message_queue, &testMessage, 0 ) == pdTRUE)
 		{
-			UDS_parse(messageIn.data,&messageIn.size);
+			UDS_parse(testMessage->data,&testMessage->size);
 		}
 
 #endif
@@ -411,7 +410,7 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 
 			switch ( DataIdentifier )
 			{
-				case WriteSWFingerPrint: WriteDataByIdentifierWriteSWFingerPrint(data); break;
+				case WriteSWFingerPrint: WriteDataByIdentifierWriteSWFingerPrint(data, Msg_Size); break;
 
 				case AdjustBlockSizeandSTminParameter:
 					// TODO: See FLASH 258 through 262 chapter 15 10761
@@ -622,10 +621,10 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 				RoutineIdentifier = (((uint32_t)data[2]) << 8) | ((uint32_t)data[3]);
 				switch (RoutineIdentifier)
 				{
-					case RoutineEraseMemory: RoutineControlRoutineEraseMemory(data); break;
-					case RoutineCheckMemory: RoutineControlRoutineCheckMemory(data); break;
-					case RoutineControlFailSafeReaction: RoutineControlRoutineControlFailSafeReaction(data); break;
-					case RoutineCheckCompatibilityDependencies: RoutineControlRoutineCheckCompatibilityDependencies(data); break;
+					case RoutineEraseMemory: RoutineControlRoutineEraseMemory(data, Msg_Size); break;
+					case RoutineCheckMemory: RoutineControlRoutineCheckMemory(data, Msg_Size); break;
+					case RoutineControlFailSafeReaction: RoutineControlRoutineControlFailSafeReaction(data, Msg_Size); break;
+					case RoutineCheckCompatibilityDependencies: RoutineControlRoutineCheckCompatibilityDependencies(data, Msg_Size); break;
 
 					default:   NegativeResponseMessage(RoutineControl,RequestOutOfRange); break;
 
@@ -699,13 +698,12 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 				message.payload.reqDownload.start_address = MemoryAddess;
 				message.payload.reqDownload.size = MemorySize;
 				message.payload.reqDownload.format = DataFormatIdentifier;
-				if (UdsFlashProgramming_SendMessage(&message) ) {
+				if (UdsFlashProgramming_SendMessage(&message) == STATUS_SUCCESS) {
 					// MaxBlockLength is the MAX length of the TransferData message that can be received
 					// MaxBlockLength the size of the whole message including header and data
 					// Format identifier is 0xn0 where n = number bytes used for MaxBlockLength
 					// Format Identifier 0x40 indicates 4 bytes for MaxBlockLength
-					transferDataMaxSize = (uint32_t)UDS_GetIsotpPhySendBufSize();
-					PositiveResponseMessageDownloadRequest((uint8_t)0x40, transferDataMaxSize);
+					PositiveResponseMessageDownloadRequest((uint8_t)0x40, (uint32_t)UDS_GetIsotpPhySendBufSize());
 					// ExpectedTransferDataSequenceNumber starts at 1  UDS 978, uDS 979
 					ExpectedTransferDataSequenceNumber = 1;
 					SameSequenceNumberCounter = 0;
@@ -732,7 +730,7 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 			 */
 			uint8_t SequenceNumber = data[1];
 
-			if (  *Msg_Size > transferDataMaxSize) {
+			if (  *Msg_Size > (uint32_t)UDS_GetIsotpPhySendBufSize()) {
 				// Invalid message size UDS 1010, FLASH 152
 				NegativeResponseMessage(TransferData, IncorrectMessageLengthOrInvalidFormat);
 				break;
@@ -779,7 +777,7 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 					message.payload.data.data_buffer = dataBuffer;
 					message.payload.data.sequenceNumber = SequenceNumber;
 					memcpy(dataBuffer->data, &data[2],dataBuffer->data_size);
-					if (UdsFlashProgramming_SendMessage(&message) ) {
+					if (UdsFlashProgramming_SendMessage(&message) == STATUS_SUCCESS ) {
 						// Sequence number wrap to 0 from 0xFF
 						if ( ExpectedTransferDataSequenceNumber == 0xFF) {
 							ExpectedTransferDataSequenceNumber = 0;
@@ -792,6 +790,7 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 					} else {
 						// Unable to post message UDS 1013
 						NegativeResponseMessage(TransferData, BusyRepeatRequest);
+						UdsFlashProgramming_ReturnBufferToPool(dataBuffer);
 					}
 				} else {
 					// Unable get data buffer UDS 1013
@@ -828,7 +827,7 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 
 			fl_message_t message;
 			message.ID = FL_MESS_TRANSFER_EXIT;
-			if (UdsFlashProgramming_SendMessage(&message) ) {
+			if (UdsFlashProgramming_SendMessage(&message) == STATUS_SUCCESS) {
 				PositiveResponseMessageTransferExit( );
 			} else {
 				// Unable to post message UDS 1036
@@ -847,24 +846,30 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 	}
 }
 
-void WriteDataByIdentifierWriteSWFingerPrint( uint8_t * data )
+void WriteDataByIdentifierWriteSWFingerPrint( uint8_t * data, uint16_t * Msg_Size )
 {
+	/* Write Data by Identifier SW FingerPrint Record definition
+	 * See 10747 table 75 and A0010023099 Table 29 section 5.2.16
+	 * data[0]    - Write data by identifier
+	 * data[1-2]  - Data Identifier
+	 * data[3-22] - FingerPrint
+	 */
+
 
 	uint16_t dataIdentifier;
 
-	dataIdentifier = ((uint16_t)data[2]) << 8 | ((uint16_t)data[3]);
+	dataIdentifier = ((uint16_t)data[1]) << 8 | ((uint16_t)data[2]);
 #ifdef FLASHLOADER
+	// TODO: add check for msg size
+
+
 	if (securityAccess_isLocked(SA_LEVEL_MANUFACTURING_PRODUCTION) ) {
 		// FlashLoader is locked
 		NegativeResponseMessage(WriteDataByIdentifier,SecurityAccessDenied);
 	} else {
 
 		// TODO: this IS not be correct, data should go to EEPROM.
-		fl_message_t message;
-		message.ID = FL_MESS_REQUEST_DOWNLOAD;
-		message.payload.reqDownload.start_address =
-				(((uint32_t)data[3]) << 24) | (((uint32_t)data[4]) << 16) | (((uint32_t)data[5]) << 8) | ((uint32_t)data[6]);
-		UdsFlashProgramming_SendMessage(&message);
+		//void EEPROM_SetFingerPrint(uint8_t logicalBlock, uint8_t * fingerPrint);
 		PositiveResponseMessageWriteDataByIdentifier(dataIdentifier);
 	}
 #else
@@ -872,7 +877,7 @@ void WriteDataByIdentifierWriteSWFingerPrint( uint8_t * data )
 #endif
 }
 
-void RoutineControlRoutineEraseMemory( uint8_t * data )
+void RoutineControlRoutineEraseMemory( uint8_t * data, uint16_t* Msg_Size  )
 {
 	/* Routine Control Erase Memory Record definition
 	 * See 10747 table 82 section 8.12 and A0010023099 Table 65 section 6.2
@@ -885,6 +890,12 @@ void RoutineControlRoutineEraseMemory( uint8_t * data )
 
 #ifdef FLASHLOADER
 	uint8_t subFunction = data[1];
+
+	//UDS 848: If the length of the request message is incorrect the ECU shall respond with the negative response code [13 hex] - Incorrect Message Length / Invalid Format.
+	if (*Msg_Size != 6) {
+		NegativeResponseMessage(RequestDownload, IncorrectMessageLengthOrInvalidFormat);
+		return;
+	}
 
 	if (securityAccess_isLocked(SA_LEVEL_MANUFACTURING_PRODUCTION) ) {
 		// FlashLoader is locked
@@ -902,7 +913,7 @@ void RoutineControlRoutineEraseMemory( uint8_t * data )
 	message.ID = FL_MESS_ERASE;
 	message.payload.erase.index = data[5];
 	message.payload.erase.surpressPPR = (subFunction == StartRoutineNPPR);
-	if (UdsFlashProgramming_SendMessage(&message) ) {
+	if (UdsFlashProgramming_SendMessage(&message) == STATUS_SUCCESS) {
 		//  Negative Response with pending positive response
 		// TODO: Question should this negative response be suppressed if StartRoutineNPPR?
 		NegativeResponseMessage(RoutineControl,RequestCorrectRecievedResponsePending);
@@ -918,7 +929,7 @@ void RoutineControlRoutineEraseMemory( uint8_t * data )
 
 #endif
 }
-void RoutineControlRoutineCheckMemory( uint8_t * data )
+void RoutineControlRoutineCheckMemory( uint8_t * data, uint16_t* Msg_Size  )
 {
 	/* Routine Control Check Memory Record definition
 	 * See 10747 table 82 section 8.12 and A0010023099 Table 76 section 6.2
@@ -933,7 +944,14 @@ void RoutineControlRoutineCheckMemory( uint8_t * data )
 
 #ifdef FLASHLOADER
 	uint8_t subFunction = data[1];
+	uint16_t numCrcBytes = ((uint16_t)data[4]) << 8 | ((uint16_t)data[5]);
+	uint16_t numSignatureBytes = ((uint16_t)data[10]) << 8 | ((uint16_t)data[11]);
 
+	//UDS 848: If the length of the request message is incorrect the ECU shall respond with the negative response code [13 hex] - Incorrect Message Length / Invalid Format.
+	if (*Msg_Size != (8 + numCrcBytes + numSignatureBytes)) {
+		NegativeResponseMessage(RequestDownload, IncorrectMessageLengthOrInvalidFormat);
+		return;
+	}
 	// FLASH 132 - Subfunctions StopRoutine and RequestRoutineResult not supported
 	// TODO: Table 10.1-1 only lists StartRoutinePPR, should StartRoutineNPPR be supported?
 	if ((subFunction != StartRoutinePPR) && (subFunction != StartRoutineNPPR)) {
@@ -953,11 +971,11 @@ void RoutineControlRoutineCheckMemory( uint8_t * data )
 
 	fl_message_t message;
 	message.ID = FL_MESS_CHECK;
-	message.payload.checkMemory.numCrcBytes = ((uint16_t)data[4]) << 8 | ((uint16_t)data[5]);
-	memcpy(message.payload.checkMemory.CrcBytes, &data[6],message.payload.checkMemory.numCrcBytes);
-	message.payload.checkMemory.numSignatureBytes = ((uint16_t)data[10]) << 8 | ((uint16_t)data[11]);
-	memcpy(message.payload.checkMemory.signatureBytes, &data[12],message.payload.checkMemory.numSignatureBytes);
-	if (UdsFlashProgramming_SendMessage(&message) ) {
+	message.payload.checkMemory.numCrcBytes = numCrcBytes;
+	memcpy(message.payload.checkMemory.CrcBytes, &data[6], numCrcBytes);
+	message.payload.checkMemory.numSignatureBytes = numSignatureBytes;
+	memcpy(message.payload.checkMemory.signatureBytes, &data[12], numSignatureBytes);
+	if (UdsFlashProgramming_SendMessage(&message) == STATUS_SUCCESS) {
 		//  Negative Response with pending positive response
 		// TODO: Question should this negative response be suppressed if StartRoutineNPPR?
 		NegativeResponseMessage(RoutineControl,RequestCorrectRecievedResponsePending);
@@ -975,12 +993,12 @@ void RoutineControlRoutineCheckMemory( uint8_t * data )
 
 
 }
-void RoutineControlRoutineControlFailSafeReaction( uint8_t * data )
+void RoutineControlRoutineControlFailSafeReaction( uint8_t * data, uint16_t* Msg_Size  )
 {
 	// TODO: need to implement both start and stop with and without PPR (see table 10.1-1 in 10761)
 
 }
-void RoutineControlRoutineCheckCompatibilityDependencies( uint8_t * data )
+void RoutineControlRoutineCheckCompatibilityDependencies( uint8_t * data, uint16_t* Msg_Size  )
 {
 
 	/* Routine Control Check Compatibility Record definition
@@ -992,6 +1010,13 @@ void RoutineControlRoutineCheckCompatibilityDependencies( uint8_t * data )
 
 #ifdef FLASHLOADER
 	uint8_t subFunction = data[1];
+
+	//UDS 848: If the length of the request message is incorrect the ECU shall respond with the negative response code [13 hex] - Incorrect Message Length / Invalid Format.
+	if (*Msg_Size != 4) {
+		NegativeResponseMessage(RequestDownload, IncorrectMessageLengthOrInvalidFormat);
+		return;
+	}
+
 	// FLASH 132 - Subfunctions StopRoutine and RequestRoutineResult not supported
 	// TODO: Table 10.1-1 only lists StartRoutinePPR, should StartRoutineNPPR be supported?
 	if ((subFunction != StartRoutinePPR) && (subFunction != StartRoutineNPPR)) {
@@ -1011,7 +1036,7 @@ void RoutineControlRoutineCheckCompatibilityDependencies( uint8_t * data )
 
 	fl_message_t message;
 	message.ID = FL_MESS_COMPATIBILITY;
-	if (UdsFlashProgramming_SendMessage(&message) ) {
+	if (UdsFlashProgramming_SendMessage(&message) == STATUS_SUCCESS) {
 		//  Negative Response with pending positive response
 		// TODO: Question should this negative response be suppressed if StartRoutineNPPR?
 		NegativeResponseMessage(RoutineControl,RequestCorrectRecievedResponsePending);
@@ -1099,9 +1124,9 @@ void PositiveResponseMessageRoutineControl( uint8_t subFunction, uint16_t routin
 	buf[3] = (uint8_t)((routineIdentifier & 0x00FF)) ;
 	payload_size = 4;
 	if (status != NULL) {
-		if (statusLen > (sizeof(buf)-payload_size)) {
+		if (statusLen > (UDS_GetIsotpPhySendBufSize()-payload_size)) {
 			// status too big trim
-			statusLen = sizeof(buf)-payload_size;
+			statusLen = UDS_GetIsotpPhySendBufSize()-payload_size;
 		}
 		for (int i=0; i < statusLen; i++){
 			buf[payload_size++] = status[i];
@@ -1156,7 +1181,7 @@ void PositiveResponseMessageTransferExit( void )
 {
 	uint8_t *buf = UDS_GetIsotpPhySendBuf();
 	// requirements UDS 1029
-	buf[0]= 0x7;
+	buf[0]= 0x77;
 	payload_size = 1;
 	ret = isotp_send(&g_phylink, buf, payload_size);
 	UDS_ReturnIsotpPhySendBuf();
@@ -1200,8 +1225,9 @@ int UDS_SendMessage(UDS_message_t* message)
 	int ret_val = 1; // assume failure
 
 	if(UDS_message_queue != 0) {
-		if (xQueueSend( UDS_message_queue, message, 0 ) == pdTRUE) {
+		if (xQueueSend( UDS_message_queue, &message, 0 ) == pdTRUE) {
 			ret_val = 0;
+			vTaskDelay(0); // let ECP_UDS task read the message
 		}
 	}
 	return ret_val;
