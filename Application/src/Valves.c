@@ -19,7 +19,6 @@
  *
  */
 
-
 #include "Valves.h"
 #include "ECP_MASTER_DEFS.h"
 #include "pwm_pal1.h"
@@ -238,7 +237,7 @@ void valveTransition(void * parameters)
 {
 	for ( ;; )
 	{
-		if(!valveTransitionCheck.isTransitioning) //make sure a valve is not currently transitioning
+		if(!valveTransitionCheck.isTransitioning) //make sure a valve is not currently getting transitioned
 		{
 			QueueHandle_t xQueue1;
 
@@ -248,7 +247,7 @@ void valveTransition(void * parameters)
     		xQueue1 = ( QueueHandle_t) parameters;
 
 			valveStartParam valveMessage;
-			//recieve the next valve message
+			//Receive the next valve message
 			BaseType_t recieved = xQueueReceive( xQueue1, &valveMessage, 0 );
 			if(recieved == pdPASS)
 			{

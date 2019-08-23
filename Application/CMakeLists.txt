@@ -32,6 +32,7 @@ SET(CMAKE_C_FLAGS_RELEASE " -Os ")
 SET(CMAKE_C_FLAGS_DEBUG " -Og -g3")
 SET(CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS} --entry=Reset_Handler -T \"${CMAKE_SOURCE_DIR}/S32K144_64_flash.ld\" -Xlinker --gc-sections -mcpu=cortex-m4 -mthumb -mfloat-abi=hard -mfpu=fpv4-sp-d16 -specs=nano.specs -specs=nosys.specs ")
 #SET(CMAKE_EXE_LINKER_FLAGS_RELEASE " -Wl,--gc-sections")
+
 #############################################################################################
 # project source and includes,
 # PLACE/ADD your files here! External packages come later!
@@ -46,6 +47,20 @@ SET(SRC
 
 include_directories(
 	src
+)
+
+#############################################################################################
+#TEST files
+
+SET(TEST "../tests")
+
+SET(SRC
+	${SRC}
+	${TEST}/testValves.c
+	)
+
+include_directories(
+	${TEST}
 )
 
 ################################################################################
@@ -76,7 +91,21 @@ include_directories(
 # FreeRTOS will be swapped for SafeRTOS
 # This is where adding OSEK will also be added
 # there will be a cmakelist file for the bootloader,
-#which should be a different project, but share some files
+# which should be a different project, but share some files
+
+###########################################################################################
+#Unity files
+
+SET(UNITY "../Externals/Unity-master")
+
+SET(SRC
+	${SRC}
+	${UNITY}/src/unity.c
+	)
+
+include_directories(
+	${UNITY}/src
+)
 
 ###########################################################################################
 #SDK files
@@ -108,8 +137,6 @@ include_directories(
 	${DRIVERS}/power
 	${DRIVERS}/pwm
 	${DRIVERS}/wdog
-
-
 )
 
 set(SRC

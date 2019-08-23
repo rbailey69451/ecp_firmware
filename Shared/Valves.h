@@ -28,6 +28,7 @@
 
 /*--Type Definitions--*/
 
+
 /* defines a GPIO Pin */
 typedef struct
 {
@@ -104,7 +105,7 @@ AppStatusTypeDef valveInit(void);
 AppStatusTypeDef valveCurrentCheck(uint32_t* valveCurrent);
 AppStatusTypeDef battVoltageCheck(uint32_t* returnBattVolt);
 AppStatusTypeDef valveDirectionSet(ValveStateTypeDef ValveDir);
-AppStatusTypeDef valveHit(ValveIdTypeDef Valve, ValveStateTypeDef ValveDir);
+AppStatusTypeDef valveHit(ValveIdTypeDef Valve, ValveStateTypeDef ValveDir); //Duplicated line
 AppStatusTypeDef valveElectroCheck(void);
 
 
