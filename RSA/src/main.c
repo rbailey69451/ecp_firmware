@@ -4,15 +4,7 @@
 
 void main()
 {
-   static int i;
-   int j;
-   for(j = 0; j< 10;j++)
-   {
-      printf("%d and %d\r\n",j,i);
-   }
-
-
-
+/* INIT */
 	  BIGD sig, PublicKey, moduleSize, result, temp, tempMath;
 	  /* Create new BIGD objects */
 	  sig = bdNew();
@@ -21,8 +13,7 @@ void main()
 	  moduleSize = bdNew();
 	  result  = bdNew();
 
-	  bdConvFromHex(tempMath, "2");
-	  bdPower(moduleSize,tempMath,1023);
+	  bdConvFromHex(tempMath, "1");
 
 	  bdConvFromHex(moduleSize, "00cbfb45e6b09f1af40df60ddc865b6f98a1fd724678b583bfb5ae8539627bffdcd930d7c3f996f75e15172a017f143101ecd28fc629b800e24f0a83665d77c0a3");
 
@@ -33,14 +24,41 @@ void main()
 	  bdConvFromHex(PublicKey, "d94d889e88853dd89769a18015a0a2e6bf82bf356fe14f251fb4f5e2df0d9f9a94a68a30c428b39e3362fb3779a497eceaea37100f264d7fb9fb1a97fbf621133de55fdcb9b1ad0d7a31b379216d79252f5c527b9bc63d83d4ecf4d1d45cbf843e8474babc655e9bb6799cba77a47eafa838296474afc24beb9c825b73ebf549");
 
 
-	  bdModSquare(tempMath, sig, moduleSize);
+/* METHOD ONE WORKS FROM ANY EXPONENET e */
+
+	int e = 65537;
+	while(e>0)
+	{
+		if((e&1) != 0)
+		{	
+		bdModMult(result, tempMath, sig, moduleSize);
+	  	bdPrintHex("mult: 0x", result, "\n");
+		temp = tempMath;
+		tempMath = result;
+		result = temp;
+		}
+	
+		bdModSquare(result, tempMath, moduleSize);
+	  	bdPrintHex("square: 0x", result, "\n");
+		temp = tempMath;
+		tempMath = result;
+		result = temp;
+		e = e>>1;
+	}
+
+/* The final result is stored in result NOT tempMath,
+ which seems rather backwards, but he its working */
+
+
+/*Method two, only works for 65537*/
+	  	bdConvFromHex(result, "1");
+		bdModMult(tempMath,result, sig, moduleSize);
 int tC=1;
 	  printf("%d \r\n",tC);
-	  for(int i = 0; i < 14;i++)
+	  for(int i = 0; i < 16;i++)
 	  {
-		  bdModSquare(result, tempMath, moduleSize);
-		
-	  bdPrintHex("0x", result, "\n");
+		bdModSquare(result, tempMath, moduleSize);
+	  	bdPrintHex("0x", result, "\n");
 		temp = tempMath;
 		tempMath = result;
 		result = temp;
@@ -53,7 +71,10 @@ int tC=1;
 	  bdModMult(result,tempMath,sig,moduleSize);
 
 	  /* Display the result in hex and decimal */
-	  bdPrintHex("0x", result, "\n");
+	  bdPrintHex("final: 0x", result, "\n");
+
+
+/* CLEAN UP*/
 
 	  /* Free all objects we made */
 	  bdFree(&sig);
