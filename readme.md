@@ -24,6 +24,13 @@ cd Bootloader
 git remote add upstream  https://bitbucket.org/ldanzer/ecp_firmware
 ```
 
+# Required items
+1. Eclipse version 2019-06-R-win32-x86_64
+2. cmake-3.15.0-rc4-win64-x64.msi
+3. gcc-arm-none-eabi-8-2019-q3-update-win32-sha1.exe
+4. Jlink_Windows_V646j.exe
+5. ninja.exe
+
 # Pushing to IMI
 ```
 git push upstream <branch>
