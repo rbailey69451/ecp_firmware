@@ -196,6 +196,24 @@ void UdsFlashProgramming_main(void * argument)
 		 */
 		vTaskDelay(1);
 
+
+		/* No matter what state we are in, if we get an ABORT
+		 * message we need to handle that immediatly and move to the idle state
+		 * FL_MESS_ABORT
+		 */
+
+		if(currentMessage== FL_MESS_ABORT)
+		{
+			currentState = FL_STATE_IDLE;
+			isMessageConsumed = true;
+			downloadActive = false;
+			memoryCheckActive = false;
+			memoryCheckComplete = false;
+			transferActive = false;
+		}
+
+
+
 		switch(currentState)
 		{
 			/*Default case */
@@ -492,7 +510,7 @@ void UdsFlashProgramming_main(void * argument)
 		{
 			//We recieved a message and didn't handle it,
 			// this is an error case we should deal with.
-			NegativeResponseMessage(TransferData, RequestSequenceError);
+			//NegativeResponseMessage(TransferData, RequestSequenceError);
 		}
 	}
 }
