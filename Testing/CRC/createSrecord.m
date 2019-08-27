@@ -1,5 +1,6 @@
 % creates srecord file and array file for use in C
-
+% clear workspace
+clear
 % basic Srecord
 filenameS = "basic.srec"
 filenameC = "basic.c"
@@ -10,7 +11,6 @@ headerText = "hello";
 % Address - starting address
 % Data    - dat array to write (if empty data will be repeat 0:127
 % Size    - size to write (if size is greater than length of Data, the values in Data will repeat
-clear Memory
 Memory(1).Address = 0x40000;
 Memory(1).MemorySize = 128;
 Memory(1).Data = 0:127;
@@ -21,11 +21,16 @@ Memory(2).MemorySize = 512;
 Memory(2).Data = [];
 Memory(2).DataSize = 0;
 Memory(2).Crc = 0;
-Memory(3).Address = 0x40400;
+Memory(3).Address = 0x40600;
 Memory(3).MemorySize = 9;
 Memory(3).Data = uint8("123456789");
 Memory(3).DataSize = 9;
 Memory(3).Crc = 0;
+Memory(4).Address = 0x40800;
+Memory(4).MemorySize = 250;
+Memory(4).Data = [];
+Memory(4).DataSize = 0;
+Memory(4).Crc = 0;
 
 
 recordMaxDataSize = 16;
@@ -104,7 +109,7 @@ if (fidC != -1 )
     testData = Memory(mblock).Data;
     testDataSize = Memory(mblock).DataSize;
     if (isempty(Memory(mblock).Data)) 
-      fprintf(fidC,"uint8_t* recordData%d = NULL;", mblock);
+      fprintf(fidC,"uint8_t* recordData%d = NULL;\n\n", mblock);
       % compute expected crc
       testData=mod(0:(Memory(mblock).MemorySize-1), 128);
       Memory(mblock).Crc = crc32_mod(testData);
@@ -117,8 +122,6 @@ if (fidC != -1 )
       fprintf(fidC,"uint8_t recordData%d[] = { \n", mblock);
       for i=1:length(testData)
         fprintf(fidC,"0x%02X",testData(i));
-        [crc crcState] = crc32_mod(testData(i), crcState);
-        [crcOverall crcStateOverall] = crc32_mod(testData(i), crcStateOverall);
         if (i == length(testData))
           fprintf(fidC,"};\n\n");
         elseif (bitand(i,0x0F) == 0)
@@ -154,7 +157,7 @@ if (fidC != -1 )
   endfor 
 
   % print out memory structure
-  fprintf(fidC,"\n\ntypedef struct {\n");
+  fprintf(fidC,"\ntypedef struct {\n");
   fprintf(fidC,"  uint32_t  Address;\n");
   fprintf(fidC,"  uint32_t  MemorySize;\n");
   fprintf(fidC,"  uint8_t * Data;\n");

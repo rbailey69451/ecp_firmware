@@ -34,6 +34,12 @@ uint8_t recordData1[] = {
 
 uint8_t* recordData2 = NULL;
 
+uint8_t recordData3[] = {
+0x31, 0x32, 0x33, 0x34, 0x35, 0x36, 0x37, 0x38, 0x39};
+
+uint8_t* recordData4 = NULL;
+
+
 typedef struct {
   uint32_t  Address;
   uint32_t  MemorySize;
@@ -49,18 +55,27 @@ MemoryBlocks_t memoryBlocks[] = {
   128,
   0x24650D57},
 { 0x40200,
-  128,
+  512,
   NULL,
   0,
-  0x24650D57},
+  0xCBF29445},
+{ 0x40600,
+  9,
+  recordData3,
+  9,
+  0xCBF43926},
+{ 0x40800,
+  250,
+  NULL,
+  0,
+  0xA0292F1},
 };
 
-uint32_t overallcrc = 0x4B2971B9;
+uint32_t overallcrc = 0x2F764F27;
 
-#define NUM_MEMORY_BLOCKS 2
+#define NUM_MEMORY_BLOCKS 4
 
 /******* END CODE GENERATE BY OCTAVE SCRIPT *********/
-
 
 #define DEFAULT_TRANSFER_BUFFER_SIZE 128
 
