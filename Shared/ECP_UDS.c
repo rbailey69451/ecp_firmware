@@ -609,6 +609,7 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 						PositiveResponseMessageReadDataByIdentifier(DataIdentifier, ECUDVer, 2);
 						break;
 					}
+					case ReadSoftwareFingerprint:	break;
 					default:
 						NegativeResponseMessage(WriteDataByIdentifier,RequestOutOfRange);
 						break;
@@ -863,18 +864,45 @@ void WriteDataByIdentifierWriteSWFingerPrint( uint8_t * data, uint16_t * Msg_Siz
 	// TODO: add check for msg size
 
 
-	if (securityAccess_isLocked(SA_LEVEL_MANUFACTURING_PRODUCTION) ) {
+	if (securityAccess_isLocked(SA_LEVEL_MANUFACTURING_PRODUCTION) )
+	{
 		// FlashLoader is locked
 		NegativeResponseMessage(WriteDataByIdentifier,SecurityAccessDenied);
-	} else {
+	}
+	else
+	{
+		//if Msg_Size != WriteDataByIdentifier(1) + Data Identifier(2) + Active Logical Block(1) + Finger Print (9)
+		if(*Msg_Size ==  (1 + 2 + 1 +sizeof(FingerPrint_t)))
+		{
 
-		// TODO: this IS not be correct, data should go to EEPROM.
-		//void EEPROM_SetFingerPrint(uint8_t logicalBlock, uint8_t * fingerPrint);
-		PositiveResponseMessageWriteDataByIdentifier(dataIdentifier);
+			if(STATUS_SUCCESS == EEPROM_SetFingerPrint(data[3], &data[4]))
+			{
+				PositiveResponseMessageWriteDataByIdentifier(dataIdentifier);
+			}
+			else
+			{
+				NegativeResponseMessage(WriteDataByIdentifier,ConditionsNotCorrect);
+			}
+		}
+		else
+		{
+			NegativeResponseMessage(WriteDataByIdentifier,IncorrectMessageLengthOrInvalidFormat);
+		}
 	}
 #else
 	// Application handling goes here
 #endif
+}
+
+void ReadDataByIdentifierReadSoftwareFingerPrint( uint8_t * data, uint16_t * Msg_Size )
+{
+	uint16_t dataIdentifier;
+	dataIdentifier = ((uint16_t)data[1]) << 8 | ((uint16_t)data[2]);
+
+	int size = sizeof(LogicalBlockStatus_t) * NUMBER_OF_LOGICAL_BLOCKS;
+	uint8_t buffer[size];
+	EEPROM_GetFingerPrints(buffer);
+	PositiveResponseMessageReadDataByIdentifier(dataIdentifier, buffer, size);
 }
 
 void RoutineControlRoutineEraseMemory( uint8_t * data, uint16_t* Msg_Size  )

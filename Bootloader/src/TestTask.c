@@ -54,8 +54,6 @@ void TestTask_main(void * argument)
 
 #endif
 	// TEST code
-	fl_message_t testMessage;
-	data_buffer_t * testBuffer = NULL;
 	uint32_t testCurrentAddress = TEST_START_ADDRESS;
 #if 1
 	uint32_t testCurrentSize = 512;
@@ -102,6 +100,33 @@ void TestTask_main(void * argument)
 
 	// give ECP_UDS task time to process the message
 	vTaskDelay(pdMS_TO_TICKS(10));
+
+	/* SEND FINGER PRINT */
+
+	uint16_t supplierID = 0x6429;
+	uint32_t serialNumber = 0x12345678;
+	p = 0;
+	UdsMessage.data[p++] = WriteDataByIdentifier;
+	UdsMessage.data[p++] = 0xF1;
+	UdsMessage.data[p++] = 0x5A;
+	UdsMessage.data[p++] = 1; //Logical Block 1
+	UdsMessage.data[p++] = (supplierID>> 8) & 0xFF;
+	UdsMessage.data[p++] = (supplierID>> 0) & 0xFF;
+	UdsMessage.data[p++] = 19;  //year
+	UdsMessage.data[p++] = 3; // month
+	UdsMessage.data[p++] = 29; //day
+	UdsMessage.data[p++] = (serialNumber>> 24) & 0xFF;
+	UdsMessage.data[p++] = (serialNumber>> 16) & 0xFF;
+	UdsMessage.data[p++] = (serialNumber>> 8) & 0xFF;
+	UdsMessage.data[p++] = (serialNumber>> 0) & 0xFF;
+	UdsMessage.size = p;
+	UDS_SendMessage(&UdsMessage);
+
+
+
+
+	// give ECP_UDS task time to process the message
+	vTaskDelay(pdMS_TO_TICKS(10));
 	// erase memory
 	p = 0;
 	UdsMessage.data[p++] = RoutineControl;
@@ -116,7 +141,8 @@ void TestTask_main(void * argument)
 	// give ECP_UDS task time to process the message
 	vTaskDelay(pdMS_TO_TICKS(10));
 
-	while ( !UdsFlashProgramming_EraseComplete()) {
+	while ( !UdsFlashProgramming_EraseComplete())
+	{
 		vTaskDelay(pdMS_TO_TICKS(20));
 	}
 
