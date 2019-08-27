@@ -253,11 +253,13 @@ void UdsFlashProgramming_main(void * argument)
 						PositiveResponseMessageRoutineControl(StartRoutinePPR, RoutineEraseMemory, status, sizeof(status));
 						currentState = FL_STATE_READY_FOR_PROGRAMMING;
 						// TODO: Need to set memory bit to erased
+						CRCUtil_Init();
 					}
 					else
 					{
 						currentState = FL_STATE_READY_FOR_PROGRAMMING;
 						// TODO: Need to set memory bit to erased
+						CRCUtil_Init();
 					}
 					waitTime = IDLE_WAIT_TIME_MS;
 				}
@@ -281,7 +283,6 @@ void UdsFlashProgramming_main(void * argument)
 					downloadActive = true;
 					memoryCheckComplete = false;
 					memoryCheckStatus = 0;
-					CRCUtil_Init();
 					compatiblityCheckStatus = DEPENDENCIES_CHECK_PASSED;
 					// reset transfer hold data
 					transferHoldNotEmpty = false;

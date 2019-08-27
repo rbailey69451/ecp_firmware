@@ -20,14 +20,49 @@
 /* TEST DATA */
 /* make a size a multiple of 16 */
 
-#define TEST_START_ADDRESS   0x00040000
-//#define TEST_INC_ADDRESS     0x00000200
-//#define TEST_MAX_ADDRESS     0x0007FFFF
-// test 10 blocks of 10 bytes
-#define TEST_INC_ADDRESS     0x00000200
-#define TEST_MAX_ADDRESS     0x00041000
-#define TEST_DOWNLOAD_SIZE   ((uint32_t)(uint32_t)TEST_MAX_ADDRESS-(uint32_t)TEST_START_ADDRESS)
+/******* START CODE GENERATE BY OCTAVE SCRIPT *********/
+char * headerText = " hello";
+uint8_t recordData1[] = {
+0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0A, 0x0B, 0x0C, 0x0D, 0x0E, 0x0F,
+0x10, 0x11, 0x12, 0x13, 0x14, 0x15, 0x16, 0x17, 0x18, 0x19, 0x1A, 0x1B, 0x1C, 0x1D, 0x1E, 0x1F,
+0x20, 0x21, 0x22, 0x23, 0x24, 0x25, 0x26, 0x27, 0x28, 0x29, 0x2A, 0x2B, 0x2C, 0x2D, 0x2E, 0x2F,
+0x30, 0x31, 0x32, 0x33, 0x34, 0x35, 0x36, 0x37, 0x38, 0x39, 0x3A, 0x3B, 0x3C, 0x3D, 0x3E, 0x3F,
+0x40, 0x41, 0x42, 0x43, 0x44, 0x45, 0x46, 0x47, 0x48, 0x49, 0x4A, 0x4B, 0x4C, 0x4D, 0x4E, 0x4F,
+0x50, 0x51, 0x52, 0x53, 0x54, 0x55, 0x56, 0x57, 0x58, 0x59, 0x5A, 0x5B, 0x5C, 0x5D, 0x5E, 0x5F,
+0x60, 0x61, 0x62, 0x63, 0x64, 0x65, 0x66, 0x67, 0x68, 0x69, 0x6A, 0x6B, 0x6C, 0x6D, 0x6E, 0x6F,
+0x70, 0x71, 0x72, 0x73, 0x74, 0x75, 0x76, 0x77, 0x78, 0x79, 0x7A, 0x7B, 0x7C, 0x7D, 0x7E, 0x7F};
 
+uint8_t* recordData2 = NULL;
+
+typedef struct {
+  uint32_t  Address;
+  uint32_t  MemorySize;
+  uint8_t * Data;
+  uint32_t  DataSize;
+  uint32_t  Crc;
+} MemoryBlocks_t;
+
+MemoryBlocks_t memoryBlocks[] = {
+{ 0x40000,
+  128,
+  recordData1,
+  128,
+  0x24650D57},
+{ 0x40200,
+  128,
+  NULL,
+  0,
+  0x24650D57},
+};
+
+uint32_t overallcrc = 0x4B2971B9;
+
+#define NUM_MEMORY_BLOCKS 2
+
+/******* END CODE GENERATE BY OCTAVE SCRIPT *********/
+
+
+#define DEFAULT_TRANSFER_BUFFER_SIZE 128
 
 // CRC test
 uint8_t crcTestData[] = "123456789";
@@ -49,33 +84,16 @@ void TestTask_main(void * argument)
 	vTaskDelay(pdMS_TO_TICKS(1000));
 	//SEGGER_RTT_printf(0,"test task start\n");
 
-#if 1
-
-
-#endif
 	// TEST code
-	uint32_t testCurrentAddress = TEST_START_ADDRESS;
-#if 1
-	uint32_t testCurrentSize = 512;
-	uint32_t testBufferSize = 510;
-	uint8_t * testDataSource = NULL;
-	uint32_t testCRCResult = 0;
-
-#else // crc test
-	uint32_t testCurrentSize = 9;
-	uint32_t testBufferSize = 9;
-	uint8_t * testDataSource = crcTestData;
-	uint32_t testCRCResult = CRC_TEST_RESULT;
-
-	testCurrentSize = 32;
-	testBufferSize = 32;
-	testDataSource = NULL;
-	testCRCResult = 0x4e79dd46;
-#endif
+	uint32_t testCurrentAddress = 0x0000;
+	uint32_t testCurrentSize = 128;
 	uint32_t testCurrentEndAddress = 0;
-	uint8_t transferSequencNUmber = 0;
+	uint8_t * testDataSource = NULL;
+	uint16_t testDataSize = 0;
+	uint16_t testDataIndex = 0;
 
-	testCurrentEndAddress = testCurrentAddress + testCurrentSize;
+	uint8_t transferSequenceNumber = 0;
+	uint32_t testBufferSize = DEFAULT_TRANSFER_BUFFER_SIZE;
 
 	// UDS_PARSE test code
 
@@ -146,67 +164,77 @@ void TestTask_main(void * argument)
 		vTaskDelay(pdMS_TO_TICKS(20));
 	}
 
-
-	// Download request
-	p = 0;
-	UdsMessage.data[p++] = RequestDownload;
-	UdsMessage.data[p++] = 0x00;	// Data format Should be 0x00
-	UdsMessage.data[p++] = 0x44;	// Size format
-	UdsMessage.data[p++] = (testCurrentAddress >> 24) & 0xFF;
-	UdsMessage.data[p++] = (testCurrentAddress >> 16) & 0xFF;
-	UdsMessage.data[p++] = (testCurrentAddress >>  8) & 0xFF;
-	UdsMessage.data[p++] = (testCurrentAddress      ) & 0xFF;
-	UdsMessage.data[p++] = (testCurrentSize >> 24) & 0xFF;
-	UdsMessage.data[p++] = (testCurrentSize >> 16) & 0xFF;
-	UdsMessage.data[p++] = (testCurrentSize >>  8) & 0xFF;
-	UdsMessage.data[p++] = (testCurrentSize      ) & 0xFF;
-	UdsMessage.size = p;
-	UDS_SendMessage(&UdsMessage);
-
-	// give ECP_UDS task time to process the message
-	vTaskDelay(pdMS_TO_TICKS(10));
-
-	transferSequencNUmber = 1; // Start at 1 per spec
-	while (testCurrentAddress < testCurrentEndAddress) {
-
-		if ((testCurrentAddress+testBufferSize) > testCurrentEndAddress ) {
-			testBufferSize = testCurrentEndAddress - testCurrentAddress;
-		}
-
+	for ( int mblock = 0; mblock < NUM_MEMORY_BLOCKS; mblock++) {
 		// Download request
+		testCurrentAddress = memoryBlocks[mblock].Address;
+		testCurrentSize = memoryBlocks[mblock].MemorySize;
+		testDataSource = memoryBlocks[mblock].Data;
+		testDataSize = memoryBlocks[mblock].DataSize;
+		testCurrentEndAddress = testCurrentAddress + testCurrentSize;
+		testBufferSize = DEFAULT_TRANSFER_BUFFER_SIZE;
+		testDataIndex = 0;
+
 		p = 0;
-		UdsMessage.data[p++] = TransferData;
-		UdsMessage.data[p++] = transferSequencNUmber++;	// Data format Should be 0x00
-		for (int i=0; i < testBufferSize; i++) {
-			if ( testDataSource != NULL) {
-				UdsMessage.data[p++] = *testDataSource++;
-			} else {
-				UdsMessage.data[p++] = (uint8_t) (i & 0xFF);
-			}
-		}
+		UdsMessage.data[p++] = RequestDownload;
+		UdsMessage.data[p++] = 0x00;	// Data format Should be 0x00
+		UdsMessage.data[p++] = 0x44;	// Size format
+		UdsMessage.data[p++] = (testCurrentAddress >> 24) & 0xFF;
+		UdsMessage.data[p++] = (testCurrentAddress >> 16) & 0xFF;
+		UdsMessage.data[p++] = (testCurrentAddress >>  8) & 0xFF;
+		UdsMessage.data[p++] = (testCurrentAddress      ) & 0xFF;
+		UdsMessage.data[p++] = (testCurrentSize >> 24) & 0xFF;
+		UdsMessage.data[p++] = (testCurrentSize >> 16) & 0xFF;
+		UdsMessage.data[p++] = (testCurrentSize >>  8) & 0xFF;
+		UdsMessage.data[p++] = (testCurrentSize      ) & 0xFF;
 		UdsMessage.size = p;
 		UDS_SendMessage(&UdsMessage);
 
 		// give ECP_UDS task time to process the message
 		vTaskDelay(pdMS_TO_TICKS(10));
 
-		while(!UdsFlashProgramming_TransferComplete()) {
-			//wait until transfer is complete
-			vTaskDelay(pdMS_TO_TICKS(1));
+		transferSequenceNumber = 1; // Start at 1 per spec
+		while (testCurrentAddress < testCurrentEndAddress) {
+
+			if ((testCurrentAddress+testBufferSize) > testCurrentEndAddress ) {
+				testBufferSize = testCurrentEndAddress - testCurrentAddress;
+			}
+
+			// Download request
+			p = 0;
+			UdsMessage.data[p++] = TransferData;
+			UdsMessage.data[p++] = transferSequenceNumber++;	// Data format Should be 0x00
+			for (int i=0; i < testBufferSize; i++) {
+				if ( testDataSource != NULL) {
+					UdsMessage.data[p++] = testDataSource[testDataIndex];
+					testDataIndex = (testDataIndex + 1) % testDataSize;
+				} else {
+					UdsMessage.data[p++] = (uint8_t) (i & 0xFF);
+				}
+			}
+			UdsMessage.size = p;
+			UDS_SendMessage(&UdsMessage);
+
+			// give ECP_UDS task time to process the message
+			vTaskDelay(pdMS_TO_TICKS(10));
+
+			while(!UdsFlashProgramming_TransferComplete()) {
+				//wait until transfer is complete
+				vTaskDelay(pdMS_TO_TICKS(1));
+			}
+
+			testCurrentAddress += testBufferSize;
 		}
 
-		testCurrentAddress += testBufferSize;
-	}
+		// exit download
+		p = 0;
+		UdsMessage.data[p++] = RequestTransferExit;
 
-	// exit download
-	p = 0;
-	UdsMessage.data[p++] = RequestTransferExit;
+		UdsMessage.size = p;
+		UDS_SendMessage(&UdsMessage);
 
-	UdsMessage.size = p;
-	UDS_SendMessage(&UdsMessage);
-
-	// give ECP_UDS task time to process the message
-	vTaskDelay(pdMS_TO_TICKS(10));
+		// give ECP_UDS task time to process the message
+		vTaskDelay(pdMS_TO_TICKS(10));
+	} // end for NUM_MEMORY_BLOCKS
 
 	// do check
 	p = 0;
@@ -218,7 +246,7 @@ void TestTask_main(void * argument)
 	UdsMessage.data[p++] = 0;
 	UdsMessage.data[p++] = 4;
 	for (int i = 0; i < 4; i++) {
-		UdsMessage.data[p++] =  (testCRCResult >> (8*(3-i))) &0xFF;
+		UdsMessage.data[p++] =  (overallcrc >> (8*(3-i))) &0xFF;
 	}
 	// Add Signature number of bytes and Signature
 	UdsMessage.data[p++] = 0;
