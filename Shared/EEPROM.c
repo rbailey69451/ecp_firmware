@@ -161,7 +161,7 @@ void EEPROM_SetSessionControl(DiagnosticSessionTypes value)
  */
 uint8_t EEPROM_GetLogicalBlock1_StatusInformation()
 {
-	return EEPROMData.dataStruct.FingerPrint.statusInformation;
+	return EEPROMData.dataStruct.FingerPrint[1].statusInformation;
 }
 
 /**
@@ -171,10 +171,39 @@ uint8_t EEPROM_GetLogicalBlock1_StatusInformation()
  */
 void EEPROM_SetLogicalBlock1_StatusInformation(uint8_t value)
 {
-	EEPROMData.dataStruct.FingerPrint.statusInformation = value;
+	EEPROMData.dataStruct.FingerPrint[1].statusInformation = value;
 	writeEEPROM();
 }
 
+int EEPROM_SetFingerPrint(uint8_t logicalBlock, uint8_t * fingerPrint)
+{
+	int status = STATUS_SUCCESS;
+	if(logicalBlock >= 0 && logicalBlock < NUMBER_OF_LOGICAL_BLOCKS)
+	{
+		//Software Mismatch and Hardware Mismatch
+		EEPROMData.dataStruct.FingerPrint[logicalBlock].statusInformation = 5;
+		memcpy(&EEPROMData.dataStruct.FingerPrint[logicalBlock].fingerPrint, fingerPrint, sizeof(FingerPrint_t));
+		writeEEPROM();
+	}
+	else
+	{
+		status = STATUS_UNSUPPORTED;
+	}
+
+	return status;
+}
+
+/**
+ * Get the status information and finger print of all
+ * logical blocks. Make sure the fingerPrintsOut is
+ * large enough to hold all data.
+ *
+ * sizeof(LogicalBlockStatus_t)*NUMBER_OF_LOGICAL_BLOCKS
+ */
+void EEPROM_GetFingerPrints(uint8_t * fingerPrintsOut)
+{
+	memcpy(fingerPrintsOut,EEPROMData.dataStruct.FingerPrint, sizeof(LogicalBlockStatus_t)*NUMBER_OF_LOGICAL_BLOCKS);
+}
 
 /* Private Function implementations */
 
@@ -215,7 +244,9 @@ void setDefaults()
 	EEPROMData.dataStruct.Security_FalseAccessAttempt = false;
 	EEPROMData.dataStruct.Security_ExtraSeedValueForRand = 0;
 	EEPROMData.dataStruct.SessionControl = DefaultSession;
-	memset(&EEPROMData.dataStruct.FingerPrint, 0,sizeof(FingerPrint_t));
+	memset(&EEPROMData.dataStruct.FingerPrint, 0,sizeof(LogicalBlockStatus_t)*NUMBER_OF_LOGICAL_BLOCKS);
+	EEPROMData.dataStruct.FingerPrint[0].statusInformation = 5;
+	EEPROMData.dataStruct.FingerPrint[1].statusInformation = 5;
 	EEPROMData.dataStruct.ReprogrammingAttemptCounter = 0;
 	EEPROMData.dataStruct.HistoricalInterrogationRecord = 0;
 	EEPROMData.dataStruct.VINOdometerCounter =0;

@@ -14,7 +14,7 @@
 #define CRC_CTRL_SEED  (CRC_CTRL_TCRC(1) | CRC_CTRL_WAS(1) | CRC_CTRL_FXOR(0) CRC_CTRL_TOTR(0) | CRC_CTRL_TOT(0) )
 #define CRC_CTRL_DATA  (CRC_CTRL_TCRC(1) | CRC_CTRL_WAS(0) | CRC_CTRL_FXOR(0) CRC_CTRL_TOTR(0) | CRC_CTRL_TOT(0) )
 // CRC32 / CKSUM
-#define CRC_SEED  0x00000000
+#define CRC_SEED  0xFFFFFFFF
 #define CRC_POLY  0x04C11DB7
 
 
@@ -33,7 +33,7 @@
  */
 /*  CRC_CTRL_TCRC(1)		// 32 bit CRC
  *  CRC_CTRL_WAS(1)			// set Seed
- *  CRC_CTRL_FXOR(0)		// No XOR on REad of CRC
+ *  CRC_CTRL_FXOR(0)		// No XOR on Read of CRC
  *  CRC_CTRL_TOTR(0)		// No transpose on Read
  *  CRC_CTRL_TOT(0)         // No transpose on writes
  */
@@ -45,8 +45,10 @@ void CRCUtil_Init( void )
 	CRC_DRV_GetDefaultConfig(&crc1_InitConfig0);
 	CRC_DRV_Init(INST_CRC1, &crc1_InitConfig0);
 
+	// the following is from https://community.nxp.com/thread/113992
 	crc1_InitConfig0.complementChecksum = true;
-	crc1_InitConfig0.writeTranspose = CRC_TRANSPOSE_NONE;
+	crc1_InitConfig0.writeTranspose = CRC_TRANSPOSE_BITS_AND_BYTES;
+	crc1_InitConfig0.readTranspose = CRC_TRANSPOSE_BITS_AND_BYTES;
 	crc1_InitConfig0.seed = CRC_SEED;
 	crc1_InitConfig0.polynomial = CRC_POLY;
 	crc1_InitConfig0.crcWidth = CRC_BITS_32;

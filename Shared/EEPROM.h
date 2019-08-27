@@ -12,7 +12,7 @@
 #include <stdint.h>
 #include "ECP_UDS.h"
 
-#define SIZE_OF_EEPROM_DATA 118
+#define SIZE_OF_EEPROM_DATA 98
 #define SOLENOID_MAP_SIZE 20
 #define TIMING_SIZE 10
 #define FINGERPRINT_SIZE 20
@@ -23,8 +23,7 @@
  * need to rearrange the system, you know what EEPROM storage they have */
 #define EEPROM_VERSION 1
 
-//Only need 2, but to be safe, I am adding space for expansion
-#define NUMBER_OF_LOGICAL_BLOCKS 3
+#define NUMBER_OF_LOGICAL_BLOCKS 2
 
 typedef enum
 {
@@ -34,20 +33,20 @@ typedef enum
 	isMemeoryErased = 0x08,
 }statusInformationBits_t;
 
-typedef struct
+typedef struct __attribute__ ((packed))
 {
 	uint16_t SupplierIdentification;
 	uint8_t Year;
 	uint8_t Month;
 	uint8_t Day;
 	uint32_t DiagnosticToolSerialNumber;
-}LogicalBlock_t;
+}FingerPrint_t;
 
-typedef struct
+typedef struct __attribute__ ((packed))
 {
 	uint8_t statusInformation; //statusInformationBits_t
-	LogicalBlock_t logicalBlocks[NUMBER_OF_LOGICAL_BLOCKS];
-} FingerPrint_t;
+	FingerPrint_t fingerPrint;
+} LogicalBlockStatus_t;
 
 //TODO: Add PACKED compiler Flag
 typedef union __attribute__ ((packed))
@@ -61,7 +60,7 @@ typedef union __attribute__ ((packed))
 		uint8_t Security_FalseAccessAttempt; //DPRS 1352
 		uint32_t Security_ExtraSeedValueForRand;
 		uint8_t SessionControl; //DiagnosticSessionTypes
-		FingerPrint_t FingerPrint;
+		LogicalBlockStatus_t FingerPrint[NUMBER_OF_LOGICAL_BLOCKS];
 		uint16_t ReprogrammingAttemptCounter;
 		uint32_t HistoricalInterrogationRecord; //Turn into a struct so we get get only 3 bytes
 		uint32_t VINOdometerCounter;
@@ -93,5 +92,8 @@ DiagnosticSessionTypes EEPROM_GetSessionControl();
 void EEPROM_SetSessionControl(DiagnosticSessionTypes value);
 uint8_t EEPROM_GetLogicalBlock1_StatusInformation();
 void EEPROM_SetLogicalBlock1_StatusInformation(uint8_t value);
+
+int EEPROM_SetFingerPrint(uint8_t logicalBlock, uint8_t * fingerPrint);
+void EEPROM_GetFingerPrints(uint8_t * fingerPrintsOut);
 
 #endif /* EEPROM_H_ */
