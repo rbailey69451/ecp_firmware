@@ -434,7 +434,29 @@ void UdsFlashProgramming_main(void * argument)
 					memoryCheckActive = false;
 					currentState = FL_STATE_READY_FOR_COMPATIBILITY;
 					waitTime = IDLE_WAIT_TIME_MS;
-
+				}
+				else if(currentMessage == FL_MESS_REQUEST_DOWNLOAD)
+				{
+					isMessageConsumed = true;
+					// save start address and size
+					// TODO: Does format need to be handled?
+					// Data is expected to be uncompressed unencrypted, handled in UDS_parse()
+					addressStart = messageIn.payload.reqDownload.start_address;
+					addressCurrent = addressStart;
+					downloadBytesRequested = messageIn.payload.reqDownload.size;
+					downloadBytesReceived = 0;
+					// clear any write error in status
+					flashStatus &= ~WriteError;
+					downloadActive = true;
+					memoryCheckComplete = false;
+					memoryCheckStatus = 0;
+					compatiblityCheckStatus = DEPENDENCIES_CHECK_PASSED;
+					// reset transfer hold data
+					transferHoldNotEmpty = false;
+					transferHoldSize = 0;
+					GPIO_DEBUG_FLASH_PROG_ALL_START;
+					currentState = FL_STATE_WAIT_FOR_TRANSFER_DATA;
+					waitTime = IDLE_WAIT_TIME_MS;
 				}
 			}
 			break;
@@ -470,6 +492,7 @@ void UdsFlashProgramming_main(void * argument)
 		{
 			//We recieved a message and didn't handle it,
 			// this is an error case we should deal with.
+			NegativeResponseMessage(TransferData, RequestSequenceError);
 		}
 	}
 }
