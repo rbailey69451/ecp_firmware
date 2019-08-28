@@ -87,7 +87,6 @@ void IMI_NM_can( canMessageType* message)
 	canMessageType messageStruct;
 
 	SenderId = (message->messageID & 0x000000ff);
-
 	memcpy (&messageStruct.data,&(message->data),8);
 	DestId = messageStruct.data.data0_32bits.nm_appl_nmt.values.NM_Successor;
 
