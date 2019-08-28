@@ -66,6 +66,7 @@ flash_ssd_config_t flashSSDConfig;
 
 typedef enum fl_state {
 	FL_STATE_IDLE,
+	FL_STATE_READY_FOR_ERASE,
 	FL_STATE_ERASE,
 	FL_STATE_READY_FOR_PROGRAMMING,
 	FL_STATE_WAIT_FOR_TRANSFER_DATA,
@@ -81,6 +82,7 @@ static uint32_t downloadBytesRequested = 0;
 static uint32_t downloadBytesReceived = 0;
 static uint32_t	transferBytesToWrite = 0;
 static uint8_t * ptrToBufferData = NULL;
+static uint8_t FingerPrint[sizeof(FingerPrint_t)];
 /* When writing to the Flash writes must be 8 bytes and address must be on 8 byte boundary
  * The transfer hold buffer is used to hold data if the data transfer is not a multiple of 8 bytes
  */
@@ -219,12 +221,26 @@ void UdsFlashProgramming_main(void * argument)
 			/*Default case */
 			case FL_STATE_IDLE:
 				waitTime = IDLE_WAIT_TIME_MS;
+				if(currentMessage == FL_MESS_WRITE_FINGERPRINT)
+				{
+					isMessageConsumed=true;
+					memcpy(FingerPrint,messageIn.payload.writeFingerPrint.fingerPrint, sizeof(FingerPrint_t));
+					currentState = FL_STATE_READY_FOR_ERASE;
+				}
+			break;
+			/* Store the FingerPrint for writing later */
+			case FL_STATE_READY_FOR_ERASE:
+			{
 				if(currentMessage == FL_MESS_ERASE)
 				{
 					isMessageConsumed = true;
 					// get start address and length to erase from memory map
 					eraseAddressIndex = messageIn.payload.erase.index;
 					if (UdsFlashProgramming_GetMemoryMap(eraseAddressIndex, &eraseAddress, &eraseSize, &eraseBlockSize)) {
+						/* The first thing we need to do is write the FingerPrint */
+						EEPROM_SetFingerPrint(eraseAddressIndex, FingerPrint);
+
+						/* Get ready to switch states */
 						currentState = FL_STATE_ERASE;
 					    waitTime = NO_WAIT_TIME;
 						eraseSurpressPPR = messageIn.payload.erase.surpressPPR;
@@ -236,6 +252,7 @@ void UdsFlashProgramming_main(void * argument)
 						// TODO handle error condition
 					}
 				}
+			}
 			break;
 			/* Erase the data at the section */
 			case FL_STATE_ERASE:
@@ -491,7 +508,7 @@ void UdsFlashProgramming_main(void * argument)
 					status[0] = compatiblityCheckStatus;
 					PositiveResponseMessageRoutineControl(StartRoutinePPR, RoutineCheckCompatibilityDependencies, status, sizeof(status));
 
-					currentState = FL_STATE_IDLE;
+					currentState = FL_STATE_READY_FOR_ERASE;
 					waitTime = IDLE_WAIT_TIME_MS;
 				}
 				break;

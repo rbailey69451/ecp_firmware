@@ -142,7 +142,7 @@ void TestTask_main(void * argument)
 	UdsMessage.data[p++] = WriteDataByIdentifier;
 	UdsMessage.data[p++] = 0xF1;
 	UdsMessage.data[p++] = 0x5A;
-	UdsMessage.data[p++] = 1; //Logical Block 1
+	// UdsMessage.data[p++] = 1; //Logical Block 1 // In REV D. we do not write the logical block out.
 	UdsMessage.data[p++] = (supplierID>> 8) & 0xFF;
 	UdsMessage.data[p++] = (supplierID>> 0) & 0xFF;
 	UdsMessage.data[p++] = 19;  //year

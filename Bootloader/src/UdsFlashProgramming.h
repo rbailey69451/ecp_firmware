@@ -8,6 +8,7 @@
 #ifndef SRC_UDSFLASHPROGRAMMING_H_
 #define SRC_UDSFLASHPROGRAMMING_H_
 #include <stdbool.h>
+#include "EEPROM.h"
 
 /* Memory Address Index*/
 typedef enum  {
@@ -27,6 +28,7 @@ typedef struct data_buffer {
 /* message */
 typedef enum FL_MESSAGE_ID {
 	FL_MESS_NO_MESS,
+	FL_MESS_WRITE_FINGERPRINT,
 	FL_MESS_REQUEST_DOWNLOAD,
 	FL_MESS_TRANSFER_DATA,			/* message with data to write */
 	FL_MESS_ERASE,
@@ -44,7 +46,7 @@ typedef struct  {
 } fl_mess_req_download_t;
 
 typedef struct {
-	MemoryAddressIndex index;
+	MemoryAddressIndex index; //logical block
 	bool surpressPPR;
 }fl_mess_erase_t;
 
@@ -64,6 +66,10 @@ typedef struct {
 	uint8_t  signatureBytes[MAX_SIGNATURE_BYTES];
 }fl_mess_check_memory_t;
 
+typedef struct {
+	uint8_t fingerPrint[sizeof(FingerPrint_t)];
+}fl_mess_write_fingerprint_t;
+
 typedef struct  {
 	eFL_MESSAGE_ID_t ID;
 	union {
@@ -71,6 +77,7 @@ typedef struct  {
 		fl_mess_req_download_t reqDownload;
 		fl_mess_erase_t erase;
 		fl_mess_check_memory_t checkMemory;
+		fl_mess_write_fingerprint_t writeFingerPrint;
 	}payload;
 
 } fl_message_t;

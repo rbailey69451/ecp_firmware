@@ -871,17 +871,17 @@ void WriteDataByIdentifierWriteSWFingerPrint( uint8_t * data, uint16_t * Msg_Siz
 	}
 	else
 	{
-		//if Msg_Size != WriteDataByIdentifier(1) + Data Identifier(2) + Active Logical Block(1) + Finger Print (9)
-		if(*Msg_Size ==  (1 + 2 + 1 +sizeof(FingerPrint_t)))
+		//if Msg_Size != WriteDataByIdentifier(1) + Data Identifier(2) + Finger Print (9)
+		if(*Msg_Size ==  (1 + 2 + sizeof(FingerPrint_t)))
 		{
-
-			if(STATUS_SUCCESS == EEPROM_SetFingerPrint(data[3], &data[4]))
-			{
+			fl_message_t message;
+			message.ID = FL_MESS_WRITE_FINGERPRINT;
+			memcpy(message.payload.writeFingerPrint.fingerPrint, &data[3],sizeof(FingerPrint_t));
+			if (UdsFlashProgramming_SendMessage(&message) == STATUS_SUCCESS) {
 				PositiveResponseMessageWriteDataByIdentifier(dataIdentifier);
-			}
-			else
-			{
-				NegativeResponseMessage(WriteDataByIdentifier,ConditionsNotCorrect);
+			} else {
+				// couldn't queue message
+				NegativeResponseMessage(RoutineControl,BusyRepeatRequest);
 			}
 		}
 		else
