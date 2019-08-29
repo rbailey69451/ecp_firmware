@@ -218,7 +218,8 @@ void readEEPROM()
 	int address = flashSSDConfig.EERAMBase;
 	if(EEPROMData.dataStruct.EEPromSize != 0xFFFF)
 	{
-		memcpy(EEPROMData.packedData,(void *)address,sizeof(EEPROMData.dataStruct.EEPromSize));
+
+		memcpy(EEPROMData.packedData,(void *)address,EEPROMData.dataStruct.EEPromSize);
 	}
 }
 
