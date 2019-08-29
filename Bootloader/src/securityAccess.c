@@ -13,7 +13,8 @@
 #include "task.h"
 
 #include "securityAccess.h"
-#include "EEPROM.h"
+
+#include "../../Shared/ConfigSettings.h"
 
 /* Private Structures/Enums */
 typedef enum
@@ -71,10 +72,10 @@ int TimerInit = 0;
 void securityAccess_Init()
 {
 	/* Set the Random number seed */
-	srand(xTaskGetTickCount() + EEPROM_GetExtraSeedValueForRand());
+	srand(xTaskGetTickCount() + ConfigSettings_GetExtraSeedValueForRand());
 
 	/* For future randomness add the first rand() to the EEPROM */
-	EEPROM_SetExtraSeedValueForRand(rand());
+	ConfigSettings_SetExtraSeedValueForRand(rand());
 
 	/*SA_PROTECTED_ENGINEERING_ACCESS*/
 	AccessTypes[SA_PROTECTED_ENGINEERING_ACCESS].isSupported=false;
@@ -270,7 +271,7 @@ SecurityAccessResponse_t securityAccess_StateMachine(securityAccessCommands_t co
 	//DPRS 1371 -- has it been 10 seconds since we transitioned to this state?
 	if(isTimerExpired() && currentState == LOCKED_TIMER_ACTIVE)
 	{
-		EEPROM_SetFlaseAccessAttempt(false);
+		ConfigSettings_SetFlaseAccessAttempt(false);
 		currentState = LOCKED_TIMER_INACTIVE;
 		nextState = currentState;
 	}
@@ -278,7 +279,7 @@ SecurityAccessResponse_t securityAccess_StateMachine(securityAccessCommands_t co
 	switch(currentState)
 	{
 	case ECU_POWER_UP:
-		if(EEPROM_GetFalseAccessAttempt())
+		if(ConfigSettings_GetFalseAccessAttempt())
 		{
 			//DPRS 1358
 			nextState = LOCKED_TIMER_ACTIVE;
@@ -366,7 +367,7 @@ SecurityAccessResponse_t securityAccess_StateMachine(securityAccessCommands_t co
 			{
 				//negative response message "Invalid Key"
 				response = SA_INVALID_KEY;
-				EEPROM_SetFlaseAccessAttempt(true);
+				ConfigSettings_SetFlaseAccessAttempt(true);
 				nextState = LOCKED_TIMER_ACTIVE;
 			}
 		}

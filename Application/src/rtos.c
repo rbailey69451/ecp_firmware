@@ -34,7 +34,8 @@
 #include "pwm_pal.h"
 #include "ECP_UDS.h"
 #include "IMI_NM.h"
-#include "EEPROM.h"
+#include "ConfigSettings.h"
+#include "FlashAccess.h"
 #include "pFlashStorage.h"
 
 #include "SEGGER_SYSVIEW.h"
@@ -96,10 +97,11 @@ void rtos_start( void )
 	uint32_t	ddd;
 	/* Configure the NVIC, LED outputs and button inputs. */
 	prvSetupHardware();
-    // setup segger rtt here so we can have debug output & tracing early on
+	// setup segger rtt here so we can have debug output & tracing early on
 	SEGGER_SYSVIEW_Conf();
 	SEGGER_RTT_Init();
 
+	FlashAccess_Init(); //Intialize the Flash hardware including EEPROM
     CAN1_Init();
     IMI_NM_Init();
     ADC_init();
@@ -114,7 +116,7 @@ void rtos_start( void )
  */
     POWER_SYS_Init(&powerConfigsArr, POWER_MANAGER_CONFIG_CNT, &powerStaticCallbacksConfigsArr, POWER_MANAGER_CALLBACK_CNT);
 
-    int ret = EEPROM_init();
+    int ret = ConfigSettings_init();
 	if(ret != STATUS_SUCCESS)
 	{
 		while(1)

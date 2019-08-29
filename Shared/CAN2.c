@@ -15,6 +15,7 @@
 #include "canCom2.h"
 #include "pins_driver.h"
 #include "CANMapping.h"
+#include "ConfigSettings.h"
 #include "Valves.h"
 #include "pwrMan1.h"
 #include "timers.h"
@@ -23,7 +24,6 @@
 #include "isotp.h"
 #include "IMI_NM.h"
 #include "ECP_UDS.h"
-#include "EEPROM.h"
 
 /*--Defines--*/
 

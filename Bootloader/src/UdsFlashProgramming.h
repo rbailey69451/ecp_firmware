@@ -8,7 +8,8 @@
 #ifndef SRC_UDSFLASHPROGRAMMING_H_
 #define SRC_UDSFLASHPROGRAMMING_H_
 #include <stdbool.h>
-#include "EEPROM.h"
+
+#include "../../Shared/ConfigSettings.h"
 
 /* Memory Address Index*/
 typedef enum  {

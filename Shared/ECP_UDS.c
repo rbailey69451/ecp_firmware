@@ -20,8 +20,9 @@
 #include "flash_driver.h"
 #include "isotp_user.h"
 #include "isotp.h"
-#include "EEPROM.h"
 #include "ECP_UDS.h"
+
+#include "ConfigSettings.h"
 #include "semphr.h"
 // VANTEON ADDED
 #ifdef FLASHLOADER
@@ -213,30 +214,30 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 			{
 				case DefaultSessionPPR:
 					UDSMode = DefaultSession;
-					EEPROM_SetSessionControl(UDSMode);
+					ConfigSettings_SetSessionControl(UDSMode);
 					PositiveResponseMessageDiagnosticSessionControl(DefaultSessionPPR);
 					break;
 				case DefaultSessionNPPR:
 					UDSMode = DefaultSession;
-					EEPROM_SetSessionControl(UDSMode);
+					ConfigSettings_SetSessionControl(UDSMode);
 					break;
 				case ProgrammingSessionPPR:
 					UDSMode = ProgrammingSession;
-					EEPROM_SetSessionControl(UDSMode);
+					ConfigSettings_SetSessionControl(UDSMode);
 					PositiveResponseMessageDiagnosticSessionControl(ProgrammingSessionPPR);
 					break;
 				case ProgrammingSessionNPPR:
 					UDSMode = ProgrammingSession;
-					EEPROM_SetSessionControl(UDSMode);
+					ConfigSettings_SetSessionControl(UDSMode);
 					break;
 				case ExtendedDiagnosticSessionPPR:
 					UDSMode = ExtendedDiagnosticSession;
-					EEPROM_SetSessionControl(UDSMode);
+					ConfigSettings_SetSessionControl(UDSMode);
 					PositiveResponseMessageDiagnosticSessionControl(ExtendedDiagnosticSessionPPR);
 					break;
 				case ExtendedDiagnosticSessionNPPR:
 					UDSMode = ExtendedDiagnosticSession;
-					EEPROM_SetSessionControl(UDSMode);
+					ConfigSettings_SetSessionControl(UDSMode);
 					break;
 				default:
 					NegativeResponseMessage(DiagnosticSessionControl,SubFunctionNotSupported);
@@ -419,11 +420,11 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 				case VESPTable:
 				{
 					uint8_t solenoidMap[SOLENOID_MAP_SIZE];
-					EEPROM_GetSolenoidMap(solenoidMap);
+					ConfigSettings_GetSolenoidMap(solenoidMap);
 
 					memcpy (solenoidMap,&data[3],(size_t)(*Msg_Size-3));
 
-					EEPROM_SetSolenoidMap(solenoidMap);
+					ConfigSettings_SetSolenoidMap(solenoidMap);
 
 					for(uint32_t i = 0; i < TOT_NUM_SOLINOIDS; i++)
 					{
@@ -901,7 +902,7 @@ void ReadDataByIdentifierReadSoftwareFingerPrint( uint8_t * data, uint16_t * Msg
 
 	int size = sizeof(LogicalBlockStatus_t) * NUMBER_OF_LOGICAL_BLOCKS;
 	uint8_t buffer[size];
-	EEPROM_GetFingerPrints(buffer);
+	ConfigSettings_GetFingerPrints(buffer);
 	PositiveResponseMessageReadDataByIdentifier(dataIdentifier, buffer, size);
 }
 

@@ -20,6 +20,7 @@
 #include "canCom1.h"
 #include "pins_driver.h"
 #include "CANMapping.h"
+#include "ConfigSettings.h"
 #include "Valves.h"
 #include "pwrMan1.h"
 #include "timers.h"
@@ -28,8 +29,6 @@
 #include "isotp.h"
 #include "IMI_NM.h"
 #include "ECP_UDS.h"
-#include "EEPROM.h"
-
 #include "SEGGER_SYSVIEW.h"
 
 
@@ -353,27 +352,6 @@ AppStatusTypeDef CAN1_Init(void)
 	beenhere2 = 0;
 	beenhere3 = 0;
 
-    /* Always initialize the driver before calling other functions */
-    ret = FLASH_DRV_Init(&Flash1_InitConfig0, &flashSSDConfig);
-    DEV_ASSERT(STATUS_SUCCESS == ret);
-
-    /* Configure FlexRAM as EEPROM if it is currently used as traditional RAM */
-    if (flashSSDConfig.EEESize == 0u)
-    {
-
-    ret = FLASH_DRV_DEFlashPartition(&flashSSDConfig, 0x02u, 0x08u, 0x0, false, true);
-    DEV_ASSERT(STATUS_SUCCESS == ret);
-
-    // Re-initialize the driver to update the new EEPROM configuration
-    ret = FLASH_DRV_Init(&Flash1_InitConfig0, &flashSSDConfig);
-    DEV_ASSERT(STATUS_SUCCESS == ret);
-    }
-
-    /* Make FlexRAM available for EEPROM */
-    ret = FLASH_DRV_SetFlexRamFunction(&flashSSDConfig, EEE_ENABLE, 0x00u, NULL);
-    DEV_ASSERT(STATUS_SUCCESS == ret);
-
-
     statData1.data_length = 8;
     statData1.enable_brs = false;
     statData1.fd_enable = false;
@@ -406,17 +384,6 @@ AppStatusTypeDef CAN1_Init(void)
     MCALstatus = FLEXCAN_DRV_ConfigTxMb(CAN_INST_1, STATUS2_TX_MB, &statData2, ECP_C02_ID);
     MCALstatus = FLEXCAN_DRV_ConfigTxMb(CAN_INST_1, STATUS3_TX_MB, &statData3, PhyCanRspID);
     MCALstatus = FLEXCAN_DRV_ConfigTxMb(CAN_INST_1, STATUS4_TX_MB, &statData4, IMI_stest_ID);
-
-/* Init source data
-    for (i = 0u; i < BUFFER_SIZE; i++)
-    {
-        sourceBuffer[i] = i;
-    }
-    address = flashSSDConfig.EERAMBase;
-    size = sizeof(uint32_t);
-    ret = FLASH_DRV_EEEWrite(&flashSSDConfig, address, size, sourceBuffer);
-    DEV_ASSERT(STATUS_SUCCESS == ret);
-*/
 
 	/*init using NXP libraries*/
 	MCALstatus = FLEXCAN_DRV_Init(CAN_INST_1, &canCom1_State, &canCom1_InitConfig0);
@@ -786,8 +753,7 @@ void CAN1_RecieveMessage(void * parameters)
 	// This is really ugly but good enough for now to remember the delay prior to sleep
 			solenoidMap[19] = messageStruct.data.data32_64bits.ecp_cal.values.Ignition_Time_Cal;
 
-			EEPROM_SetSolenoidMap(solenoidMap);
-
+			ConfigSettings_SetSolenoidMap(solenoidMap);
 
 			for(uint32_t i = 0; i < TOT_NUM_SOLINOIDS; i++)
 			{
@@ -837,7 +803,7 @@ void checkForValve(uint8_t bitFieldValue, controlTypeNames commandName)
 	BaseType_t sent;
 
 	uint8_t solenoidMap[SOLENOID_MAP_SIZE];
-	EEPROM_GetSolenoidMap(solenoidMap);
+	ConfigSettings_GetSolenoidMap(solenoidMap);
 
 	for(uint32_t i = 0; i < NUM_SOLENOIDS_BOARD; i++)
 	{
@@ -894,13 +860,7 @@ void initVEPS()
 //	functionalID = 0xA68403023;
 
 	uint8_t solenoidMap[SOLENOID_MAP_SIZE];
-	EEPROM_GetSolenoidMap(solenoidMap);
-
-    address = flashSSDConfig.EERAMBase;
-    for (i=0; i<20; i++)
-    {
-    	solenoidMap[i] = *((uint8_t *)(address+i));
-    }
+	ConfigSettings_GetSolenoidMap(solenoidMap);
 
 	// This is really ugly but good enough for now to remember the delay prior to sleep
 	if ( solenoidMap[19] > 0)

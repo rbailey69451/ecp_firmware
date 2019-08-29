@@ -67,7 +67,8 @@ SET(SRC
 	${SHRD}/ECP_UDS.c
 	${SHRD}/IMI_NM.c
 	${SHRD}/irq.c
-    ${SHRD}/EEPROM.c
+    ${SHRD}/ConfigSettings.c
+    ${SHRD}/FlashAccess.c
     ${SHRD}/pFlashStorage.c
     ${SHRD}/S32K144_Functions.c
 	)

@@ -1,0 +1,65 @@
+/*
+ * ConfigSettings.h
+ *
+ *  Created on: Jul 26, 2019
+ *      Author: jcrannell-ash
+ */
+
+#ifndef CONFIGSETTINGS_H__
+#define CONFIGSETTINGS_H__
+
+#include <stdbool.h>
+#include <stdint.h>
+#include "ECP_UDS.h"
+
+#define SOLENOID_MAP_SIZE 20
+#define TIMING_SIZE 10
+#define FINGERPRINT_SIZE 20
+#define SERIAL_NUMBER_SIZE 10
+
+#define VERSION_AND_SIZE_SIZE 2
+/* In production update this version number so if in the future you
+ * need to rearrange the system, you know what EEPROM storage they have */
+#define EEPROM_VERSION 1
+
+#define NUMBER_OF_LOGICAL_BLOCKS 2
+
+typedef enum
+{
+	isSoftwareValid = 0x01,
+	isSoftwareMismatch = 0x02,
+	isHardwareMismatch = 0x04,
+	isMemeoryErased = 0x08,
+}statusInformationBits_t;
+
+typedef struct __attribute__ ((packed))
+{
+	uint16_t SupplierIdentification;
+	uint8_t Year;
+	uint8_t Month;
+	uint8_t Day;
+	uint32_t DiagnosticToolSerialNumber;
+}FingerPrint_t;
+
+typedef struct __attribute__ ((packed))
+{
+	uint8_t statusInformation; //statusInformationBits_t
+	FingerPrint_t fingerPrint;
+} LogicalBlockStatus_t;
+
+int ConfigSettings_init();
+bool ConfigSettings_GetFalseAccessAttempt();
+void ConfigSettings_SetFlaseAccessAttempt(bool input);
+int ConfigSettings_GetExtraSeedValueForRand();
+void ConfigSettings_SetExtraSeedValueForRand(int value);
+void ConfigSettings_GetSolenoidMap(uint8_t* solenoidMap);
+void ConfigSettings_SetSolenoidMap(uint8_t* solenoidMap);
+DiagnosticSessionTypes ConfigSettings_GetSessionControl();
+void ConfigSettings_SetSessionControl(DiagnosticSessionTypes value);
+uint8_t ConfigSettings_GetLogicalBlock1_StatusInformation();
+void ConfigSettings_SetLogicalBlock1_StatusInformation(uint8_t value);
+
+int ConfigSettings_SetFingerPrint(uint8_t logicalBlock, uint8_t * fingerPrint);
+void ConfigSettings_GetFingerPrints(uint8_t * fingerPrintsOut);
+
+#endif /* CONFIGSETTINGS_H__ */

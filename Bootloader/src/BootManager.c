@@ -5,11 +5,11 @@
  *      Author: jcrannell-ash
  */
 
+#include "../../Shared/ConfigSettings.h"
 #include "stdbool.h"
 #include "S32K144.h"
 #include "status.h"
 #include "ECP_UDS.h"
-#include "EEPROM.h"
 
 /** DEFINES **/
 #define APP_START_ADDRESS 0x00040000
@@ -58,7 +58,7 @@ int BootManager_main()
 bool isProgrammingRequestSet()
 {
 	bool ret = false;
-	if(ProgrammingSession == EEPROM_GetSessionControl())
+	if(ProgrammingSession == ConfigSettings_GetSessionControl())
 	{
 		ret = true;
 	}
@@ -75,7 +75,7 @@ bool isProgrammingRequestSet()
 bool isApplicationValid()
 {
 	bool ret = false;
-	if(EEPROM_GetLogicalBlock1_StatusInformation())
+	if(ConfigSettings_GetLogicalBlock1_StatusInformation())
 	{
 		ret = true;
 	}

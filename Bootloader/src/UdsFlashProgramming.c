@@ -11,7 +11,7 @@
 
 #include "UdsFlashProgramming.h"
 #include "ECP_UDS.h"
-#include "flash_driver.h"
+#include "FlashAccess.h"
 #include "flash1.h"
 /* Free rtos includes */
 #include "FreeRTOS.h"
@@ -55,9 +55,6 @@ SemaphoreHandle_t bufferMutex = NULL;
 /* Seed and Key */
 uint16_t lastSeedSent = 2019;
 uint8_t  ProgrammingIsLocked = 1;
-
-/* Declare a FLASH config struct which initialized by FlashInit, and will be used by all flash operations */
-flash_ssd_config_t flashSSDConfig;
 
 /* task control */
 #define IDLE_WAIT_TIME_MS      pdMS_TO_TICKS(100)
@@ -157,14 +154,6 @@ void UdsFlashProgramming_main(void * argument)
 		}
 	}
 
-	ret = FLASH_DRV_Init(&Flash1_InitConfig0, &flashSSDConfig);
-	if (ret != STATUS_SUCCESS){
-		// TODO: handle error
-		while(1) {
-
-		}
-	}
-
 	while(1)
 	{
 		static bool isMessageConsumed;
@@ -238,7 +227,7 @@ void UdsFlashProgramming_main(void * argument)
 					eraseAddressIndex = messageIn.payload.erase.index;
 					if (UdsFlashProgramming_GetMemoryMap(eraseAddressIndex, &eraseAddress, &eraseSize, &eraseBlockSize)) {
 						/* The first thing we need to do is write the FingerPrint */
-						EEPROM_SetFingerPrint(eraseAddressIndex, FingerPrint);
+						ConfigSettings_SetFingerPrint(eraseAddressIndex, FingerPrint);
 
 						/* Get ready to switch states */
 						currentState = FL_STATE_ERASE;
@@ -262,7 +251,7 @@ void UdsFlashProgramming_main(void * argument)
 				// INterrupts must be disabled.
 				INT_SYS_DisableIRQGlobal();
 				GPIO_DEBUG_FLASH_ERASE_SECTOR_START;
-				ret = FLASH_DRV_EraseSector(&flashSSDConfig, eraseAddress, size);
+				ret = FlashAccess_ErasePFlash(eraseAddress, size);
 				GPIO_DEBUG_FLASH_ERASE_SECTOR_END;
 				INT_SYS_EnableIRQGlobal();
 				eraseAddress += size;
@@ -397,7 +386,7 @@ void UdsFlashProgramming_main(void * argument)
 				if ( ptrDataToWrite != NULL) {
 					INT_SYS_DisableIRQGlobal();
 					GPIO_DEBUG_FLASH_PROG_PHASE_START;
-					ret = FLASH_DRV_Program(&flashSSDConfig, addressCurrent, sizeToWrite, ptrDataToWrite);
+					ret = FlashAccess_ProgramPFlash(addressCurrent, sizeToWrite, ptrDataToWrite);
 					GPIO_DEBUG_FLASH_PROG_PHASE_END;
 					INT_SYS_EnableIRQGlobal();
 					// read data from Flash for CRC
@@ -774,7 +763,7 @@ void exitTransferData()
 		sizeToWrite = FEATURE_FLS_PF_BLOCK_WRITE_UNIT_SIZE;
 		INT_SYS_DisableIRQGlobal();
 		GPIO_DEBUG_FLASH_PROG_PHASE_START;
-		int ret = FLASH_DRV_Program(&flashSSDConfig, addressCurrent, sizeToWrite, transferHoldData);
+		int ret = FlashAccess_ProgramPFlash(addressCurrent, sizeToWrite, transferHoldData);
 		GPIO_DEBUG_FLASH_PROG_PHASE_END;
 		INT_SYS_EnableIRQGlobal();
 		// add last data to CRC

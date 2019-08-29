@@ -28,7 +28,7 @@
 #include "FreeRTOS.h"
 #include "pin_mux.h"
 #include "SEGGER_RTT.h"
-#include "EEPROM.h"
+#include "ConfigSettings.h"
 
 
 /*--Variables--*/
@@ -73,7 +73,7 @@ AppStatusTypeDef valveInit(void)
 	valveIndexPinDefs[5].selChannel = 1;
 
 	uint8_t solenoidMap[SOLENOID_MAP_SIZE];
-	EEPROM_GetSolenoidMap(solenoidMap);
+	ConfigSettings_GetSolenoidMap(solenoidMap);
 
 	/*
 	** intitialize/map all the valve states,

@@ -1,0 +1,290 @@
+/*
+ * ConfigSettings.c
+ *
+ *  Created on: Jul 26, 2019
+ *      Author: jcrannell-ash
+ */
+
+
+#include <stdbool.h>
+#include <string.h>
+#include "ConfigSettings.h"
+#include "flashAccess.h"
+#include "flash1.h"
+#include "ECP_UDS.h" // DiagnosticSessionTypes
+
+/* Private Structure */
+typedef struct __attribute__ ((packed))
+{
+	uint8_t EEPromVersion;
+	uint8_t EEPromSize;
+	uint8_t solenoidMap[SOLENOID_MAP_SIZE];
+	uint8_t uds_nmTiming[TIMING_SIZE];
+	uint8_t Security_FalseAccessAttempt; //DPRS 1352
+	uint32_t Security_ExtraSeedValueForRand;
+	uint8_t SessionControl; //DiagnosticSessionTypes
+	LogicalBlockStatus_t FingerPrint[NUMBER_OF_LOGICAL_BLOCKS];
+	uint16_t ReprogrammingAttemptCounter;
+	uint32_t HistoricalInterrogationRecord; //Turn into a struct so we get get only 3 bytes
+	uint32_t VINOdometerCounter;
+	uint32_t VINOdometerCounterLimit;
+	uint16_t ConfigurationWriteCounter;
+	uint16_t AdjustBlockSizeandSTminParameter;
+	uint16_t CompatibilityList;
+	uint32_t ActiveDiagnosticInformation;
+	uint16_t ECUConfiguration;
+	uint32_t DiagnosticSpecificationInformation;
+	uint8_t ECUSerialNumber[SERIAL_NUMBER_SIZE]; //10 bytes A0010023099 page 36
+
+	/******** READ ME: ***********
+	 * If more data is added to the EEPROM, update the packedData size above.
+	 * In production Data should only be added to the end of the EEPROM To
+	 * avoid any and all failures of data being misaligned
+	 */
+}EEPROMData_t;
+
+
+/* Private Variables */
+EEPROMData_t EEPROMData;
+
+/* Function declarations */
+void readEEPROM();
+void writeEEPROM();
+void setDefaults();
+void readOnlyVersionAndSize();
+
+/* Function implementations */
+
+int ConfigSettings_init()
+{
+	setDefaults();
+	readOnlyVersionAndSize();
+
+	readEEPROM();
+	EEPROMData.EEPromSize = sizeof(EEPROMData_t);
+	EEPROMData.EEPromVersion = EEPROM_VERSION;
+
+	return STATUS_SUCCESS;
+}
+
+/**
+ * Access function for getting the "FalseAccessAttempts" variable
+ * which is stored in the EEPROM.
+ *
+ * @return current value of the variables in NVM.
+ */
+bool ConfigSettings_GetFalseAccessAttempt()
+{
+	return (bool)EEPROMData.Security_FalseAccessAttempt;
+}
+
+/**
+ * Access function for storing the "FalseAccessAttempts" variable
+ * which is stored in the EEPROM/NVM.
+ *
+ * @param input - The input value to be stored in NVM.
+ */
+void ConfigSettings_SetFlaseAccessAttempt(bool input)
+{
+	EEPROMData.Security_FalseAccessAttempt = (uint8_t)input;
+	writeEEPROM();
+}
+
+/**
+ * Access function for getting some extra randomness for
+ * rand() seed value.
+ *
+ * @return The extra seed value
+ */
+int ConfigSettings_GetExtraSeedValueForRand()
+{
+	return (int)EEPROMData.Security_ExtraSeedValueForRand;
+}
+
+/**
+ * Set the extra random seed value for rand
+ *
+ * @param value to write.
+ */
+void ConfigSettings_SetExtraSeedValueForRand(int value)
+{
+	EEPROMData.Security_ExtraSeedValueForRand = (uint32_t)value;
+	writeEEPROM();
+}
+
+/**
+ * get the Solenoid Map from the EEPROM
+ *
+ * @param solenoidMap this is the output value for the solenoid map.
+ */
+void ConfigSettings_GetSolenoidMap(uint8_t* solenoidMap)
+{
+	memcpy(solenoidMap, EEPROMData.solenoidMap, SOLENOID_MAP_SIZE);
+}
+
+/**
+ * Set the solenoid map to EEPROM
+ *
+ * @param solenoidMap This is the input for the
+ * storing data in the EEPROM.
+ */
+void ConfigSettings_SetSolenoidMap(uint8_t* solenoidMap)
+{
+	memcpy(EEPROMData.solenoidMap, solenoidMap, SOLENOID_MAP_SIZE);
+	writeEEPROM();
+}
+
+/**
+ * get the nmTiming Map from the EEPROM
+ *
+ * @param nmTiming this is the output value for the nmTiming map.
+ */
+void ConfigSettings_GetNmTiming(uint8_t* nmTiming)
+{
+	memcpy(nmTiming, EEPROMData.uds_nmTiming, TIMING_SIZE);
+}
+
+/**
+ * Set the nmTiming map to EEPROM
+ *
+ * @param nmTiming This is the input for the
+ * storing data in the EEPROM.
+ */
+void ConfigSettings_SetNmTiming(uint8_t* nmTiming)
+{
+	memcpy(EEPROMData.uds_nmTiming, nmTiming, TIMING_SIZE);
+	writeEEPROM();
+}
+
+
+/**
+ * Get the session control
+ *
+ *
+ * @return The extra seed value
+ */
+DiagnosticSessionTypes ConfigSettings_GetSessionControl()
+{
+	return EEPROMData.SessionControl;
+}
+
+/**
+ * Set the session control
+ *
+ * @param value to write.
+ */
+void ConfigSettings_SetSessionControl(DiagnosticSessionTypes value)
+{
+	EEPROMData.SessionControl = value;
+	writeEEPROM();
+}
+
+/**
+ * Get the Status Information
+ *
+ *
+ * @return The extra seed value
+ */
+uint8_t ConfigSettings_GetLogicalBlock1_StatusInformation()
+{
+	return EEPROMData.FingerPrint[1].statusInformation;
+}
+
+/**
+ * Set the Status Information
+ *
+ * @param value to write.
+ */
+void ConfigSettings_SetLogicalBlock1_StatusInformation(uint8_t value)
+{
+	EEPROMData.FingerPrint[1].statusInformation = value;
+	writeEEPROM();
+}
+
+int ConfigSettings_SetFingerPrint(uint8_t logicalBlock, uint8_t * fingerPrint)
+{
+	int status = STATUS_SUCCESS;
+	if(logicalBlock >= 0 && logicalBlock < NUMBER_OF_LOGICAL_BLOCKS)
+	{
+		//Software Mismatch and Hardware Mismatch
+		EEPROMData.FingerPrint[logicalBlock].statusInformation = 5;
+		memcpy(&EEPROMData.FingerPrint[logicalBlock].fingerPrint, fingerPrint, sizeof(FingerPrint_t));
+		writeEEPROM();
+	}
+	else
+	{
+		status = STATUS_UNSUPPORTED;
+	}
+
+	return status;
+}
+
+/**
+ * Get the status information and finger print of all
+ * logical blocks. Make sure the fingerPrintsOut is
+ * large enough to hold all data.
+ *
+ * sizeof(LogicalBlockStatus_t)*NUMBER_OF_LOGICAL_BLOCKS
+ */
+void ConfigSettings_GetFingerPrints(uint8_t * fingerPrintsOut)
+{
+	memcpy(fingerPrintsOut,EEPROMData.FingerPrint, sizeof(LogicalBlockStatus_t)*NUMBER_OF_LOGICAL_BLOCKS);
+}
+
+/* Private Function implementations */
+
+/**
+ * Read the structure of the EEPROM at the location.
+ *
+ * Private function, stores the data in private variable
+ */
+void readEEPROM()
+{
+	int address = FlashAccess_GetEmulatedEEPROMStartAddress();
+	if(EEPROMData.EEPromSize != 0xFFFF)
+	{
+		memcpy(&EEPROMData,(void *)address,EEPROMData.EEPromSize);
+	}
+}
+
+/**
+ * Write the private struct for the EEPROM into
+ * the non-volatile memeory address.
+ */
+void writeEEPROM()
+{
+	int address = FlashAccess_GetEmulatedEEPROMStartAddress();
+	int ret = FlashAccess_WriteEmulatedEEPROM(address, sizeof(EEPROMData_t), (uint8_t*)&EEPROMData);
+    DEV_ASSERT(STATUS_SUCCESS == ret);
+}
+
+void setDefaults()
+{
+	EEPROMData.EEPromVersion = 0;
+	EEPROMData.EEPromSize = 0;
+	memset(EEPROMData.solenoidMap, 0, SOLENOID_MAP_SIZE);
+	memset(EEPROMData.uds_nmTiming, 0, TIMING_SIZE);
+	EEPROMData.Security_FalseAccessAttempt = false;
+	EEPROMData.Security_ExtraSeedValueForRand = 0;
+	EEPROMData.SessionControl = DefaultSession;
+	memset(&EEPROMData.FingerPrint, 0,sizeof(LogicalBlockStatus_t)*NUMBER_OF_LOGICAL_BLOCKS);
+	EEPROMData.FingerPrint[0].statusInformation = 5;
+	EEPROMData.FingerPrint[1].statusInformation = 5;
+	EEPROMData.ReprogrammingAttemptCounter = 0;
+	EEPROMData.HistoricalInterrogationRecord = 0;
+	EEPROMData.VINOdometerCounter =0;
+	EEPROMData.VINOdometerCounterLimit =0;
+	EEPROMData.ConfigurationWriteCounter =0;
+	EEPROMData.AdjustBlockSizeandSTminParameter =0;
+	EEPROMData.CompatibilityList =0;
+	EEPROMData.ActiveDiagnosticInformation =0;
+	EEPROMData.ECUConfiguration =0;
+	EEPROMData.DiagnosticSpecificationInformation =0;
+	memset(EEPROMData.ECUSerialNumber,0, SERIAL_NUMBER_SIZE);
+}
+
+void readOnlyVersionAndSize()
+{
+	int address = FlashAccess_GetEmulatedEEPROMStartAddress();
+	memcpy(&EEPROMData,(void *)address,VERSION_AND_SIZE_SIZE);
+}

@@ -9,6 +9,7 @@
 
 
 /* Kernel includes. */
+#include "../../Shared/ConfigSettings.h"
 #include "FreeRTOS.h"
 #include "task.h"
 #include "queue.h"
@@ -21,9 +22,6 @@
 #include "clockMan1.h"
 #include "pin_mux.h"
 #include "pwrMan1.h"
-#include "EEPROM.h"
-
-//Specific to the ECP project
 #include "BoardDefines.h"
 #include "CAN1.h"
 #include "CANMapping.h"
@@ -32,6 +30,7 @@
 #include "pFlashStorage.h"
 #include "BootManager.h"
 #include "securityAccess.h"
+#include "FlashAccess.h"
 
 /*** VANTEON ADDED TEST CODE ****/
 void TestTask_main(void * argument);
@@ -93,13 +92,14 @@ void rtos_start( void )
 
 	/* Configure the NVIC, LED outputs and button inputs. */
 	prvSetupHardware();
-	/* Init EEPROM */
-	ret = EEPROM_init();
+	/* Initialize the Flash hardware settings */
+	FlashAccess_Init();
+	/* Initialize the Settings from the EEPROM */
+	ret = ConfigSettings_init();
 	if(ret != STATUS_SUCCESS)
 	{
 		while(1)
 		{
-			//The size of EEPROM does not match
 		}
 	}
 
@@ -116,7 +116,7 @@ void rtos_start( void )
     CAN1_Init();
     initVEPS();
     pFlashStorage_init();
-    securityAccess_Init(); //Requires EEPROM
+    securityAccess_Init(); //Requires ConfigSettings
     ret = UDS_init();
     if(ret != STATUS_SUCCESS)
 	{
