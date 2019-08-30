@@ -19,10 +19,6 @@
 /*
  * Defines for hardware and software version number
  */
-#define HWYEAR	19
-#define HWWEEK	31
-#define HWPATCH	0
-
 #define SWYEAR	19
 #define SWWEEK	31
 #define SWPATCH	0
@@ -96,7 +92,7 @@ typedef enum {
 	MBTruckECUIdentificationSWPartNumber = 0xf126,			// Not certain OTP? OR define
 	FreightlinerECUIdentificationSWPartNumber = 0xf127,		// Not certain OTP? OR define
 	MFTBCECUIdentificationSWPartNumber = 0xf128,			// Not certain OTP? OR define
-	HardwareVersionInformation = 0xf150,			// OTP
+	HardwareVersionInformation = 0xf150,			// EEPROM
 	SoftwareVersionInformation = 0xf151,			// PFlash
 	BootSoftwareVersionInformation = 0xf153,		// PFlash
 	HardwareSupplierIdentification = 0xf154,		// OTP

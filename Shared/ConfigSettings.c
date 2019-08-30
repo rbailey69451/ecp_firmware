@@ -35,9 +35,9 @@ typedef struct __attribute__ ((packed))
 	uint16_t ECUConfiguration;
 	uint32_t DiagnosticSpecificationInformation;
 	uint8_t ECUSerialNumber[SERIAL_NUMBER_SIZE]; //10 bytes A0010023099 page 36
+	HardwareVersion_t HardwareVerion;
 
 	/******** READ ME: ***********
-	 * If more data is added to the EEPROM, update the packedData size above.
 	 * In production Data should only be added to the end of the EEPROM To
 	 * avoid any and all failures of data being misaligned
 	 */
@@ -230,6 +230,20 @@ void ConfigSettings_GetFingerPrints(uint8_t * fingerPrintsOut)
 {
 	memcpy(fingerPrintsOut,EEPROMData.FingerPrint, sizeof(LogicalBlockStatus_t)*NUMBER_OF_LOGICAL_BLOCKS);
 }
+
+
+void ConfigSettings_SetHardwareVersion(HardwareVersion_t *hardwareVersion)
+{
+	memcpy(&EEPROMData.HardwareVerion, hardwareVersion, sizeof(HardwareVersion_t));
+	writeEEPROM();
+}
+void ConfigSettings_GetHardwareVersion(HardwareVersion_t *hardwareVersionOut)
+{
+	memcpy(hardwareVersionOut, &EEPROMData.HardwareVerion, sizeof(HardwareVersion_t));
+}
+
+
+
 
 /* Private Function implementations */
 

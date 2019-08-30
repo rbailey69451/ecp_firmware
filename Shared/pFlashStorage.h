@@ -16,18 +16,28 @@
 #define PFLASH_APP_DATA_MEMEORY_LOCATION  0x00000410
 #define PFLASH_BOOT_DATA_MEMEORY_LOCATION 0x00000410
 
+typedef struct
+{
+	uint8_t year;
+	uint8_t week;
+	uint8_t patch;
+}SoftwareVersion_t;
+
 typedef union
 {
 	uint8_t allData[PFLASH_DATA_SIZE];
 	struct{
 		uint16_t VersionNumber;
 		uint16_t MinimumHardwareVersionSupported;
+		SoftwareVersion_t softwareVersion;
 	}dataStruct;
 }pFLashData_t;
+
 
 int pFlashStorage_init();
 uint16_t pFlashStorage_getApplicationVersionNumber();
 uint16_t pFlashStorage_getBootLoaderVersionNumber();
-
+void pFlashStorage_getApplicationSoftwareVersion(SoftwareVersion_t *softwareVersion);
+void pFlashStorage_getBootLoaderSoftwareVersion(SoftwareVersion_t *softwareVersion);
 
 #endif /* SHARED_PFLASHSTORAGE_H_ */

@@ -61,15 +61,6 @@ TaskHandle_t	ECP_UDS1 = NULL;
 
 uint8_t sleep_flag = GO_TO_SLEEP;
 
-/*Store data into PFLASH*/
-const pFLashData_t pFlashData __attribute__((section(".flash_buffer"))) =
-{
-	.dataStruct =
-	{
-			.VersionNumber = 0x03
-	}
-};
-
 /**********************************************************************************************
  	 	 	 	 	 	 	 	 NXP Hardware set up
 

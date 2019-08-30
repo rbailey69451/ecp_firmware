@@ -22,8 +22,10 @@
 #include "isotp.h"
 #include "ECP_UDS.h"
 
+
 #include "ConfigSettings.h"
 #include "semphr.h"
+#include "pFlashStorage.h"
 // VANTEON ADDED
 #ifdef FLASHLOADER
 #include "UdsFlashProgramming.h"
@@ -91,7 +93,8 @@ void RoutineControlRoutineCheckCompatibilityDependencies( uint8_t * data, uint16
 void PositiveResponseMessageDownloadRequest( uint8_t LengthFormat, uint32_t MaxBlockLength);
 void PositiveResponseMessageTransferExit( void );
 void PositiveResponseMessageSimple(uint8_t ServiceID, uint8_t SubFunction);
-
+bool security_isAccessTypeRequestSeed(uint8_t accessType);
+SecurityAccessTypes_t security_AccessToSecurityAccessType(uint8_t accessType);
 // END VANTEON ADDED
 /*--CODE--*/
 
@@ -335,75 +338,46 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 		{
 			uint8_t accessType = data[1];
 			// Security Access sub-functions described in table found in 10746 section 11.2
-			switch (accessType)
+
+			if(true == security_isAccessTypeRequestSeed(accessType))
 			{
-				case SecurityAccessRequestSeedProgrammingPPR:
-				{
-					// Requirements: UDS-646
-#ifdef FLASHLOADER
-					//TODO: JASH look into how they select different security modes!
-					SecurityAccessResponse_t outputResponse;
-					uint16_t seed = securityAccess_RequestSeed(SA_ECU_FLASH_MEMORY_REPROGRAMMING,&outputResponse);
+				SecurityAccessResponse_t outputResponse;
+				uint16_t seed = securityAccess_RequestSeed(security_AccessToSecurityAccessType(accessType),&outputResponse);
 
-					switch(outputResponse)
-					{
-						case SA_SEED_GENERATED:
-							PositiveResponseMessageSecurityAccessWithSeed(accessType, seed);
-							break;
-						case SA_TIME_DELAY_NOT_EXPIRED:
-							NegativeResponseMessage(SecurityAccess,RequiredTimeDelayNotExpired);
-							break;
-						case SA_DENIED:
-							//This error will appear if the system is asked to generate a
-							//seed for a not implemented/allowed security access.
-							//UDS 677
-							NegativeResponseMessage(SecurityAccess,SubFunctionNotSupported);
-							break;
-						case SA_REQUEST_SEQUENCE_ERROR:
-							NegativeResponseMessage(SecurityAccess,RequestSequenceError);
-							break;
-						default:
-							NegativeResponseMessage(SecurityAccess,ConditionsNotCorrect);
-							break;
-					}
-#else
-					// TODO: make sure correct response code is sent
-					NegativeResponseMessage(SecurityAccess, SubFunctionNotSupported);
-#endif
-					break;
-				}
-				case SecurityAccessSendKeyProgrammingPPR:
+				switch(outputResponse)
 				{
-					// Requirements UDS-648
-#ifdef FLASHLOADER
-					if(*Msg_Size != 4)
-					{
-						NegativeResponseMessage(SecurityAccess,IncorrectMessageLengthOrInvalidFormat);
+					case SA_SEED_GENERATED: 			PositiveResponseMessageSecurityAccessWithSeed(accessType, seed); 		break;
+					case SA_TIME_DELAY_NOT_EXPIRED: 	NegativeResponseMessage(SecurityAccess,RequiredTimeDelayNotExpired); 	break;
+					case SA_REQUEST_SEQUENCE_ERROR: 	NegativeResponseMessage(SecurityAccess,RequestSequenceError); 			break;
+					case SA_DENIED:
+						//This error will appear if the system is asked to generate a
+						//seed for a not implemented/allowed security access.
+						//UDS 677
+						NegativeResponseMessage(SecurityAccess,SubFunctionNotSupported);
 						break;
-					}
-					uint16_t key = data[2]<<8 | data[3];
-					SecurityAccessResponse_t response;
-					response = securityAccess_SendKey(SA_ECU_FLASH_MEMORY_REPROGRAMMING, key);
-
-					switch(response)
-					{
-					case SA_POSITIVE_RESPONSE: 		PositiveResponseMessageSimple(0x67, accessType); 				break;
-					case SA_INVALID_KEY: 			NegativeResponseMessage(SecurityAccess,InvalidKey); 				break;
-					case SA_REQUEST_SEQUENCE_ERROR: NegativeResponseMessage(SecurityAccess,RequestSequenceError); 	break;
-					default: 						NegativeResponseMessage(SecurityAccess,ConditionsNotCorrect); 	break;
-					}
-
-#else
-					// TODO: make sure correct response code is sent
-					NegativeResponseMessage(SecurityAccess,SubFunctionNotSupported);
-#endif
+					default: NegativeResponseMessage(SecurityAccess,ConditionsNotCorrect); break;
+				}
+			}
+			else
+			{
+				if(*Msg_Size != 4)
+				{
+					NegativeResponseMessage(SecurityAccess,IncorrectMessageLengthOrInvalidFormat);
 					break;
 				}
-				default:
-					//UDS 677
-					NegativeResponseMessage(SecurityAccess,SubFunctionNotSupported);
-					break;
-			} //End Switch
+				uint16_t key = data[2]<<8 | data[3];
+				SecurityAccessResponse_t response;
+				response = securityAccess_SendKey(security_AccessToSecurityAccessType(accessType), key);
+
+				switch(response)
+				{
+				case SA_POSITIVE_RESPONSE: 		PositiveResponseMessageSimple(0x67, accessType); 				break;
+				case SA_INVALID_KEY: 			NegativeResponseMessage(SecurityAccess,InvalidKey); 			break;
+				case SA_REQUEST_SEQUENCE_ERROR: NegativeResponseMessage(SecurityAccess,RequestSequenceError); 	break;
+				default: 						NegativeResponseMessage(SecurityAccess,ConditionsNotCorrect); 	break;
+				}
+			}
+
 			break;
 		} //End CaseSecurityAccess
 		case WriteDataByIdentifier:
@@ -465,32 +439,28 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 					}
 					case HardwareVersionInformation:
 					{
-						//TODO: JASH: HARDWARE VERSION should come from EEPROM
+						HardwareVersion_t hardwareVersion;
+						ConfigSettings_GetHardwareVersion(&hardwareVersion);
 						uint8_t HWdata[3];
-						HWdata[0] = HWYEAR;
-						HWdata[1] = HWWEEK;
-						HWdata[2] = HWPATCH;
+						memcpy(&HWdata, &hardwareVersion, 3);
 						PositiveResponseMessageReadDataByIdentifier(DataIdentifier, HWdata, 3);
 						break;
 					}
 					case SoftwareVersionInformation:
 					{
-						//TODO:JASH Use the data stored in pFlashStorage.c/.h
 						uint8_t SWdata[3];
-						SWdata[0] = SWYEAR;
-						SWdata[1] = SWWEEK;
-						SWdata[2] = SWPATCH;
+						SoftwareVersion_t softwareVersion;
+						pFlashStorage_getApplicationSoftwareVersion(&softwareVersion);
+						memcpy(SWdata,&softwareVersion,3);
 						PositiveResponseMessageReadDataByIdentifier(DataIdentifier, SWdata, 3);
 						break;
 					}
 					case BootSoftwareVersionInformation:
 					{
-						//TODO:JASH Use the data stored in pFlashStorage.c/.h
-						// TODO: Should this be different than Above SW version??
 						uint8_t SWdata[3];
-						SWdata[0] = SWYEAR;
-						SWdata[1] = SWWEEK;
-						SWdata[2] = SWPATCH;
+						SoftwareVersion_t softwareVersion;
+						pFlashStorage_getBootLoaderSoftwareVersion(&softwareVersion);
+						memcpy(SWdata,&softwareVersion,3);
 						PositiveResponseMessageReadDataByIdentifier(DataIdentifier, SWdata, 3);
 						break;
 					}
@@ -1269,4 +1239,53 @@ int UDS_SendMessage(UDS_message_t* message)
 	return ret_val;
 }
 #endif
+
+bool security_isAccessTypeRequestSeed(uint8_t accessType)
+{
+	if(accessType%2 == 1)
+	{
+		return true;
+	}
+	return false;
+}
+
+SecurityAccessTypes_t security_AccessToSecurityAccessType(uint8_t accessType)
+{
+	SecurityAccessTypes_t type = SA_NOT_APPLICABLE;
+
+	if(accessType == 1 || accessType == 2)
+	{
+		type = SA_PROTECTED_ENGINEERING_ACCESS;
+	}
+	else if(accessType == 3 || accessType == 4)
+	{
+		type = SA_ANTI_THEFT_ECU_INITALIZATION;
+	}
+	else if(accessType == 5 || accessType == 6)
+	{
+		type = SA_ECU_FLASH_MEMORY_REPROGRAMMING_FOR_SLP9;
+	}
+	else if(accessType == 7 || accessType == 8)
+	{
+		type = SA_SPECIAL_VEHICLE_ASSEMBLY_PLANT_FUNCTIONS;
+	}
+	else if(accessType == 9 || accessType == 0xA)
+	{
+		type = SA_SPECIAL_FUNCTIONS;
+	}
+	else if(accessType == 0xB || accessType == 0xC)
+	{
+		type = SA_ONLINE_SEED_AND_KEY_PROCESS;
+	}
+	else if(accessType == 0x11 || accessType == 0x12)
+	{
+		type = SA_ECU_FLASH_MEMORY_REPROGRAMMING;
+	}
+	else if(accessType == 0x5F || accessType == 0x60)
+	{
+		type = SA_END_OF_LIFE_ACTIVATION_OF_PYROTECHNIC_DEVICES;
+	}
+
+	return type;
+}
 // END VANTEON ADDED

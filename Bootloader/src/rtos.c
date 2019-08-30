@@ -53,18 +53,6 @@ TaskHandle_t	ECP_UDS1 = NULL;
 
 uint8_t sleep_flag;
 
-/*Store data into PFLASH*/
-//TODO: JASH: Change to version_buffer
-//TODO: JASH: Add year and data/week
-//TODO: Put this structure in shared code, but use #defines that are separated by projects
-const pFLashData_t pFlashData __attribute__((section(".flash_buffer"))) =
-{
-	.dataStruct =
-	{
-			.VersionNumber = 0x12
-	}
-};
-
 /**********************************************************************************************
  	 	 	 	 	 	 	 	 NXP Hardware set up
 

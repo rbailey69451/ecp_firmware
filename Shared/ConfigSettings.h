@@ -43,6 +43,13 @@ typedef struct __attribute__ ((packed))
 
 typedef struct __attribute__ ((packed))
 {
+	uint8_t year;
+	uint8_t week;
+	uint8_t patch;
+}HardwareVersion_t;
+
+typedef struct __attribute__ ((packed))
+{
 	uint8_t statusInformation; //statusInformationBits_t
 	FingerPrint_t fingerPrint;
 } LogicalBlockStatus_t;
@@ -61,5 +68,8 @@ void ConfigSettings_SetLogicalBlock1_StatusInformation(uint8_t value);
 
 int ConfigSettings_SetFingerPrint(uint8_t logicalBlock, uint8_t * fingerPrint);
 void ConfigSettings_GetFingerPrints(uint8_t * fingerPrintsOut);
+
+void ConfigSettings_SetHardwareVersion(HardwareVersion_t *hardwareVersion);
+void ConfigSettings_GetHardwareVersion(HardwareVersion_t *hardwareVersionOut);
 
 #endif /* CONFIGSETTINGS_H__ */
