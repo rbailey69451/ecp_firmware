@@ -34,6 +34,7 @@
 // end VANTEON ADDED
 /*--Defines--*/
 
+// Flash-1028: The Flashloader shall provide a diagnostic communication input buffer size of at least 4094 Byte.
 #define PHYSICAL_BUFFER_SIZE 512
 #define FUNCTIONAL_BUFFER_SIZE 8
 
@@ -54,11 +55,11 @@ uint16_t payload_size, out_size, tempp;
 
 
 /* Allocate send and receive buffer statically in RAM */
-uint8_t g_isotpPhyRecvBuf[PHYSICAL_BUFFER_SIZE];
+uint8_t g_isotpPhyRecvBuf[PHYSICAL_BUFFER_SIZE] __attribute__((section(".buffer_ram")));
 
 /* currently functional addressing is not supported with multi-frame messages */
-uint8_t g_isotpFuncRecvBuf[FUNCTIONAL_BUFFER_SIZE];
-uint8_t g_isotpFuncSendBuf[FUNCTIONAL_BUFFER_SIZE];
+uint8_t g_isotpFuncRecvBuf[FUNCTIONAL_BUFFER_SIZE] __attribute__((section(".buffer_ram")));
+uint8_t g_isotpFuncSendBuf[FUNCTIONAL_BUFFER_SIZE] __attribute__((section(".buffer_ram")));
 
 SemaphoreHandle_t xSemaphore = NULL;
 
@@ -95,6 +96,24 @@ void PositiveResponseMessageSimple(uint8_t ServiceID, uint8_t SubFunction);
 // END VANTEON ADDED
 /*--CODE--*/
 
+int UDS_GetIsotpPhySendBufSize()
+{
+	return PHYSICAL_BUFFER_SIZE;
+}
+
+uint8_t * UDS_GetIsotpPhySendBuf()
+{
+	 xSemaphoreTake(xSemaphore,portMAX_DELAY);
+	 static uint8_t isotpPhySendBuf[PHYSICAL_BUFFER_SIZE];
+	 return isotpPhySendBuf;
+}
+
+void UDS_ReturnIsotpPhySendBuf()
+{
+	xSemaphoreGive(xSemaphore);
+}
+
+
 int UDS_init()
 {
 	xSemaphore = xSemaphoreCreateMutex();
@@ -123,13 +142,13 @@ void IMI_UDS(void * argument)
 
 	//VANTEON ADDED
 #ifdef FLASHLOADER
+	// TODO: remove when test task is no longer needed
 	//For testing purposes we are adding a test case here
 	//to test the UDS parse functions we have setup.
 	UDS_message_queue = xQueueCreate( 10, sizeof( void* ) );
 	if( UDS_message_queue == 0 )
 	{
 		// Queue was not created and must not be used.
-		// TODO: add error handling
 		while(1) {
 
 		}
@@ -180,24 +199,6 @@ void IMI_UDS(void * argument)
 	}
 }
 
-int UDS_GetIsotpPhySendBufSize()
-{
-	return PHYSICAL_BUFFER_SIZE;
-}
-
-uint8_t * UDS_GetIsotpPhySendBuf()
-{
-	 xSemaphoreTake(xSemaphore,portMAX_DELAY);
-	 static uint8_t isotpPhySendBuf[PHYSICAL_BUFFER_SIZE];
-	 return isotpPhySendBuf;
-}
-
-void UDS_ReturnIsotpPhySendBuf()
-{
-	xSemaphoreGive(xSemaphore);
-}
-
-
 void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 {
 	uint16_t	DataIdentifier,ServiceIdentifier;
@@ -225,10 +226,12 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 					UDSMode = ProgrammingSession;
 					ConfigSettings_SetSessionControl(UDSMode);
 					PositiveResponseMessageDiagnosticSessionControl(ProgrammingSessionPPR);
+					resetRequired =true;
 					break;
 				case ProgrammingSessionNPPR:
 					UDSMode = ProgrammingSession;
 					ConfigSettings_SetSessionControl(UDSMode);
+					resetRequired =true;
 					break;
 				case ExtendedDiagnosticSessionPPR:
 					UDSMode = ExtendedDiagnosticSession;
@@ -246,6 +249,7 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 
 			if (resetRequired) {
 				vTaskDelay ( RESET_WAIT );
+				// TDOD Add close socket
 				S32K144_SystemSoftwareReset();
 			}
 		}
@@ -295,8 +299,7 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 					PositiveResponseMessageSimple(0x7E, TesterPresentPPR);
 					break;
 				case TesterPresentNPPR:
-					// TODO This should probably be true
-					TesterPresentStat = false;
+					TesterPresentStat = true;
 					break;
 				default:
 					NegativeResponseMessage(TesterPresent, SubFunctionNotSupported);
@@ -332,11 +335,6 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 			// Security Access sub-functions described in table found in 10746 section 11.2
 			switch (accessType)
 			{
-				// TODO QUestion does a test to see if in flash load mode need to be done, or compile time code?
-				/* May want to consider calling security functions i.e SecurityAccessFlashProgramming(data)
-				 * and let each function test the Security sub-function with each function returning 1 if handled or 0 if not.
-				 * If handled the function would be responsible for sending the appropriate positive or negative response
-				 */
 				case SecurityAccessRequestSeedProgrammingPPR:
 				{
 					// Requirements: UDS-646
@@ -414,7 +412,7 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 				case WriteSWFingerPrint: WriteDataByIdentifierWriteSWFingerPrint(data, Msg_Size); break;
 
 				case AdjustBlockSizeandSTminParameter:
-					// TODO: See FLASH 258 through 262 chapter 15 10761
+					// TODO: See FLASH 258 through 262 chapter 15 10761 Richard Question
 					break;
 
 				case VESPTable:
@@ -757,7 +755,10 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 				if (SameSequenceNumberCounter > 5 ) {
 					// send suspended
 					NegativeResponseMessage(TransferData, TransferDataSuspended);
-					// TODO: any thing else Needed here? Such as bookkeeping
+					// Send abort to flash task to abort transfer
+					fl_message_t message;
+					message.ID = FL_MESS_ABORT;
+					UdsFlashProgramming_SendMessage(&message);
 
 				} else {
 					// send positive response
@@ -771,7 +772,11 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 				if ((dataBuffer = UdsFlashProgramming_GetBufferFromPool()) != NULL) {
 					dataBuffer->data_size = *Msg_Size - 2;
 					if (dataBuffer->data_size > dataBuffer->buffer_size) {
-						// TODO: better error handling than just trimming data
+						/* There may be a better error handling than just trimming data
+						 * But the message size is check above so there shouldn't be buffer overrun here
+						 * This check is just a sanity check before actual copy.
+						 * If the data is actually trimmed then the CRC will fail protecting the process.
+						 */
 						dataBuffer->data_size = dataBuffer->buffer_size;
 					}
 					fl_message_t message;
@@ -796,7 +801,7 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 					}
 				} else {
 					// Unable get data buffer UDS 1013
-					// TODO NOTE: with one buffer in the pool this is also the case where the previous transfer is not complete
+					// NOTE: with one buffer in the pool this is also the case where the previous transfer is not complete
 					NegativeResponseMessage(TransferData, BusyRepeatRequest);
 				}
 			}
@@ -862,8 +867,6 @@ void WriteDataByIdentifierWriteSWFingerPrint( uint8_t * data, uint16_t * Msg_Siz
 
 	dataIdentifier = ((uint16_t)data[1]) << 8 | ((uint16_t)data[2]);
 #ifdef FLASHLOADER
-	// TODO: add check for msg size
-
 
 	if (securityAccess_isLocked(SA_LEVEL_MANUFACTURING_PRODUCTION) )
 	{
@@ -933,7 +936,7 @@ void RoutineControlRoutineEraseMemory( uint8_t * data, uint16_t* Msg_Size  )
 	}
 
 	// FLASH 132 - Subfunctions StopRoutine and RequestRoutineResult not supported
-	// TODO: Table 10.1-1 only lists StartRoutinePPR, should StartRoutineNPPR be supported?
+	// Table 10.1-1 only lists StartRoutinePPR, StartRoutineNPPR is treated as StartRoutinePPR
 	if ((subFunction != StartRoutinePPR) && (subFunction != StartRoutineNPPR)) {
 		NegativeResponseMessage(RoutineControl,SubFunctionNotSupported);
 	}
@@ -941,10 +944,9 @@ void RoutineControlRoutineEraseMemory( uint8_t * data, uint16_t* Msg_Size  )
 	fl_message_t message;
 	message.ID = FL_MESS_ERASE;
 	message.payload.erase.index = data[5];
-	message.payload.erase.surpressPPR = (subFunction == StartRoutineNPPR);
+	message.payload.erase.surpressPPR = false;  // always send positive response
 	if (UdsFlashProgramming_SendMessage(&message) == STATUS_SUCCESS) {
 		//  Negative Response with pending positive response
-		// TODO: Question should this negative response be suppressed if StartRoutineNPPR?
 		NegativeResponseMessage(RoutineControl,RequestCorrectRecievedResponsePending);
 	} else {
 		// couldn't queue message
@@ -982,7 +984,7 @@ void RoutineControlRoutineCheckMemory( uint8_t * data, uint16_t* Msg_Size  )
 		return;
 	}
 	// FLASH 132 - Subfunctions StopRoutine and RequestRoutineResult not supported
-	// TODO: Table 10.1-1 only lists StartRoutinePPR, should StartRoutineNPPR be supported?
+	// Table 10.1-1 only lists StartRoutinePPR,  StartRoutineNPPR is treated as a StartRoutinePPR
 	if ((subFunction != StartRoutinePPR) && (subFunction != StartRoutineNPPR)) {
 		NegativeResponseMessage(RoutineControl,SubFunctionNotSupported);
 	}
@@ -1006,7 +1008,6 @@ void RoutineControlRoutineCheckMemory( uint8_t * data, uint16_t* Msg_Size  )
 	memcpy(message.payload.checkMemory.signatureBytes, &data[12], numSignatureBytes);
 	if (UdsFlashProgramming_SendMessage(&message) == STATUS_SUCCESS) {
 		//  Negative Response with pending positive response
-		// TODO: Question should this negative response be suppressed if StartRoutineNPPR?
 		NegativeResponseMessage(RoutineControl,RequestCorrectRecievedResponsePending);
 	} else {
 		// couldn't queue message
@@ -1025,6 +1026,7 @@ void RoutineControlRoutineCheckMemory( uint8_t * data, uint16_t* Msg_Size  )
 void RoutineControlRoutineControlFailSafeReaction( uint8_t * data, uint16_t* Msg_Size  )
 {
 	// TODO: need to implement both start and stop with and without PPR (see table 10.1-1 in 10761)
+	// Richard question ??
 
 }
 void RoutineControlRoutineCheckCompatibilityDependencies( uint8_t * data, uint16_t* Msg_Size  )
@@ -1047,7 +1049,7 @@ void RoutineControlRoutineCheckCompatibilityDependencies( uint8_t * data, uint16
 	}
 
 	// FLASH 132 - Subfunctions StopRoutine and RequestRoutineResult not supported
-	// TODO: Table 10.1-1 only lists StartRoutinePPR, should StartRoutineNPPR be supported?
+	// Table 10.1-1 only lists StartRoutinePPR,  StartRoutineNPPR is treated as StartRoutinePPR
 	if ((subFunction != StartRoutinePPR) && (subFunction != StartRoutineNPPR)) {
 		NegativeResponseMessage(RoutineControl,SubFunctionNotSupported);
 	}
@@ -1067,7 +1069,6 @@ void RoutineControlRoutineCheckCompatibilityDependencies( uint8_t * data, uint16
 	message.ID = FL_MESS_COMPATIBILITY;
 	if (UdsFlashProgramming_SendMessage(&message) == STATUS_SUCCESS) {
 		//  Negative Response with pending positive response
-		// TODO: Question should this negative response be suppressed if StartRoutineNPPR?
 		NegativeResponseMessage(RoutineControl,RequestCorrectRecievedResponsePending);
 	} else {
 		// couldn't queue message

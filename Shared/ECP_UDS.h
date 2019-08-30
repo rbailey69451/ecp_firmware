@@ -249,6 +249,7 @@ typedef enum {
 IsoTpLink g_phylink, g_funclink;
 
 /* Allocate send and receive buffer  in RAM */
+// Flash-1028: The Flashloader shall provide a diagnostic communication input buffer size of at least 4094 Byte.uint8_t g_isotpPhyRecvBuf[512];
 uint8_t g_isotpPhyRecvBuf[512];
 /* currently functional addressing is not supported with multi-frame messages */
 uint8_t g_isotpFuncRecvBuf[8];
