@@ -56,11 +56,11 @@ uint16_t payload_size, out_size, tempp;
 
 
 /* Allocate send and receive buffer statically in RAM */
-uint8_t g_isotpPhyRecvBuf[PHYSICAL_BUFFER_SIZE] __attribute__((section(".buffer_ram")));
+uint8_t g_isotpPhyRecvBuf[PHYSICAL_BUFFER_SIZE];
 
 /* currently functional addressing is not supported with multi-frame messages */
-uint8_t g_isotpFuncRecvBuf[FUNCTIONAL_BUFFER_SIZE] __attribute__((section(".buffer_ram")));
-uint8_t g_isotpFuncSendBuf[FUNCTIONAL_BUFFER_SIZE] __attribute__((section(".buffer_ram")));
+uint8_t g_isotpFuncRecvBuf[FUNCTIONAL_BUFFER_SIZE];
+uint8_t g_isotpFuncSendBuf[FUNCTIONAL_BUFFER_SIZE];
 
 SemaphoreHandle_t xSemaphore = NULL;
 
