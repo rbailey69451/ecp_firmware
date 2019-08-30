@@ -42,6 +42,7 @@ MemoryIndexMap fl_MemoryIndexMap[1] = {
 
 /* Data buffer pool */
 // TODO: Determine correct size for each buffer
+// Flash-1028: The Flashloader shall provide a diagnostic communication input buffer size of at least 4094 Byte.
 #define BUFFER_SIZE 4094
 #define BUFFERS_IN_POOL	1
 #define BUFFER_FREE   1
@@ -126,7 +127,7 @@ static uint32_t numMessages = 0;
 static void UdsFlashProgramming_BufferPoolInit ( void );
 static bool UdsFlashProgramming_GetMemoryMap( uint16_t index, uint32_t * startAddress, uint32_t * Length, uint32_t * blockSize);
 void exitTransferData();
-void checkMemory();
+void checkMemoryCRC();
 
 /* RTOS task that implements the UDS Application up date
 *
@@ -146,9 +147,12 @@ void UdsFlashProgramming_main(void * argument)
 	FL_message_queue = xQueueCreate( 10, sizeof( fl_message_t ) );
 	if( FL_message_queue == 0 )
 	{
-		// Queue was not created and must not be used.
-		// TODO: add error handling
+		/* Queue was not created and must not be used.
+		 * Without a queue no messages will be posted.
+		 * It is up to the routines posting a message to do error checking
+		 */
 		while(1) {
+			vTaskDelay(IDLE_WAIT_TIME_MS);
 
 		}
 	}
@@ -171,8 +175,8 @@ void UdsFlashProgramming_main(void * argument)
 			isMessageConsumed = true;
 		}
 
-		/* TODO: Remove this. There is currently a bug with CAN1.
-		 * that if two messages are sent basck-to back the
+		/* TODO: There is currently a bug with the way the isotp stack is used.
+		 * If two messages are sent basck-to back the
 		 * initial buffer is over written. This means that
 		 * we only get the last message sent.
 		 *
@@ -183,6 +187,8 @@ void UdsFlashProgramming_main(void * argument)
 		 *
 		 * Expected result: 3 negative messages in CANoe.
 		 * Current result: A single message in CANoe.
+		 *
+		 * Give a 1 tick delay to allow the send task to handle the current message
 		 */
 		vTaskDelay(1);
 
@@ -238,6 +244,7 @@ void UdsFlashProgramming_main(void * argument)
 						//TODO: JASH: Set the status bits to programming not OKAY
 					} else {
 						// TODO handle error condition
+						// negative response stay in ready for erase.
 					}
 				}
 			}
@@ -246,7 +253,7 @@ void UdsFlashProgramming_main(void * argument)
 			case FL_STATE_ERASE:
 			{
 				uint32_t size = eraseBlockSize;
-				// TODO: address and size must be 16 bytes for P flash and 8 for D Flash
+				// NOTE: address and size must be 16 bytes for P flash and 8 for D Flash
 				// INterrupts must be disabled.
 				INT_SYS_DisableIRQGlobal();
 				GPIO_DEBUG_FLASH_ERASE_SECTOR_START;
@@ -295,8 +302,7 @@ void UdsFlashProgramming_main(void * argument)
 				{
 					isMessageConsumed = true;
 					// save start address and size
-					// TODO: Does format need to be handled?
-					// Data is expected to be uncompressed unencrypted, handled in UDS_parse()
+					// Data is expected to be uncompressed unencrypted, format checking handled in UDS_parse()
 					addressStart = messageIn.payload.reqDownload.start_address;
 					addressCurrent = addressStart;
 					downloadBytesRequested = messageIn.payload.reqDownload.size;
@@ -331,8 +337,9 @@ void UdsFlashProgramming_main(void * argument)
 						transferActive = true;
 						waitTime = NO_WAIT_TIME;
 					} else {
-						// TODO: handle failure case, either no download requested, or more data than requested
 						// NOTE: shouldn't get here due to condition handling in ECP_UDS.c::UDS_parse()
+						// UDS 1014 - negative response with generalProgrammingFailure if error detected during erase/write.
+						NegativeResponseMessage(TransferData, GeneralPromgrammingFailure);
 					}
 				}
 				else if(currentMessage == FL_MESS_TRANSFER_EXIT)
@@ -438,7 +445,7 @@ void UdsFlashProgramming_main(void * argument)
 					}
 					// TODO add signature
 
-					checkMemory();
+					checkMemoryCRC();
 
 					if (flashStatus) {
 						// there was an issue with flash
@@ -462,8 +469,7 @@ void UdsFlashProgramming_main(void * argument)
 				{
 					isMessageConsumed = true;
 					// save start address and size
-					// TODO: Does format need to be handled?
-					// Data is expected to be uncompressed unencrypted, handled in UDS_parse()
+					// Data is expected to be uncompressed unencrypted, format checking handled in UDS_parse()
 					addressStart = messageIn.payload.reqDownload.start_address;
 					addressCurrent = addressStart;
 					downloadBytesRequested = messageIn.payload.reqDownload.size;
@@ -634,7 +640,7 @@ int UdsFlashProgramming_SendMessage(fl_message_t* message)
 	if(FL_message_queue != 0) {
 		if (xQueueSend( FL_message_queue, message, 0 ) == pdTRUE) {
 			ret_val = STATUS_SUCCESS;
-			// TODO use task delay to give UdsFlashProgram task chance to run and process message
+			// use task delay to give UdsFlashProgram task chance to run and process message
 			vTaskDelay(1);
 		}
 	}
@@ -780,14 +786,14 @@ void exitTransferData()
 }
 
 /**
- * checkMemory()
+ * checkMemoryCRC()
  *
  * Check the memory from the flash writing
  *
  * These currently need to be implemented for the
  * CRC and security Hash/signature
  */
-void checkMemory()
+void checkMemoryCRC()
 {
 	/*Check the data at the block we wrote */
 
@@ -803,9 +809,5 @@ void checkMemory()
 		//SEGGER_RTT_printf(0,"CRC Passed !!!! %d\n", localCRC);
 		memoryCheckStatus &= ~CHECK_VERIF_CRC_CHECK_FAILED;
 	}
-
-	// TODO implement Signature
-
-
 }
 
