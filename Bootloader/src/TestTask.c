@@ -292,6 +292,11 @@ void TestTask_main(void * argument)
 	// *** end TEST code
 
 
+	//TODO: JASH: testing: We want a to send a command that will get a response larger than 1 message
+	// We expect the message will be sent once per 1 ms.
+	// Just call the ISOSEND STACK DIRECTLY.
+	// We could set the GPIO here to high and view the CAN bus to see when the messages are being sent out.
+
 	while(1)
 	{
 		//wait here

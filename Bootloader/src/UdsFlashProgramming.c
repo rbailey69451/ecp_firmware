@@ -70,7 +70,6 @@ typedef enum fl_state {
 	FL_STATE_WRITE,
 	FL_STATE_READY_FOR_CHECK_MEMORY,
 	FL_STATE_READY_FOR_COMPATIBILITY,
-	FL_STATE_ABORT,
 } fl_state_t;
 
 static uint32_t addressStart = 0;
@@ -236,7 +235,7 @@ void UdsFlashProgramming_main(void * argument)
 						// clear any erase error in status
 						flashStatus &= ~EraseError;
 						GPIO_DEBUG_FLASH_ERASE_ALL_START;
-						//TODO: Set the status bits to programming not OKAY
+						//TODO: JASH: Set the status bits to programming not OKAY
 					} else {
 						// TODO handle error condition
 					}
@@ -276,13 +275,13 @@ void UdsFlashProgramming_main(void * argument)
 						status[1] = eraseAddressIndex;
 						PositiveResponseMessageRoutineControl(StartRoutinePPR, RoutineEraseMemory, status, sizeof(status));
 						currentState = FL_STATE_READY_FOR_PROGRAMMING;
-						// TODO: Need to set memory bit to erased
+						// TODO JASH: Need to set memory bit to erased
 						CRCUtil_Init();
 					}
 					else
 					{
 						currentState = FL_STATE_READY_FOR_PROGRAMMING;
-						// TODO: Need to set memory bit to erased
+						// TODO JASH: Need to set memory bit to erased
 						CRCUtil_Init();
 					}
 					waitTime = IDLE_WAIT_TIME_MS;
@@ -502,9 +501,6 @@ void UdsFlashProgramming_main(void * argument)
 				}
 				break;
 
-			case FL_STATE_ABORT:
-				//TODO:
-				break;
 			default:
 				currentState = FL_STATE_IDLE;
 				waitTime = IDLE_WAIT_TIME_MS;
@@ -777,7 +773,7 @@ void exitTransferData()
 		transferHoldSize = 0;
 		transferHoldNotEmpty = false;
 	}
-	// TODO: mark memory status as unerased
+	// TODO: JASH: mark memory status as unerased -- Be aware of multi-segments
 	downloadActive = false;
 	// end of download
 	GPIO_DEBUG_FLASH_PROG_ALL_END;

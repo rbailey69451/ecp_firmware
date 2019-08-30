@@ -54,6 +54,9 @@ TaskHandle_t	ECP_UDS1 = NULL;
 uint8_t sleep_flag;
 
 /*Store data into PFLASH*/
+//TODO: JASH: Change to version_buffer
+//TODO: JASH: Add year and data/week
+//TODO: Put this structure in shared code, but use #defines that are separated by projects
 const pFLashData_t pFlashData __attribute__((section(".flash_buffer"))) =
 {
 	.dataStruct =
@@ -106,7 +109,7 @@ void rtos_start( void )
 	/******************************************************
 	 *                   Run BootManager                  *
 	 ******************************************************/
-	//TODO: Un-comment this code.
+	//TODO: JASH: Un-comment this code.
 	//For debug purposes, we are commenting out this code so the application will not boot.
 	//BootManager_main();
 

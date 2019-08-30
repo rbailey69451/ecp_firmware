@@ -41,7 +41,7 @@ SET(SRC
 	src/rtos.c
 	src/osif_freertos.c
 	src/UdsFlashProgramming.c
-    src/securityAccess.c
+    
     src/TestTask.c
     src/BootManager.c
     src/MD5.c
@@ -71,6 +71,7 @@ SET(SRC
     ${SHRD}/FlashAccess.c
     ${SHRD}/pFlashStorage.c
     ${SHRD}/S32K144_Functions.c
+    ${SHRD}/securityAccess.c
 	)
 
 include_directories(

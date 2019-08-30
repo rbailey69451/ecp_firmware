@@ -27,7 +27,6 @@
 // VANTEON ADDED
 #ifdef FLASHLOADER
 #include "UdsFlashProgramming.h"
-// TODO: Should Security be in shared code ??
 #include "securityAccess.h"
 #include "queue.h" //Used for testing Message Queues (Possibly useful for future Dev)
 #endif
@@ -254,15 +253,18 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 			switch (data[1])
 			{
 				case HardResetPPR:
-					// TODO: send positive response first and wait before reset
+					PositiveResponseMessageSimple(0x51, data[1]);
 					vTaskDelay ( RESET_WAIT );
 					S32K144_SystemSoftwareReset();
+
 					break;
 				case HardResetNPPR:
 					// no response needed just reset
 					vTaskDelay ( RESET_WAIT );
 					S32K144_SystemSoftwareReset();
 					break;
+				default:
+					NegativeResponseMessage(EcuReset,SubFunctionNotSupported);
 			}
 			break;
 		case CommunicationControl:
@@ -341,6 +343,7 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 				{
 					// Requirements: UDS-646
 #ifdef FLASHLOADER
+					//TODO: JASH look into how they select different security modes!
 					SecurityAccessResponse_t outputResponse;
 					uint16_t seed = securityAccess_RequestSeed(SA_ECU_FLASH_MEMORY_REPROGRAMMING,&outputResponse);
 
@@ -464,6 +467,7 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 					}
 					case HardwareVersionInformation:
 					{
+						//TODO: JASH: HARDWARE VERSION should come from EEPROM
 						uint8_t HWdata[3];
 						HWdata[0] = HWYEAR;
 						HWdata[1] = HWWEEK;
@@ -473,6 +477,7 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 					}
 					case SoftwareVersionInformation:
 					{
+						//TODO:JASH Use the data stored in pFlashStorage.c/.h
 						uint8_t SWdata[3];
 						SWdata[0] = SWYEAR;
 						SWdata[1] = SWWEEK;
@@ -482,6 +487,7 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 					}
 					case BootSoftwareVersionInformation:
 					{
+						//TODO:JASH Use the data stored in pFlashStorage.c/.h
 						// TODO: Should this be different than Above SW version??
 						uint8_t SWdata[3];
 						SWdata[0] = SWYEAR;
