@@ -67,6 +67,7 @@ SET(SRC
     ${SHRD}/FlashAccess.c
     ${SHRD}/pFlashStorage.c
     ${SHRD}/S32K144_Functions.c
+    ${SHRD}/securityAccess.c
 	)
 
 include_directories(

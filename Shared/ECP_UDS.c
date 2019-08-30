@@ -21,7 +21,7 @@
 #include "isotp_user.h"
 #include "isotp.h"
 #include "ECP_UDS.h"
-
+#include "securityAccess.h"
 
 #include "ConfigSettings.h"
 #include "semphr.h"
@@ -29,7 +29,6 @@
 // VANTEON ADDED
 #ifdef FLASHLOADER
 #include "UdsFlashProgramming.h"
-#include "securityAccess.h"
 #include "queue.h" //Used for testing Message Queues (Possibly useful for future Dev)
 #endif
 // end VANTEON ADDED
