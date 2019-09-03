@@ -30,14 +30,15 @@ typedef struct {
 	uint32_t StartAddress;
 	uint32_t Length;
 	uint32_t FlashBlockSize;		// FEATURE_FLS_PF_BLOCK_SECTOR_SIZE for Program Flash and FEATURE_FLS_DF_BLOCK_SECTOR_SIZE for Data flash
+	uint8_t  Erasable;				// 1 means that the logical block can be erased and reporgrammed
 }MemoryIndexMap;
 
-#define MEMORY_INDEX_MAP_SIZE 1
+#define MEMORY_INDEX_MAP_SIZE 2
 // Start address and size must be based on sectors size of 4096 (0x1000)
-MemoryIndexMap fl_MemoryIndexMap[1] = {
-		// Logical Block Index				Start addr		Size			Flash erase sector Size
-		{ MemoryAddressIndexBootlock, 		0x00000000, 	0x00040000,		FEATURE_FLS_PF_BLOCK_SECTOR_SIZE},
-		{ MemoryAddressIndexApplication, 	0x00040000, 	0x00040000,		FEATURE_FLS_PF_BLOCK_SECTOR_SIZE},
+MemoryIndexMap fl_MemoryIndexMap[MEMORY_INDEX_MAP_SIZE] = {
+		// Logical Block Index				Start addr		Size			Flash erase sector Size				Erasable
+		{ MemoryAddressIndexBootlock, 		0x00000000, 	0x00040000,		FEATURE_FLS_PF_BLOCK_SECTOR_SIZE,	0	},
+		{ MemoryAddressIndexApplication, 	0x00040000, 	0x00040000,		FEATURE_FLS_PF_BLOCK_SECTOR_SIZE,	1	},
 };
 
 
@@ -126,7 +127,7 @@ static uint32_t numMessages = 0;
 
 /* static functions */
 static void UdsFlashProgramming_BufferPoolInit ( void );
-static bool UdsFlashProgramming_GetMemoryMap( uint16_t index, uint32_t * startAddress, uint32_t * Length, uint32_t * blockSize);
+static MemoryIndexMap * UdsFlashProgramming_GetMemoryMap( uint16_t index);
 void exitTransferData();
 void checkMemoryCRC();
 
@@ -229,9 +230,13 @@ void UdsFlashProgramming_main(void * argument)
 				if(currentMessage == FL_MESS_ERASE)
 				{
 					isMessageConsumed = true;
+					MemoryIndexMap * eraseMemoryMap = NULL;
 					// get start address and length to erase from memory map
 					eraseAddressIndex = messageIn.payload.erase.index;
-					if (UdsFlashProgramming_GetMemoryMap(eraseAddressIndex, &eraseAddress, &eraseSize, &eraseBlockSize)) {
+					if (((eraseMemoryMap = UdsFlashProgramming_GetMemoryMap(eraseAddressIndex)) != NULL) && eraseMemoryMap->Erasable) {
+						eraseAddress = eraseMemoryMap->StartAddress;
+						eraseSize = eraseMemoryMap->Length;
+						eraseBlockSize = eraseMemoryMap->FlashBlockSize;
 						/* We are about to write the fingerprint. Which means the software no longer matches the
 						 * fingerprint. Therefore we will set the status to invalid.
 						 */
@@ -355,6 +360,7 @@ void UdsFlashProgramming_main(void * argument)
 					downloadActive = false;
 					exitTransferData();
 					currentState = FL_STATE_READY_FOR_CHECK_MEMORY;
+					waitTime = IDLE_WAIT_TIME_MS;
 				}
 			}
 			break;
@@ -736,19 +742,16 @@ void UdsFlashProgramming_ReturnBufferToPool ( data_buffer_t * buffer )
 *
  * Function: UdsFlashProgramming_GetMemoryMap
  * Input: 	memory address index
- * Return: 	1 if valid index, startAddress and Length return, 0 if index is invalid startAddress and Length unchanged
+ * Return: 	pointer to memory map if valid index, startAddress and Length return, NULL if index is invalid
  * Notes:
  */
-static bool UdsFlashProgramming_GetMemoryMap( uint16_t index, uint32_t * startAddress, uint32_t * Length, uint32_t * blockSize)
+static MemoryIndexMap * UdsFlashProgramming_GetMemoryMap( uint16_t index)
 {
-	bool found = false;
+	MemoryIndexMap * found = NULL;
 
 	for (int i=0; i < MEMORY_INDEX_MAP_SIZE; i++ ) {
 		if (fl_MemoryIndexMap[i].index == index) {
-			if (startAddress != NULL ) *startAddress = fl_MemoryIndexMap[i].StartAddress;
-			if (Length != NULL) *Length = fl_MemoryIndexMap[i].Length;
-			if (blockSize != NULL ) *blockSize = fl_MemoryIndexMap[i].FlashBlockSize;
-			found = true;
+			found = &fl_MemoryIndexMap[i];
 			break;
 		}
 	}
