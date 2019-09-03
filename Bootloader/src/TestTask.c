@@ -289,6 +289,15 @@ void TestTask_main(void * argument)
 		vTaskDelay(pdMS_TO_TICKS(1));
 	}
 
+
+	vTaskDelay(pdMS_TO_TICKS(10));
+
+	/* The session completes with a call for restart */
+//	p = 0;
+//	UdsMessage.data[p++] = EcuReset;
+//	UdsMessage.data[p++] = 1;
+//	UdsMessage.size = p;
+//	UDS_SendMessage(&UdsMessage);
 	// *** end TEST code
 
 

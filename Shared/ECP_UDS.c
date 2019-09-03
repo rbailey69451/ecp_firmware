@@ -94,6 +94,7 @@ void PositiveResponseMessageTransferExit( void );
 void PositiveResponseMessageSimple(uint8_t ServiceID, uint8_t SubFunction);
 bool security_isAccessTypeRequestSeed(uint8_t accessType);
 SecurityAccessTypes_t security_AccessToSecurityAccessType(uint8_t accessType);
+void checkAndSendRestartMessage();
 // END VANTEON ADDED
 /*--CODE--*/
 
@@ -157,6 +158,10 @@ void IMI_UDS(void * argument)
 #endif
 	//END VANTEON ADDED
 
+	/* Depending on what caused the processor to restart
+	 * we may need to send a positive response.
+	 */
+	checkAndSendRestartMessage();
 	for( ;; )
 	{
 		/* Poll link to handle multiple frame transmission */
@@ -226,7 +231,8 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 				case ProgrammingSessionPPR:
 					UDSMode = ProgrammingSession;
 					ConfigSettings_SetSessionControl(UDSMode);
-					PositiveResponseMessageDiagnosticSessionControl(ProgrammingSessionPPR);
+					ConfigSettings_SetReasonForRestart(RestartReason_SessionControl_DefaultSession);
+					NegativeResponseMessage(DiagnosticSessionControl, RequestCorrectRecievedResponsePending);
 					resetRequired =true;
 					break;
 				case ProgrammingSessionNPPR:
@@ -250,7 +256,6 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 
 			if (resetRequired) {
 				vTaskDelay ( RESET_WAIT );
-				// TDOD Add close socket
 				S32K144_SystemSoftwareReset();
 			}
 		}
@@ -259,7 +264,8 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 			switch (data[1])
 			{
 				case HardResetPPR:
-					PositiveResponseMessageSimple(0x51, data[1]);
+					ConfigSettings_SetReasonForRestart(RestartReason_ECUReset_HardReset);
+					NegativeResponseMessage(EcuReset, RequestCorrectRecievedResponsePending);
 					vTaskDelay ( RESET_WAIT );
 					S32K144_SystemSoftwareReset();
 
@@ -1286,5 +1292,27 @@ SecurityAccessTypes_t security_AccessToSecurityAccessType(uint8_t accessType)
 	}
 
 	return type;
+}
+
+void checkAndSendRestartMessage()
+{
+	switch(ConfigSettings_GetReasonForRestart())
+	{
+	//case RestartReason_ClearReason:
+	case RestartReason_None:
+		break;
+	case RestartReason_ECUReset_HardReset:
+		PositiveResponseMessageSimple(0x51, HardResetPPR);
+		ConfigSettings_SetReasonForRestart(RestartReason_ClearReason);
+		break;
+	case RestartReason_SessionControl_DefaultSession:
+		PositiveResponseMessageDiagnosticSessionControl(ProgrammingSessionPPR);
+		ConfigSettings_SetReasonForRestart(RestartReason_ClearReason);
+		break;
+	default:
+		ConfigSettings_SetReasonForRestart(RestartReason_ClearReason);
+		break;
+	}
+
 }
 // END VANTEON ADDED

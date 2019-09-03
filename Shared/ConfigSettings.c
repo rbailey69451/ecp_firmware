@@ -36,6 +36,7 @@ typedef struct __attribute__ ((packed))
 	uint32_t DiagnosticSpecificationInformation;
 	uint8_t ECUSerialNumber[SERIAL_NUMBER_SIZE]; //10 bytes A0010023099 page 36
 	HardwareVersion_t HardwareVerion;
+	RestartReason_t ReasonForRestart; //Flash-179
 
 	/******** READ ME: ***********
 	 * In production Data should only be added to the end of the EEPROM To
@@ -262,6 +263,16 @@ void ConfigSettings_SetStatusInformation(uint32_t logicalBlk, StatusInformationC
 	writeEEPROM();
 }
 
+void ConfigSettings_SetReasonForRestart(RestartReason_t reason)
+{
+	EEPROMData.ReasonForRestart = reason;
+	writeEEPROM();
+}
+
+RestartReason_t ConfigSettings_GetReasonForRestart()
+{
+	return EEPROMData.ReasonForRestart;
+}
 
 
 /* Private Function implementations */

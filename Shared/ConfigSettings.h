@@ -34,6 +34,14 @@ typedef enum
 
 typedef enum
 {
+	RestartReason_None = 0,
+	RestartReason_ClearReason = 0,
+	RestartReason_SessionControl_DefaultSession,
+	RestartReason_ECUReset_HardReset,
+} RestartReason_t;
+
+typedef enum
+{
 	LogicalBlk_SetSoftwareValid,
 	LogicalBlk_SetSoftwareInvalid,
 	LogicalBlk_SetSoftwareMismatch,
@@ -84,4 +92,8 @@ void ConfigSettings_SetHardwareVersion(HardwareVersion_t *hardwareVersion);
 void ConfigSettings_GetHardwareVersion(HardwareVersion_t *hardwareVersionOut);
 
 void ConfigSettings_SetStatusInformation(uint32_t logicalBlk, StatusInformationCommand_t command);
+
+void ConfigSettings_SetReasonForRestart(RestartReason_t reason);
+RestartReason_t ConfigSettings_GetReasonForRestart();
+
 #endif /* CONFIGSETTINGS_H__ */
