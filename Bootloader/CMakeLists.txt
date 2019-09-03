@@ -63,6 +63,7 @@ SET(SHRD "../Shared")
 SET(SRC
 	${SRC}
 	${SHRD}/CAN1.c
+	${SHRD}/CAN2.c
 	${SHRD}/CANMapping.c
 	${SHRD}/ECP_UDS.c
 	${SHRD}/IMI_NM.c

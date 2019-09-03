@@ -83,7 +83,7 @@ uint32_t overallcrc = 0x2F764F27;
 uint8_t crcTestData[] = "123456789";
 #define CRC_TEST_RESULT  0x377A6011
 
-static UDS_message_t UdsMessage __attribute__((section(".buffer_ram")));
+static UDS_message_t UdsMessage;
 
 
 /* RTOS task that implements the UDS Application up date

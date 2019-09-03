@@ -304,14 +304,24 @@ void GoToSleep(void)
 
 void	isotpInit() {
 
-	uint8_t *buf = UDS_GetIsotpPhySendBuf();
+	// Initialize the isotp links
+
+	// Physical link
+	uint8_t *sendBuf = UDS_GetIsotpLinkSendBuf(&g_phylink);
+	uint8_t *recvBuf = UDS_GetIsotpLinkRecvBuf(&g_phylink);
     isotp_init_link(&g_phylink, PhyCanRspID,
-    				buf, UDS_GetIsotpPhySendBufSize(),
-					g_isotpPhyRecvBuf, sizeof(g_isotpPhyRecvBuf));
-    UDS_ReturnIsotpPhySendBuf();
+    				sendBuf, UDS_GetIsotpLinkSendBufSize(&g_phylink),
+					recvBuf, UDS_GetIsotpLinkRecvBufSize(&g_phylink));
+    UDS_ReturnIsotpLinkSendBuf(&g_phylink);
+    UDS_ReturnIsotpLinkRecvBuf(&g_phylink);
+    // function link
+    sendBuf = UDS_GetIsotpLinkSendBuf(&g_funclink);
+	recvBuf = UDS_GetIsotpLinkRecvBuf(&g_phylink);
     isotp_init_link(&g_funclink, PhyCanRspID,
-					g_isotpFuncSendBuf, sizeof(g_isotpFuncSendBuf),
-					g_isotpFuncRecvBuf, sizeof(g_isotpFuncRecvBuf));
+    				sendBuf, UDS_GetIsotpLinkSendBufSize(&g_funclink),
+					recvBuf, UDS_GetIsotpLinkRecvBufSize(&g_funclink));
+    UDS_ReturnIsotpLinkSendBuf(&g_funclink);
+    UDS_ReturnIsotpLinkRecvBuf(&g_funclink);
 
 
     /*
@@ -1020,7 +1030,7 @@ twobitValueDefines	get_status(controlTypeNames controlName)
                              const uint8_t* data, const uint8_t size)
     {
 
-    		FLEXCAN_DRV_Send(
+    		return FLEXCAN_DRV_Send(
     				CAN_INST_1,
     				STATUS3_TX_MB,
     			    &statData3,
@@ -1047,7 +1057,7 @@ int SendNmMessage(uint8_t MmMode , uint8_t DestinationID, uint8_t OpCodePt2)
 	payload3[4]=0;
 
 /*send IMI NM message*/
-	FLEXCAN_DRV_Send(
+	return FLEXCAN_DRV_Send(
 		CAN_INST_1,
 		STATUS4_TX_MB,
 	    &statData4,

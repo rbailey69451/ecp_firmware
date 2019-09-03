@@ -43,7 +43,7 @@ MemoryIndexMap fl_MemoryIndexMap[1] = {
 /* Data buffer pool */
 // TODO: Determine correct size for each buffer
 // Flash-1028: The Flashloader shall provide a diagnostic communication input buffer size of at least 4094 Byte.
-#define BUFFER_SIZE 4094
+#define BUFFER_SIZE 4096
 #define BUFFERS_IN_POOL	1
 #define BUFFER_FREE   1
 #define BUFFER_INUSE  0
@@ -245,8 +245,8 @@ void UdsFlashProgramming_main(void * argument)
 						flashStatus &= ~EraseError;
 						GPIO_DEBUG_FLASH_ERASE_ALL_START;
 					} else {
-						// TODO handle error condition
-						// negative response stay in ready for erase.
+						// FLASH-137 send RequestOutOfRange if address index is invalid
+						NegativeResponseMessage(RoutineControl, RequestOutOfRange);
 					}
 				}
 			}

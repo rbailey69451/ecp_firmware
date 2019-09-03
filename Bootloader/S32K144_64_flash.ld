@@ -52,8 +52,8 @@ MEMORY
 
   /* SRAM_L */
  /* m_data                (RW)  : ORIGIN = 0x1FFF8000, LENGTH = 0x00008000*/
- 	m_data                (RW)  : ORIGIN = 0x1FFF8000, LENGTH = 0x00004000
- 	m_buffer              (RW)  : ORIGIN = 0x1FFFC000, LENGTH = 0x00002000
+ 	m_data                (RW)  : ORIGIN = 0x1FFF8000, LENGTH = 0x00002000
+ 	m_buffer              (RW)  : ORIGIN = 0x1FFFA000, LENGTH = 0x00004000
 
   /* SRAM_U */
 /*  m_data_2              (RW)  : ORIGIN = 0x20000000, LENGTH = 0x00007000*/

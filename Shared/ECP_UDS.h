@@ -31,12 +31,6 @@
  */
 uint8_t	UDSMode,ComMode,TesterPresentStat,DTCSetting;
 
-int UDS_init();
-void IMI_UDS(void * argument);
-int UDS_GetIsotpPhySendBufSize();
-uint8_t * UDS_GetIsotpPhySendBuf();
-void UDS_ReturnIsotpPhySendBuf();
-
 /* Diagnostic Session Types */
 typedef enum {
 	DefaultSession,
@@ -244,12 +238,17 @@ typedef enum {
 /* Alloc IsoTpLink  */
 IsoTpLink g_phylink, g_funclink;
 
-/* Allocate send and receive buffer  in RAM */
-// Flash-1028: The Flashloader shall provide a diagnostic communication input buffer size of at least 4094 Byte.uint8_t g_isotpPhyRecvBuf[512];
-uint8_t g_isotpPhyRecvBuf[512];
-/* currently functional addressing is not supported with multi-frame messages */
-uint8_t g_isotpFuncRecvBuf[8];
-uint8_t g_isotpFuncSendBuf[8];
+
+int UDS_init();
+void IMI_UDS(void * argument);
+// exported buffer access fucntions
+int UDS_GetIsotpLinkSendBufSize(IsoTpLink * link);
+uint8_t * UDS_GetIsotpLinkSendBuf(IsoTpLink * link);
+void UDS_ReturnIsotpLinkSendBuf(IsoTpLink * link);
+int UDS_GetIsotpLinkRecvBufSize(IsoTpLink * link);
+uint8_t * UDS_GetIsotpLinkRecvBuf(IsoTpLink * link);
+void UDS_ReturnIsotpLinkRecvBuf(IsoTpLink * link);
+
 
 //VANTEON ADDED
 // exported Response functions
