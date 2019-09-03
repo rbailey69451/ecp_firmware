@@ -32,6 +32,18 @@ typedef enum
 	isMemeoryErased = 0x08,
 }statusInformationBits_t;
 
+typedef enum
+{
+	LogicalBlk_SetSoftwareValid,
+	LogicalBlk_SetSoftwareInvalid,
+	LogicalBlk_SetSoftwareMismatch,
+	LogicalBlk_SetSoftwareNoMismatch,
+	LogicalBlk_SetHardwareMismatch,
+	LogicalBlk_SetHardwareNoMismatch,
+	LogicalBlk_SetMemeoryErased,
+	LogicalBlk_SetMemeoryProgrammed,
+}StatusInformationCommand_t;
+
 typedef struct __attribute__ ((packed))
 {
 	uint16_t SupplierIdentification;
@@ -64,7 +76,6 @@ void ConfigSettings_SetSolenoidMap(uint8_t* solenoidMap);
 DiagnosticSessionTypes ConfigSettings_GetSessionControl();
 void ConfigSettings_SetSessionControl(DiagnosticSessionTypes value);
 uint8_t ConfigSettings_GetLogicalBlock1_StatusInformation();
-void ConfigSettings_SetLogicalBlock1_StatusInformation(uint8_t value);
 
 int ConfigSettings_SetFingerPrint(uint8_t logicalBlock, uint8_t * fingerPrint);
 void ConfigSettings_GetFingerPrints(uint8_t * fingerPrintsOut);
@@ -72,4 +83,5 @@ void ConfigSettings_GetFingerPrints(uint8_t * fingerPrintsOut);
 void ConfigSettings_SetHardwareVersion(HardwareVersion_t *hardwareVersion);
 void ConfigSettings_GetHardwareVersion(HardwareVersion_t *hardwareVersionOut);
 
+void ConfigSettings_SetStatusInformation(uint32_t logicalBlk, StatusInformationCommand_t command);
 #endif /* CONFIGSETTINGS_H__ */

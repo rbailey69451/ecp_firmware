@@ -231,7 +231,10 @@ void UdsFlashProgramming_main(void * argument)
 					// get start address and length to erase from memory map
 					eraseAddressIndex = messageIn.payload.erase.index;
 					if (UdsFlashProgramming_GetMemoryMap(eraseAddressIndex, &eraseAddress, &eraseSize, &eraseBlockSize)) {
-						/* The first thing we need to do is write the FingerPrint */
+						/* We are about to write the fingerprint. Which means the software no longer matches the
+						 * fingerprint. Therefore we will set the status to invalid.
+						 */
+						ConfigSettings_SetStatusInformation(MemoryAddressIndexApplication, LogicalBlk_SetSoftwareInvalid);
 						ConfigSettings_SetFingerPrint(eraseAddressIndex, FingerPrint);
 
 						/* Get ready to switch states */
@@ -241,7 +244,6 @@ void UdsFlashProgramming_main(void * argument)
 						// clear any erase error in status
 						flashStatus &= ~EraseError;
 						GPIO_DEBUG_FLASH_ERASE_ALL_START;
-						//TODO: JASH: Set the status bits to programming not OKAY
 					} else {
 						// FLASH-137 send RequestOutOfRange if address index is invalid
 						NegativeResponseMessage(RoutineControl, RequestOutOfRange);
@@ -282,13 +284,17 @@ void UdsFlashProgramming_main(void * argument)
 						status[1] = eraseAddressIndex;
 						PositiveResponseMessageRoutineControl(StartRoutinePPR, RoutineEraseMemory, status, sizeof(status));
 						currentState = FL_STATE_READY_FOR_PROGRAMMING;
-						// TODO JASH: Need to set memory bit to erased
+
+						/* The memory is now erased */
+						ConfigSettings_SetStatusInformation(MemoryAddressIndexApplication, LogicalBlk_SetMemeoryErased);
+
 						CRCUtil_Init();
 					}
 					else
 					{
 						currentState = FL_STATE_READY_FOR_PROGRAMMING;
-						// TODO JASH: Need to set memory bit to erased
+						/* The memory is now erased */
+						ConfigSettings_SetStatusInformation(MemoryAddressIndexApplication, LogicalBlk_SetMemeoryErased);
 						CRCUtil_Init();
 					}
 					waitTime = IDLE_WAIT_TIME_MS;
@@ -436,6 +442,9 @@ void UdsFlashProgramming_main(void * argument)
 			{
 				if(currentMessage == FL_MESS_CHECK)
 				{
+					/* The Application is now programmed, so set the bit */
+					ConfigSettings_SetStatusInformation(MemoryAddressIndexApplication, LogicalBlk_SetMemeoryProgrammed);
+
 					isMessageConsumed = true;
 					memoryCheckActive = true;
 					memoryCheckCRC = 0;
@@ -451,8 +460,9 @@ void UdsFlashProgramming_main(void * argument)
 						// there was an issue with flash
 						memoryCheckStatus |= CHECK_VERIF_READ_WRITE_MEM_FAILURE;
 					} else {
-						// Clear falsh failure bit
+						// Clear flash failure bit
 						memoryCheckStatus &= ~CHECK_VERIF_READ_WRITE_MEM_FAILURE;
+						ConfigSettings_SetStatusInformation(MemoryAddressIndexApplication, LogicalBlk_SetSoftwareValid);
 					}
 
 					// Send positive response
@@ -496,6 +506,8 @@ void UdsFlashProgramming_main(void * argument)
 					isMessageConsumed = true;
 					//TODO: Perform hardware Software compatibility check here
 
+					ConfigSettings_SetStatusInformation(MemoryAddressIndexApplication, LogicalBlk_SetHardwareNoMismatch);
+					ConfigSettings_SetStatusInformation(MemoryAddressIndexApplication, LogicalBlk_SetSoftwareNoMismatch);
 					// Send positive response
 					// Positive response status table 78 in A0010023099_2018_07
 					uint8_t status[1];
@@ -779,7 +791,6 @@ void exitTransferData()
 		transferHoldSize = 0;
 		transferHoldNotEmpty = false;
 	}
-	// TODO: JASH: mark memory status as unerased -- Be aware of multi-segments
 	downloadActive = false;
 	// end of download
 	GPIO_DEBUG_FLASH_PROG_ALL_END;

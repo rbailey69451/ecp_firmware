@@ -190,24 +190,12 @@ uint8_t ConfigSettings_GetLogicalBlock1_StatusInformation()
 	return EEPROMData.FingerPrint[1].statusInformation;
 }
 
-/**
- * Set the Status Information
- *
- * @param value to write.
- */
-void ConfigSettings_SetLogicalBlock1_StatusInformation(uint8_t value)
-{
-	EEPROMData.FingerPrint[1].statusInformation = value;
-	writeEEPROM();
-}
 
 int ConfigSettings_SetFingerPrint(uint8_t logicalBlock, uint8_t * fingerPrint)
 {
 	int status = STATUS_SUCCESS;
 	if(logicalBlock >= 0 && logicalBlock < NUMBER_OF_LOGICAL_BLOCKS)
 	{
-		//Software Mismatch and Hardware Mismatch
-		EEPROMData.FingerPrint[logicalBlock].statusInformation = 5;
 		memcpy(&EEPROMData.FingerPrint[logicalBlock].fingerPrint, fingerPrint, sizeof(FingerPrint_t));
 		writeEEPROM();
 	}
@@ -242,6 +230,37 @@ void ConfigSettings_GetHardwareVersion(HardwareVersion_t *hardwareVersionOut)
 	memcpy(hardwareVersionOut, &EEPROMData.HardwareVerion, sizeof(HardwareVersion_t));
 }
 
+void ConfigSettings_SetStatusInformation(uint32_t logicalBlk, StatusInformationCommand_t command)
+{
+	switch(command)
+	{
+		case LogicalBlk_SetSoftwareValid:
+			EEPROMData.FingerPrint[logicalBlk].statusInformation |= 0x1;
+			break;
+		case LogicalBlk_SetSoftwareInvalid:
+			EEPROMData.FingerPrint[logicalBlk].statusInformation &= 0xFE;
+			break;
+		case LogicalBlk_SetSoftwareMismatch:
+			EEPROMData.FingerPrint[logicalBlk].statusInformation |= 0x2;
+			break;
+		case LogicalBlk_SetSoftwareNoMismatch:
+			EEPROMData.FingerPrint[logicalBlk].statusInformation &= 0xFD;
+			break;
+		case LogicalBlk_SetHardwareMismatch:
+			EEPROMData.FingerPrint[logicalBlk].statusInformation |= 0x4;
+			break;
+		case LogicalBlk_SetHardwareNoMismatch:
+			EEPROMData.FingerPrint[logicalBlk].statusInformation &= 0xFB;
+			break;
+		case LogicalBlk_SetMemeoryErased:
+			EEPROMData.FingerPrint[logicalBlk].statusInformation |= 0x8;
+			break;
+		case LogicalBlk_SetMemeoryProgrammed:
+			EEPROMData.FingerPrint[logicalBlk].statusInformation &= 0xF7;
+			break;
+	}
+	writeEEPROM();
+}
 
 
 
@@ -302,3 +321,5 @@ void readOnlyVersionAndSize()
 	int address = FlashAccess_GetEmulatedEEPROMStartAddress();
 	memcpy(&EEPROMData,(void *)address,VERSION_AND_SIZE_SIZE);
 }
+
+
