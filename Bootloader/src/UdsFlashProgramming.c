@@ -36,6 +36,7 @@ typedef struct {
 // Start address and size must be based on sectors size of 4096 (0x1000)
 MemoryIndexMap fl_MemoryIndexMap[1] = {
 		// Logical Block Index				Start addr		Size			Flash erase sector Size
+		{ MemoryAddressIndexBootlock, 		0x00000000, 	0x00040000,		FEATURE_FLS_PF_BLOCK_SECTOR_SIZE},
 		{ MemoryAddressIndexApplication, 	0x00040000, 	0x00040000,		FEATURE_FLS_PF_BLOCK_SECTOR_SIZE},
 };
 
