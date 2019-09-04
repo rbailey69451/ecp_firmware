@@ -316,7 +316,7 @@ void	isotpInit() {
     UDS_ReturnIsotpLinkRecvBuf(&g_phylink);
     // function link
     sendBuf = UDS_GetIsotpLinkSendBuf(&g_funclink);
-	recvBuf = UDS_GetIsotpLinkRecvBuf(&g_phylink);
+	recvBuf = UDS_GetIsotpLinkRecvBuf(&g_funclink);
     isotp_init_link(&g_funclink, PhyCanRspID,
     				sendBuf, UDS_GetIsotpLinkSendBufSize(&g_funclink),
 					recvBuf, UDS_GetIsotpLinkRecvBufSize(&g_funclink));
@@ -1030,12 +1030,21 @@ twobitValueDefines	get_status(controlTypeNames controlName)
                              const uint8_t* data, const uint8_t size)
     {
 
+    	if ((arbitration_id == FunCanID) || ( arbitration_id == PhyCanRspID)) {
     		return FLEXCAN_DRV_Send(
     				CAN_INST_1,
     				STATUS3_TX_MB,
     			    &statData3,
 					arbitration_id,
 					data);
+    	} else {
+    		return FLEXCAN_DRV_Send(
+    				CAN_INST_2,
+    				STATUS3_TX_MB,
+    			    &statData3,
+					arbitration_id,
+					data);
+    	}
     }
 
     /* required, return system tick, unit is millisecond */
