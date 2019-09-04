@@ -45,10 +45,10 @@ M_VECTOR_RAM_SIZE = DEFINED(__flash_vector_table__) ? 0x0 : 0x0400;
 MEMORY
 {
   /* Flash */
-  m_interrupts          (RX)  : ORIGIN = 0x00000000, LENGTH = 0x00000400
-  m_flash_config        (RX)  : ORIGIN = 0x00000400, LENGTH = 0x00000010
-  m_flash_data          (RX)  : ORIGIN = 0x00000410, LENGTH = 0x00000100
-  m_text                (RX)  : ORIGIN = 0x00000510, LENGTH = 0x0003FAF0
+  m_interrupts          (RX)  : ORIGIN = 0x00040000, LENGTH = 0x00000400
+  m_flash_config        (RX)  : ORIGIN = 0x00040400, LENGTH = 0x00000010
+  m_flash_data          (RX)  : ORIGIN = 0x00040410, LENGTH = 0x00000100
+  m_text                (RX)  : ORIGIN = 0x00040510, LENGTH = 0x0003FAF0
 
   /* SRAM_L */
  /* m_data                (RW)  : ORIGIN = 0x1FFF8000, LENGTH = 0x00008000*/
