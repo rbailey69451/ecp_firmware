@@ -274,6 +274,29 @@ RestartReason_t ConfigSettings_GetReasonForRestart()
 	return EEPROMData.ReasonForRestart;
 }
 
+/**
+ * increment the Reprogramming attempt counter,
+ * and let the caller know if programming is still allowed or not.
+ *
+ * Return true if programming is allowed
+ * Return false if programming is not allowed
+ */
+bool ConfigSettings_IncrementReprogrammingAttemptCounter()
+{
+	bool isProgrammingAllowed = false;
+	if(MAX_REPROGRAM_ATTEMPT != EEPROMData.ReprogrammingAttemptCounter)
+	{
+		isProgrammingAllowed = true;
+		EEPROMData.ReprogrammingAttemptCounter++;
+		writeEEPROM();
+	}
+	return isProgrammingAllowed;
+}
+
+uint16_t ConfigSettings_GetReprogrammingAttemptCounter()
+{
+	return EEPROMData.ReprogrammingAttemptCounter;
+}
 
 /* Private Function implementations */
 

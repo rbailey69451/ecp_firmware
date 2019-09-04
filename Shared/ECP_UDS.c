@@ -545,6 +545,16 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 				DataIdentifier = ((uint16_t)data[1]) << 8 | ((uint16_t)data[2]);
 				switch(DataIdentifier)
 				{
+					case ReprogrammingAttemptCounter:
+					{
+						uint8_t buf[4];
+						uint16_t attempts = ConfigSettings_GetReprogrammingAttemptCounter();
+						buf[0] = (attempts >> 8) & 0xFF;
+						buf[1] = (attempts >> 0) & 0xFF;
+						buf[2] = (MAX_REPROGRAM_ATTEMPT >> 8) & 0xFF;
+						buf[2] = (MAX_REPROGRAM_ATTEMPT >> 0) & 0xFF;
+						PositiveResponseMessageReadDataByIdentifier(DataIdentifier, buf, 4);
+					}
 					case NumberOfAvailableDiscreteValueBytes:
 					{
 						uint8_t ECUDiscrete[1];

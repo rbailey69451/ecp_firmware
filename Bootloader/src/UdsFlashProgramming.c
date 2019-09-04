@@ -231,28 +231,38 @@ void UdsFlashProgramming_main(void * argument)
 				{
 					isMessageConsumed = true;
 					MemoryIndexMap * eraseMemoryMap = NULL;
-					// get start address and length to erase from memory map
-					eraseAddressIndex = messageIn.payload.erase.index;
-					if (((eraseMemoryMap = UdsFlashProgramming_GetMemoryMap(eraseAddressIndex)) != NULL) && eraseMemoryMap->Erasable) {
-						eraseAddress = eraseMemoryMap->StartAddress;
-						eraseSize = eraseMemoryMap->Length;
-						eraseBlockSize = eraseMemoryMap->FlashBlockSize;
-						/* We are about to write the fingerprint. Which means the software no longer matches the
-						 * fingerprint. Therefore we will set the status to invalid.
-						 */
-						ConfigSettings_SetStatusInformation(MemoryAddressIndexApplication, LogicalBlk_SetSoftwareInvalid);
-						ConfigSettings_SetFingerPrint(eraseAddressIndex, FingerPrint);
 
-						/* Get ready to switch states */
-						currentState = FL_STATE_ERASE;
-					    waitTime = NO_WAIT_TIME;
-						eraseSurpressPPR = messageIn.payload.erase.surpressPPR;
-						// clear any erase error in status
-						flashStatus &= ~EraseError;
-						GPIO_DEBUG_FLASH_ERASE_ALL_START;
-					} else {
-						// FLASH-137 send RequestOutOfRange if address index is invalid
-						NegativeResponseMessage(RoutineControl, RequestOutOfRange);
+					/* Increment the reprogramming attempt counter, and check if we can still reprogram */
+					if(ConfigSettings_IncrementReprogrammingAttemptCounter())
+					{
+						// get start address and length to erase from memory map
+						eraseAddressIndex = messageIn.payload.erase.index;
+						if (((eraseMemoryMap = UdsFlashProgramming_GetMemoryMap(eraseAddressIndex)) != NULL) && eraseMemoryMap->Erasable) {
+							eraseAddress = eraseMemoryMap->StartAddress;
+							eraseSize = eraseMemoryMap->Length;
+							eraseBlockSize = eraseMemoryMap->FlashBlockSize;
+							/* We are about to write the fingerprint. Which means the software no longer matches the
+							 * fingerprint. Therefore we will set the status to invalid.
+							 */
+							ConfigSettings_SetStatusInformation(MemoryAddressIndexApplication, LogicalBlk_SetSoftwareInvalid);
+							ConfigSettings_SetFingerPrint(eraseAddressIndex, FingerPrint);
+
+
+							/* Get ready to switch states */
+							currentState = FL_STATE_ERASE;
+							waitTime = NO_WAIT_TIME;
+							eraseSurpressPPR = messageIn.payload.erase.surpressPPR;
+							// clear any erase error in status
+							flashStatus &= ~EraseError;
+							GPIO_DEBUG_FLASH_ERASE_ALL_START;
+						} else {
+							// FLASH-137 send RequestOutOfRange if address index is invalid
+							NegativeResponseMessage(RoutineControl, RequestOutOfRange);
+						}
+					}
+					else
+					{
+						NegativeResponseMessage(RoutineControl, GeneralPromgrammingFailure);
 					}
 				}
 			}
@@ -520,6 +530,12 @@ void UdsFlashProgramming_main(void * argument)
 					uint8_t status[1];
 					status[0] = compatiblityCheckStatus;
 					PositiveResponseMessageRoutineControl(StartRoutinePPR, RoutineCheckCompatibilityDependencies, status, sizeof(status));
+
+					//TODO: Find proof that this needs to be here
+					/* If we dont change the session, than we will stay in boot mode
+					 * and keep booting into the FlashLoader
+					 */
+					ConfigSettings_SetSessionControl(DefaultSession);
 
 					currentState = FL_STATE_READY_FOR_ERASE;
 					waitTime = IDLE_WAIT_TIME_MS;
