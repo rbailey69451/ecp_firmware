@@ -24,6 +24,8 @@
 
 #define NUMBER_OF_LOGICAL_BLOCKS 2
 
+#define MAX_REPROGRAM_ATTEMPT 0xFFFF
+
 typedef enum
 {
 	isSoftwareValid = 0x01,
@@ -95,5 +97,8 @@ void ConfigSettings_SetStatusInformation(uint32_t logicalBlk, StatusInformationC
 
 void ConfigSettings_SetReasonForRestart(RestartReason_t reason);
 RestartReason_t ConfigSettings_GetReasonForRestart();
+
+bool ConfigSettings_IncrementReprogrammingAttemptCounter();
+uint16_t ConfigSettings_GetReprogrammingAttemptCounter();
 
 #endif /* CONFIGSETTINGS_H__ */
