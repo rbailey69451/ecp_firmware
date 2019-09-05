@@ -31,6 +31,7 @@
 #include "BootManager.h"
 #include "securityAccess.h"
 #include "FlashAccess.h"
+#include "bootloaderSeedKey.h"
 
 /*** VANTEON ADDED TEST CODE ****/
 void TestTask_main(void * argument);
@@ -108,6 +109,7 @@ void rtos_start( void )
     initVEPS();
     pFlashStorage_init();
     securityAccess_Init(); //Requires ConfigSettings
+    BootloaderSeedKey_Init();
     ret = UDS_init();
     if(ret != STATUS_SUCCESS)
 	{

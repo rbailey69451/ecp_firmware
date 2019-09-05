@@ -85,7 +85,7 @@ bool ConfigSettings_GetFalseAccessAttempt()
  *
  * @param input - The input value to be stored in NVM.
  */
-void ConfigSettings_SetFlaseAccessAttempt(bool input)
+void ConfigSettings_SetFalseAccessAttempt(bool input)
 {
 	EEPROMData.Security_FalseAccessAttempt = (uint8_t)input;
 	writeEEPROM();

@@ -78,7 +78,7 @@ typedef struct __attribute__ ((packed))
 
 int ConfigSettings_init();
 bool ConfigSettings_GetFalseAccessAttempt();
-void ConfigSettings_SetFlaseAccessAttempt(bool input);
+void ConfigSettings_SetFalseAccessAttempt(bool input);
 int ConfigSettings_GetExtraSeedValueForRand();
 void ConfigSettings_SetExtraSeedValueForRand(int value);
 void ConfigSettings_GetSolenoidMap(uint8_t* solenoidMap);
