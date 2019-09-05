@@ -75,10 +75,7 @@ bool isProgrammingRequestSet()
 bool isApplicationValid()
 {
 	bool ret = false;
-
-	uint8_t status = ConfigSettings_GetLogicalBlock1_StatusInformation();
-
-	if((status & 0x1) == 0x1)
+	if(ConfigSettings_GetLogicalBlock1_StatusInformation())
 	{
 		ret = true;
 	}

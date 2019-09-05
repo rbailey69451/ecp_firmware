@@ -473,8 +473,7 @@ void UdsFlashProgramming_main(void * argument)
 
 					checkMemoryCRC();
 
-					//if (flashStatus) {
-					if (0) {
+					if (flashStatus) {
 						// there was an issue with flash
 						memoryCheckStatus |= CHECK_VERIF_READ_WRITE_MEM_FAILURE;
 					} else {
