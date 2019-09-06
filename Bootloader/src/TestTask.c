@@ -15,6 +15,8 @@
 /* Free rtos includes */
 #include "FreeRTOS.h"
 #include "task.h"
+#include "isotp_user.h"
+
 //#include "SEGGER_RTT.h"
 
 /* TEST DATA */
@@ -114,13 +116,17 @@ void TestTask_main(void * argument)
 
 	// Securty request Seed
 	uint16_t p = 0;
+	while (1) {
+		p = 0;
 	UdsMessage.data[p++] = SecurityAccess;
 	UdsMessage.data[p++] = SecurityAccessRequestSeedProgrammingPPR;
 	UdsMessage.size = p;
-	UDS_SendMessage(&UdsMessage);
+	//UDS_SendMessage(&UdsMessage);
+	isotp_send(&g_C2BcastLink, UdsMessage.data, UdsMessage.size);
 
 	// give ECP_UDS task time to process the message
-	vTaskDelay(pdMS_TO_TICKS(10));
+	vTaskDelay(pdMS_TO_TICKS(1000));
+	}
 
 	// Security Send Key
 	p = 0;
@@ -129,7 +135,8 @@ void TestTask_main(void * argument)
 	UdsMessage.data[p++] = 0x19;
 	UdsMessage.data[p++] = 0x88;
 	UdsMessage.size = p;
-	UDS_SendMessage(&UdsMessage);
+	//UDS_SendMessage(&UdsMessage);
+	isotp_send(&g_C2BcastLink, UdsMessage.data, UdsMessage.size);
 
 	// give ECP_UDS task time to process the message
 	vTaskDelay(pdMS_TO_TICKS(10));
@@ -153,13 +160,14 @@ void TestTask_main(void * argument)
 	UdsMessage.data[p++] = (serialNumber>> 8) & 0xFF;
 	UdsMessage.data[p++] = (serialNumber>> 0) & 0xFF;
 	UdsMessage.size = p;
-	UDS_SendMessage(&UdsMessage);
+	//UDS_SendMessage(&UdsMessage);
+	isotp_send(&g_C2BcastLink, UdsMessage.data, UdsMessage.size);
 
 
 
 
 	// give ECP_UDS task time to process the message
-	vTaskDelay(pdMS_TO_TICKS(10));
+	vTaskDelay(pdMS_TO_TICKS(100));
 	// erase memory
 	p = 0;
 	UdsMessage.data[p++] = RoutineControl;
@@ -169,7 +177,8 @@ void TestTask_main(void * argument)
 	UdsMessage.data[p++] = 0x01; //addressFormatIdentifier (always 0x01)
 	UdsMessage.data[p++] = MemoryAddressIndexApplication;  // address index
 	UdsMessage.size = p;
-	UDS_SendMessage(&UdsMessage);
+	//UDS_SendMessage(&UdsMessage);
+	isotp_send(&g_C2BcastLink, UdsMessage.data, UdsMessage.size);
 
 	// give ECP_UDS task time to process the message
 	vTaskDelay(pdMS_TO_TICKS(10));
@@ -202,7 +211,8 @@ void TestTask_main(void * argument)
 		UdsMessage.data[p++] = (testCurrentSize >>  8) & 0xFF;
 		UdsMessage.data[p++] = (testCurrentSize      ) & 0xFF;
 		UdsMessage.size = p;
-		UDS_SendMessage(&UdsMessage);
+		//UDS_SendMessage(&UdsMessage);
+		isotp_send(&g_C2BcastLink, UdsMessage.data, UdsMessage.size);
 
 		// give ECP_UDS task time to process the message
 		vTaskDelay(pdMS_TO_TICKS(10));
@@ -214,7 +224,7 @@ void TestTask_main(void * argument)
 				testBufferSize = testCurrentEndAddress - testCurrentAddress;
 			}
 
-			// Download request
+			// data transfer
 			p = 0;
 			UdsMessage.data[p++] = TransferData;
 			UdsMessage.data[p++] = transferSequenceNumber++;	// Data format Should be 0x00
@@ -227,10 +237,11 @@ void TestTask_main(void * argument)
 				}
 			}
 			UdsMessage.size = p;
-			UDS_SendMessage(&UdsMessage);
+			//UDS_SendMessage(&UdsMessage);
+			isotp_send(&g_C2BcastLink, UdsMessage.data, UdsMessage.size);
 
 			// give ECP_UDS task time to process the message
-			vTaskDelay(pdMS_TO_TICKS(10));
+			vTaskDelay(pdMS_TO_TICKS(100));
 
 			while(!UdsFlashProgramming_TransferComplete()) {
 				//wait until transfer is complete
@@ -245,7 +256,8 @@ void TestTask_main(void * argument)
 		UdsMessage.data[p++] = RequestTransferExit;
 
 		UdsMessage.size = p;
-		UDS_SendMessage(&UdsMessage);
+		//UDS_SendMessage(&UdsMessage);
+		isotp_send(&g_C2BcastLink, UdsMessage.data, UdsMessage.size);
 
 		// give ECP_UDS task time to process the message
 		vTaskDelay(pdMS_TO_TICKS(10));
@@ -270,7 +282,8 @@ void TestTask_main(void * argument)
 		UdsMessage.data[p++] =  0;
 	}
 	UdsMessage.size = p;
-	UDS_SendMessage(&UdsMessage);
+	//UDS_SendMessage(&UdsMessage);
+	isotp_send(&g_C2BcastLink, UdsMessage.data, UdsMessage.size);
 
 	// give ECP_UDS task time to process the message
 	vTaskDelay(pdMS_TO_TICKS(10));
@@ -282,7 +295,8 @@ void TestTask_main(void * argument)
 	UdsMessage.data[p++] = (RoutineCheckCompatibilityDependencies >> 8) & 0xFF;
 	UdsMessage.data[p++] = (RoutineCheckCompatibilityDependencies ) & 0xFF;
 	UdsMessage.size = p;
-	UDS_SendMessage(&UdsMessage);
+	//UDS_SendMessage(&UdsMessage);
+	isotp_send(&g_C2BcastLink, UdsMessage.data, UdsMessage.size);
 
 	while (UdsFlashProgramming_MemoryCheckActive()) {
 		// wait until verify is complete

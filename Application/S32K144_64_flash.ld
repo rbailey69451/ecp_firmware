@@ -44,9 +44,10 @@ M_VECTOR_RAM_SIZE = DEFINED(__flash_vector_table__) ? 0x0 : 0x0400;
 /* Specify the memory areas */
 MEMORY
 {
-  /* Flash */
+  /* Flash application logical block 0x00040000 - 0x0007FFFF */
   m_interrupts          (RX)  : ORIGIN = 0x00000000, LENGTH = 0x00000400
   m_flash_config        (RX)  : ORIGIN = 0x00000400, LENGTH = 0x00000010
+  /* DO NOT modify m_flash_data memory location BOOTLOCK code expects the m_flash_data at this address 0x00040410  */
   m_flash_data          (RX)  : ORIGIN = 0x00000410, LENGTH = 0x00000100
   m_text                (RX)  : ORIGIN = 0x00000510, LENGTH = 0x0003FAF0
 

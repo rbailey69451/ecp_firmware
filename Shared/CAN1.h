@@ -68,6 +68,12 @@
 #define PhyCanReqID		0x18DADAF1					/* CAN identifier for physical requests */
 #define PhyCanRspID		0x18DAF1DA					/* CAN identifier for physical response */
 
+/* CAN2 IDs */
+#define PARENT_BROADCAST_ID 0x1affff06
+#define PARENT_CHILD1_ID 	0x1affff07
+#define PARENT_CHILD2_ID 	0x1affff08
+
+
 // can stuff for legacy stuff - remove before flight
 #define SCA_C2			0x10FF0021
 #define ECP_CAL			0x18FFFF0F

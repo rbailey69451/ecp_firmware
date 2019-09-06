@@ -26,9 +26,9 @@
 #include "ConfigSettings.h"
 #include "semphr.h"
 #include "pFlashStorage.h"
-#include "bootloaderSeedKey.h"
 // VANTEON ADDED
 #ifdef FLASHLOADER
+#include "bootloaderSeedKey.h"
 #include "UdsFlashProgramming.h"
 #include "queue.h" //Used for testing Message Queues (Possibly useful for future Dev)
 #endif
@@ -165,9 +165,9 @@ uint8_t * UDS_GetIsotpLinkSendBuf(IsoTpLink * link)
  */
 void UDS_ReturnIsotpLinkSendBuf(IsoTpLink * link)
 {
+	/* only need to do something for link buffers that need to be serialized */
 	if (link == &g_phylink) {
 		xSemaphoreGive(xIsotpPhySendBufSemaphore);
-	} else if (link == &g_funclink) {
 	}
 }
 
@@ -185,6 +185,9 @@ int UDS_GetIsotpLinkRecvBufSize(IsoTpLink * link)
 		size = sizeof(isotpPhyRecvBuf);
 	} else if (link == &g_funclink) {
 		size = sizeof(isotpFuncRecvBuf);
+	} else if ( link == &g_C2BcastLink) {
+		// NOTE: broad cast is one way so same buffer can be used for send and receive
+		size = sizeof(isotpC2BcastSendBuf);
 	}
 	return size;
 }
@@ -204,12 +207,15 @@ uint8_t * UDS_GetIsotpLinkRecvBuf(IsoTpLink * link)
 		buf = isotpPhyRecvBuf;
 	} else if (link == &g_funclink) {
 		buf = isotpFuncRecvBuf;
+	} else if (link == &g_C2BcastLink) {
+		// NOTE: broad cast is one way so same buffer can be used for send and receive
+		buf = isotpC2BcastSendBuf;
 	}
 
 	return buf;
 }
 
-/* Buffer access function to return send buffer
+/* Buffer access function to return receive buffer
 *
  * Function: UDS_ReturnIsotpLinkRecvBuf
  * Input: 	pointer to link
@@ -219,11 +225,7 @@ uint8_t * UDS_GetIsotpLinkRecvBuf(IsoTpLink * link)
  */
 void UDS_ReturnIsotpLinkRecvBuf(IsoTpLink * link)
 {
-#if 0
-	if (link == &g_phylink) {
-	} else if (link == &g_funclink) {
-	}
-#endif
+	/* only need to do something for link buffers that need to be serialized */
 }
 
 // End Buffer access functions
@@ -286,6 +288,7 @@ void IMI_UDS(void * argument)
 		/* Poll link to handle multiple frame transmission */
 		isotp_poll(&g_phylink);
 		isotp_poll(&g_funclink);
+		isotp_poll(&g_C2BcastLink);
 
 		payload_size = UDS_GetIsotpLinkRecvBufSize(&g_phylink);
 		ret = isotp_receive(&g_phylink, UDS_GetIsotpLinkRecvBuf(&g_phylink), payload_size, &out_size);
@@ -302,6 +305,16 @@ void IMI_UDS(void * argument)
 		if (ISOTP_RET_OK == ret) {
 			/* Handle functional addressing message */
 			UDS_parse(UDS_GetIsotpLinkRecvBuf(&g_funclink),&out_size);
+		} else
+		{
+			 payload_size = 0;
+		}
+
+		payload_size = UDS_GetIsotpLinkRecvBufSize(&g_C2BcastLink);
+		ret = isotp_receive(&g_C2BcastLink, UDS_GetIsotpLinkRecvBuf(&g_C2BcastLink), payload_size, &out_size);
+		if (ISOTP_RET_OK == ret) {
+			/* Handle functional addressing message */
+			UDS_parse(UDS_GetIsotpLinkRecvBuf(&g_C2BcastLink),&out_size);
 		} else
 		{
 			 payload_size = 0;
@@ -471,13 +484,16 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 				SecurityAccessTypes_t securityTypeEnum = security_AccessToSecurityAccessType(accessType);
 				if(securityTypeEnum == SA_ECU_FLASH_MEMORY_REPROGRAMMING)
 				{
+#ifdef FLASHLOADER
 					seed64 = BootloaderSeedKey_RequestSeed(&outputResponse);
+#else
+					outputResponse = SA_DENIED;
+#endif
 				}
 				else
 				{
 					seed16 = securityAccess_RequestSeed(security_AccessToSecurityAccessType(accessType),&outputResponse);
 				}
-
 				switch(outputResponse)
 				{
 					case SA_SEED_GENERATED:
@@ -509,6 +525,7 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 				SecurityAccessResponse_t response;
 				if(securityTypeEnum == SA_ECU_FLASH_MEMORY_REPROGRAMMING_FOR_SLP9)
 				{
+#ifdef FLASHLOADER
 					if(*Msg_Size != 10)
 					{
 						NegativeResponseMessage(SecurityAccess,IncorrectMessageLengthOrInvalidFormat);
@@ -516,6 +533,9 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 					}
 					uint64_t key =  (uint64_t)data[2]<<56 | (uint64_t)data[3]<<48 | (uint64_t)data[4]<<40 | (uint64_t)data[5]<<32 | (uint64_t)data[6]<<24 | (uint64_t)data[7]<<16 | (uint64_t)data[8]<<8 | (uint64_t)data[9];
 					response = BootloaderSeedKey_SendKey(key);
+#else
+					response = SA_INVALID_KEY;
+#endif
 				}
 				else
 				{

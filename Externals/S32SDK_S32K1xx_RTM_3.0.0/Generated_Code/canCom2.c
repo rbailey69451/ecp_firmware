@@ -59,21 +59,21 @@ const flexcan_user_config_t canCom2_InitConfig0 = {
     .pe_clock = FLEXCAN_CLK_SOURCE_OSC,
     .max_num_mb = 16,
     .num_id_filters = FLEXCAN_RX_FIFO_ID_FILTERS_8,
-    .is_rx_fifo_needed = false,
+    .is_rx_fifo_needed = true,
     .flexcanMode = FLEXCAN_NORMAL_MODE,
     .payload = FLEXCAN_PAYLOAD_SIZE_8,
     .bitrate = {
         .propSeg = 7,
         .phaseSeg1 = 4,
         .phaseSeg2 = 1,
-        .preDivider = 3,
+        .preDivider = 0, //this preDiv is designed to get PEclock/(preDivider+1)=8mhz
         .rJumpwidth = 1
     },
     .bitrate_cbt = {
         .propSeg = 7,
         .phaseSeg1 = 4,
         .phaseSeg2 = 1,
-        .preDivider = 3,
+        .preDivider = 0,
         .rJumpwidth = 1
     },
     .transfer_type = FLEXCAN_RXFIFO_USING_INTERRUPTS,

@@ -27,6 +27,7 @@ typedef union
 {
 	uint8_t allData[PFLASH_DATA_SIZE];
 	struct{
+		uint8_t  BlockCRC[8];					// CRC for logical block reserve 16 bytes since that is the Flash programming size
 		uint16_t VersionNumber;
 		uint16_t MinimumHardwareVersionSupported;
 		SoftwareVersion_t softwareVersion;
