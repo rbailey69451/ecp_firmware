@@ -534,7 +534,7 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 					uint32_t key = (uint64_t)data[2]<<24 | (uint64_t)data[3]<<16 | (uint64_t)data[4]<<8 | (uint64_t)data[5];
 					response = BootloaderSeedKey_SendKey(key);
 #else
-					response = SA_INVALID_KEY;
+					response = SA_REQUEST_SEQUENCE_ERROR;
 #endif
 				}
 				else
