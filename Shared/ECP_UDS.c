@@ -28,6 +28,7 @@
 #include "pFlashStorage.h"
 // VANTEON ADDED
 #ifdef FLASHLOADER
+#include "bootloaderSeedKey.h"
 #include "UdsFlashProgramming.h"
 #include "queue.h" //Used for testing Message Queues (Possibly useful for future Dev)
 #endif
@@ -90,6 +91,7 @@ static uint8_t  SameSequenceNumberCounter = 0;
 void PositiveResponseMessageDiagnosticSessionControl(uint8_t);
 // VANTEON ADDED
 void PositiveResponseMessageSecurityAccessWithSeed(uint8_t, uint16_t);
+void PositiveResponseMessageBootloaderSecurityAccessWithSeed(uint8_t SubFunction, uint64_t Seed);
 void PositiveResponseMessageWriteDataByIdentifier( uint16_t dataIdentifier);
 void PositiveResponseMessageReadDataByIdentifier( uint16_t dataIdentifier, uint8_t *data, int dataSize);
 
@@ -163,9 +165,9 @@ uint8_t * UDS_GetIsotpLinkSendBuf(IsoTpLink * link)
  */
 void UDS_ReturnIsotpLinkSendBuf(IsoTpLink * link)
 {
+	/* only need to do something for link buffers that need to be serialized */
 	if (link == &g_phylink) {
 		xSemaphoreGive(xIsotpPhySendBufSemaphore);
-	} else if (link == &g_funclink) {
 	}
 }
 
@@ -183,6 +185,9 @@ int UDS_GetIsotpLinkRecvBufSize(IsoTpLink * link)
 		size = sizeof(isotpPhyRecvBuf);
 	} else if (link == &g_funclink) {
 		size = sizeof(isotpFuncRecvBuf);
+	} else if ( link == &g_C2BcastLink) {
+		// NOTE: broad cast is one way so same buffer can be used for send and receive
+		size = sizeof(isotpC2BcastSendBuf);
 	}
 	return size;
 }
@@ -202,12 +207,15 @@ uint8_t * UDS_GetIsotpLinkRecvBuf(IsoTpLink * link)
 		buf = isotpPhyRecvBuf;
 	} else if (link == &g_funclink) {
 		buf = isotpFuncRecvBuf;
+	} else if (link == &g_C2BcastLink) {
+		// NOTE: broad cast is one way so same buffer can be used for send and receive
+		buf = isotpC2BcastSendBuf;
 	}
 
 	return buf;
 }
 
-/* Buffer access function to return send buffer
+/* Buffer access function to return receive buffer
 *
  * Function: UDS_ReturnIsotpLinkRecvBuf
  * Input: 	pointer to link
@@ -217,11 +225,7 @@ uint8_t * UDS_GetIsotpLinkRecvBuf(IsoTpLink * link)
  */
 void UDS_ReturnIsotpLinkRecvBuf(IsoTpLink * link)
 {
-#if 0
-	if (link == &g_phylink) {
-	} else if (link == &g_funclink) {
-	}
-#endif
+	/* only need to do something for link buffers that need to be serialized */
 }
 
 // End Buffer access functions
@@ -284,6 +288,7 @@ void IMI_UDS(void * argument)
 		/* Poll link to handle multiple frame transmission */
 		isotp_poll(&g_phylink);
 		isotp_poll(&g_funclink);
+		isotp_poll(&g_C2BcastLink);
 
 		payload_size = UDS_GetIsotpLinkRecvBufSize(&g_phylink);
 		ret = isotp_receive(&g_phylink, UDS_GetIsotpLinkRecvBuf(&g_phylink), payload_size, &out_size);
@@ -300,6 +305,16 @@ void IMI_UDS(void * argument)
 		if (ISOTP_RET_OK == ret) {
 			/* Handle functional addressing message */
 			UDS_parse(UDS_GetIsotpLinkRecvBuf(&g_funclink),&out_size);
+		} else
+		{
+			 payload_size = 0;
+		}
+
+		payload_size = UDS_GetIsotpLinkRecvBufSize(&g_C2BcastLink);
+		ret = isotp_receive(&g_C2BcastLink, UDS_GetIsotpLinkRecvBuf(&g_C2BcastLink), payload_size, &out_size);
+		if (ISOTP_RET_OK == ret) {
+			/* Handle functional addressing message */
+			UDS_parse(UDS_GetIsotpLinkRecvBuf(&g_C2BcastLink),&out_size);
 		} else
 		{
 			 payload_size = 0;
@@ -464,11 +479,33 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 			if(true == security_isAccessTypeRequestSeed(accessType))
 			{
 				SecurityAccessResponse_t outputResponse;
-				uint16_t seed = securityAccess_RequestSeed(security_AccessToSecurityAccessType(accessType),&outputResponse);
-
+				uint16_t seed16 = 0xFFFF;
+				uint64_t seed64 = 0xFFFFFFFFFFFFFFFF;
+				SecurityAccessTypes_t securityTypeEnum = security_AccessToSecurityAccessType(accessType);
+				if(securityTypeEnum == SA_ECU_FLASH_MEMORY_REPROGRAMMING)
+				{
+#ifdef FLASHLOADER
+					seed64 = BootloaderSeedKey_RequestSeed(&outputResponse);
+#else
+					outputResponse = SA_DENIED;
+#endif
+				}
+				else
+				{
+					seed16 = securityAccess_RequestSeed(security_AccessToSecurityAccessType(accessType),&outputResponse);
+				}
 				switch(outputResponse)
 				{
-					case SA_SEED_GENERATED: 			PositiveResponseMessageSecurityAccessWithSeed(accessType, seed); 		break;
+					case SA_SEED_GENERATED:
+						if(securityTypeEnum == SA_ECU_FLASH_MEMORY_REPROGRAMMING_FOR_SLP9)
+						{
+							PositiveResponseMessageBootloaderSecurityAccessWithSeed(accessType, seed64);
+						}
+						else
+						{
+							PositiveResponseMessageSecurityAccessWithSeed(accessType, seed16);
+						}
+						break;
 					case SA_TIME_DELAY_NOT_EXPIRED: 	NegativeResponseMessage(SecurityAccess,RequiredTimeDelayNotExpired); 	break;
 					case SA_REQUEST_SEQUENCE_ERROR: 	NegativeResponseMessage(SecurityAccess,RequestSequenceError); 			break;
 					case SA_DENIED:
@@ -482,15 +519,34 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 			}
 			else
 			{
-				if(*Msg_Size != 4)
-				{
-					NegativeResponseMessage(SecurityAccess,IncorrectMessageLengthOrInvalidFormat);
-					break;
-				}
-				uint16_t key = data[2]<<8 | data[3];
-				SecurityAccessResponse_t response;
-				response = securityAccess_SendKey(security_AccessToSecurityAccessType(accessType), key);
 
+				SecurityAccessTypes_t securityTypeEnum = security_AccessToSecurityAccessType(accessType);
+
+				SecurityAccessResponse_t response;
+				if(securityTypeEnum == SA_ECU_FLASH_MEMORY_REPROGRAMMING_FOR_SLP9)
+				{
+#ifdef FLASHLOADER
+					if(*Msg_Size != 6)
+					{
+						NegativeResponseMessage(SecurityAccess,IncorrectMessageLengthOrInvalidFormat);
+						break;
+					}
+					uint32_t key = (uint64_t)data[2]<<24 | (uint64_t)data[3]<<16 | (uint64_t)data[4]<<8 | (uint64_t)data[5];
+					response = BootloaderSeedKey_SendKey(key);
+#else
+					response = SA_REQUEST_SEQUENCE_ERROR;
+#endif
+				}
+				else
+				{
+					if(*Msg_Size != 4)
+					{
+						NegativeResponseMessage(SecurityAccess,IncorrectMessageLengthOrInvalidFormat);
+						break;
+					}
+					uint16_t key = (uint16_t)data[2]<<8 | data[3];
+					response = securityAccess_SendKey(securityTypeEnum, key);
+				}
 				switch(response)
 				{
 				case SA_POSITIVE_RESPONSE: 		PositiveResponseMessageSimple(0x67, accessType); 				break;
@@ -1215,6 +1271,25 @@ void PositiveResponseMessageSecurityAccessWithSeed(uint8_t SubFunction, uint16_t
 	buf[2] = (uint8_t)((Seed & 0xFF00) >> 8) ;
 	buf[3] = (uint8_t)((Seed & 0x00FF)) ;
 	payload_size = 4;
+	ret = isotp_send(&g_phylink, buf, payload_size);
+	UDS_ReturnIsotpLinkSendBuf( &g_phylink);
+}
+
+void PositiveResponseMessageBootloaderSecurityAccessWithSeed(uint8_t SubFunction, uint64_t Seed)
+{
+	uint8_t *buf = UDS_GetIsotpLinkSendBuf( &g_phylink);
+	buf[0]= 0x67;
+	buf[1]= SubFunction;
+	// NOTE: seed is sent high byte first
+	buf[2] = (uint8_t)((Seed & 0xFF00000000000000) >> 56);
+	buf[3] = (uint8_t)((Seed & 0x00FF000000000000) >> 48);
+	buf[4] = (uint8_t)((Seed & 0x0000FF0000000000) >> 40);
+	buf[5] = (uint8_t)((Seed & 0x000000FF00000000) >> 32);
+	buf[6] = (uint8_t)((Seed & 0x00000000FF000000) >> 24);
+	buf[7] = (uint8_t)((Seed & 0x0000000000FF0000) >> 16);
+	buf[8] = (uint8_t)((Seed & 0x000000000000FF00) >>  8);
+	buf[9] = (uint8_t)((Seed & 0x00000000000000FF) >>  0);
+	payload_size = 10;
 	ret = isotp_send(&g_phylink, buf, payload_size);
 	UDS_ReturnIsotpLinkSendBuf( &g_phylink);
 }

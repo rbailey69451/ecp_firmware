@@ -13,8 +13,8 @@
 
 /* Memory Address Index*/
 typedef enum  {
-	MemoryAddressIndexBootlock = 0,
-	MemoryAddressIndexApplication = 1,
+	MemoryAddressIndexApplication = 0,
+	MemoryAddressIndexBootlock = 1,
 	MemoryAddressIndexIvalid = 0xFF,
 }MemoryAddressIndex;
 

@@ -1,0 +1,338 @@
+/*
+ * bootloaderSeedKey.c
+ *
+ *  Created on: Sep 5, 2019
+ *      Author: jcrannell-ash
+ */
+
+/*
+ * securityAccess.c
+ *
+ *  Created on: Jul 25, 2019
+ *      Author: jcrannell-ash
+ */
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <stdbool.h>
+
+#include "FreeRTOS.h"
+#include "task.h"
+
+#include "securityAccess.h"
+
+#include "ConfigSettings.h"
+
+/* Private Structures/Enums */
+typedef enum
+{
+	ECU_POWER_UP,
+	LOCKED_TIMER_ACTIVE,
+	LOCKED_TIMER_INACTIVE,
+	LOCKED_SEED_GENERATED,
+	UNLOCKED,
+}securityAccessStates_t;
+
+typedef enum
+{
+	SA_INIT,
+	SA_REQUEST_SEED,
+	SA_SEND_KEY,
+	SA_IS_LOCKED,
+	SA_EXIT_SECURITY,
+}securityAccessCommands_t;
+
+/* Private function declarations */
+static int getKey(uint64_t seed, uint32_t kA, uint32_t kC, uint32_t KeyK);
+static SecurityAccessResponse_t securityAccess_StateMachine(securityAccessCommands_t command, uint32_t givenKey);
+static bool isTimerExpired();
+static bool isKeyCorrect(uint32_t suppliedKey);
+static uint64_t generateSeed();
+static void securityAccess_initalizeTimer();
+
+/* Private Variables */
+static securityAccessStates_t currentState = ECU_POWER_UP;
+static uint64_t currentSeed = 0xFFFFFFFFFFFFFFFF;
+static int TimerInit = 0;
+
+/* Public functions */
+void BootloaderSeedKey_Init()
+{
+	/* Set the Random number seed */
+	srand(xTaskGetTickCount() + ConfigSettings_GetExtraSeedValueForRand());
+
+	/* For future randomness add the first rand() to the EEPROM */
+	ConfigSettings_SetExtraSeedValueForRand(rand());
+
+	securityAccess_StateMachine(SA_INIT, 0);
+}
+
+/* API call to return a Seed
+ *
+ * Function: flashloader_GetSeed
+ * Input: 	none
+ * Return: 	2 byte random number
+ * Notes: a seed of zero indicates programming is unlocked
+ */
+uint64_t BootloaderSeedKey_RequestSeed( SecurityAccessResponse_t* outputResponse)
+{
+
+	*outputResponse = securityAccess_StateMachine(SA_REQUEST_SEED, 0);
+	return currentSeed;
+}
+
+/* API call to validate key
+*
+ * Function: flashloader_CheckKey
+ * Input: 	key to be validated
+ * Return: 	0 if valid, 1 if invalid
+ * Notes:
+ */
+SecurityAccessResponse_t BootloaderSeedKey_SendKey(uint32_t givenKey)
+{
+	return securityAccess_StateMachine(SA_SEND_KEY, givenKey);
+}
+
+/* API call to see if flashloader is locked
+*
+ * Function: flashloader_isLocked
+ * Input: 	none
+ * Return: 	true if locked, false if unlocked
+ * Notes:
+ */
+bool BootloaderSeedKey_isLocked(SecurityLevel_t securityLevel)
+{
+	if (securityAccess_StateMachine(SA_IS_LOCKED, 0) == SA_ACCESS_ALLOWED)
+	{
+		return false;
+	}
+	return true;
+}
+
+/* Gives the ability for outside entities to request
+ * the securityAccess code return to Locked state.
+ * TODO
+ * DPRS 1386
+ */
+void BootloaderSeedKey_ResetSecurity()
+{
+
+}
+
+static void securityAccess_initalizeTimer()
+{
+	TimerInit = xTaskGetTickCount();
+}
+
+static int getKey(uint64_t seed, uint32_t kA, uint32_t kC, uint32_t KeyK)
+{
+	/* the 8 bytes of seed data is actually two seeds SeedX
+	 * and SeedY. Split the Seed into two uint32_t values
+	 */
+	//TODO: If this doesnt calculate correct its possible that
+	// I have them reversed
+	uint32_t SeedX = (seed>>32)&0xFFFF;
+	uint32_t SeedY = (seed>>0)&0xFFFF;
+
+	// Standard Algorithm of the standard security SW-module
+	uint32_t KeyX=((kA * SeedX) + kC);
+	uint32_t KeyY=((kA * SeedY) + kC);
+	uint32_t KeyResult = KeyX ^ KeyY ^ KeyK;
+	return KeyResult;
+}
+
+/* Private Functions */
+
+static SecurityAccessResponse_t securityAccess_StateMachine(securityAccessCommands_t command, uint32_t givenKey)
+{
+	securityAccessStates_t nextState = currentState;
+	SecurityAccessResponse_t response = SA_NO_RESPONSE;
+
+	//DPRS 1371 -- has it been 10 seconds since we transitioned to this state?
+	if(isTimerExpired() && currentState == LOCKED_TIMER_ACTIVE)
+	{
+		ConfigSettings_SetFalseAccessAttempt(false);
+		currentState = LOCKED_TIMER_INACTIVE;
+		nextState = currentState;
+	}
+
+	switch(currentState)
+	{
+	case ECU_POWER_UP:
+		if(ConfigSettings_GetFalseAccessAttempt())
+		{
+			//DPRS 1358
+			nextState = LOCKED_TIMER_ACTIVE;
+		}
+		else
+		{
+			//DPRS 1357
+			nextState = LOCKED_TIMER_INACTIVE;
+		}
+		break;
+	case LOCKED_TIMER_ACTIVE:
+		//DPRS 1762
+		if(command == SA_IS_LOCKED)
+		{
+			//Return Security Access Denied
+			response = SA_DENIED;
+		}
+		//DPRS 1369
+		if(command == SA_REQUEST_SEED)
+		{
+			securityAccess_initalizeTimer();
+			//Return Required Time Delay Not Expired
+			response = SA_TIME_DELAY_NOT_EXPIRED;
+		}
+		//DPRS 1370
+		if(command == SA_SEND_KEY)
+		{
+			securityAccess_initalizeTimer();
+			//Return Request Sequence Error
+			response = SA_REQUEST_SEQUENCE_ERROR;
+		}
+
+		break;
+	case LOCKED_TIMER_INACTIVE:
+		//DPRS 1360
+		if(command == SA_SEND_KEY)
+		{
+			//Return Request Sequence Error
+			response = SA_REQUEST_SEQUENCE_ERROR;
+		}
+
+		//DPRS 1361
+		if(command == SA_IS_LOCKED)
+		{
+			//Return "Security Access Denied"
+			response = SA_DENIED;
+		}
+
+		//DPRS 1362
+		if(command == SA_REQUEST_SEED)
+		{
+			//Generate the seed and transisiton states
+			generateSeed();
+			nextState = LOCKED_SEED_GENERATED;
+			response = SA_SEED_GENERATED;
+
+		}
+
+		break;
+	case LOCKED_SEED_GENERATED:
+		//DPRS 1744
+		if(command == SA_SEND_KEY) // && security access level is same
+		{
+			//DPRS 1744
+			if(isKeyCorrect(givenKey))
+			{
+				//Return Positive Response
+				response = SA_POSITIVE_RESPONSE;
+				nextState = UNLOCKED;
+			}
+			//DPRS 1380
+			else
+			{
+				//negative response message "Invalid Key"
+				response = SA_INVALID_KEY;
+				ConfigSettings_SetFalseAccessAttempt(true);
+				nextState = LOCKED_TIMER_ACTIVE;
+			}
+		}
+		//DPRS 1377
+		if(command == SA_IS_LOCKED)
+		{
+			//return Security Access Denied
+			response = SA_DENIED;
+		}
+		//DPRS 1378
+		if(command == SA_REQUEST_SEED) // && Same Security Level
+		{
+			//Return the same Seed Value
+			response = SA_SEED_GENERATED;
+		}
+		break;
+	case UNLOCKED:
+		//DPRS 1385: TODO
+
+		//DPRS 1386
+		if(command == SA_EXIT_SECURITY)
+		{
+			nextState = LOCKED_TIMER_INACTIVE;
+		}
+		//DPRS 1387
+		if(command == SA_REQUEST_SEED)
+		{
+			//Positive Response with a seed value of all Zero
+			currentSeed = 0;
+			response = SA_SEED_GENERATED;
+		}
+		//DPRS 1389
+		if(command == SA_SEND_KEY)
+		{
+			//Return Request Sequence Error
+			response = SA_REQUEST_SEQUENCE_ERROR;
+		}
+		//DPRS 1390
+		if(command == SA_IS_LOCKED)
+		{
+			response = SA_ACCESS_ALLOWED;
+		}
+
+		break;
+	default:
+		break;
+	}
+
+	//DPRS 1367 -- If we are transitioning to
+	//LOCKED_TIMER_ACTIVE we need to initialize
+	//the 10 second timer
+	if(nextState == LOCKED_TIMER_ACTIVE &&
+	   currentState != LOCKED_TIMER_ACTIVE)
+	{
+		securityAccess_initalizeTimer();
+	}
+
+	currentState = nextState;
+	return response;
+}
+
+static bool isTimerExpired()
+{
+	if((xTaskGetTickCount()-TimerInit) > pdMS_TO_TICKS(10000))
+	{
+		return true;
+	}
+	return false;
+}
+
+static bool isKeyCorrect(uint32_t suppliedKey)
+{
+	/* These values are provided by Diamler  -- SECURITY CONCERN CONFIDENTIAL */
+	uint32_t calculatedKey = getKey(currentSeed, 1023297894, 10918, 0x873A52B6);
+
+	if(suppliedKey == calculatedKey)
+	{
+		return true;
+	}
+	return false;
+}
+
+static uint64_t generateSeed()
+{
+	uint64_t seed = ((uint64_t)rand()<<48) + ((uint64_t)rand()<<32) + ((uint64_t)rand()<<16) + (uint64_t)rand();
+	/* The generated seed is not allowed to be either 0 or 0xFFFF.
+	 * I decided to call the function recursively until the
+	 * function generated an allowed value.
+	 * I  don't feel comfortable doing this, but see no other
+	 * easy way forward.
+	 */
+	if(seed == 0 || seed == 0xFFFFFFFFFFFFFFFF)
+	{
+		seed = generateSeed();
+	}
+	currentSeed = seed;
+	return seed;
+}
+
+

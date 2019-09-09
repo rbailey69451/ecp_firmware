@@ -24,6 +24,11 @@ const pFLashData_t pFlashData __attribute__((section(".flash_buffer"))) =
 {
 	.dataStruct =
 	{
+			/* BlockCRC MUST always be first so that it is at address offset 0x410
+			 * The code that calculates the CRC of the logical Block expects the CRC at this offset
+			 * The 8 bytes at this offset are not included in the CRC calculation
+			 */
+			.BlockCRC = {},
 			.VersionNumber = VERSION_NUMBER,
 			.MinimumHardwareVersionSupported = MIN_HARDWARE_VERSION_SUPPORTED,
 			.softwareVersion =

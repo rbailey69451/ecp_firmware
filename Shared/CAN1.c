@@ -34,7 +34,7 @@
 
 /*--Defines--*/
 
-#define CAN_INST_2 1	/*CAN instance 2 (channel 2)*/
+#define CAN_INST_2 1	/*CAN instance 2 (channel 2) TODO need better way to do this */
 //TODO: THESE NEED TO BE SETUP SO THEY MATCH THE CHECK IN FLEXCAN_SetTxMsgBuff()
 //If we increase the size of the RX filters table it will cause an overflow and never send stat message
 #define STATUS1_TX_MB 12	/*Status 1  Message Buffer*/
@@ -322,6 +322,14 @@ void	isotpInit() {
 					recvBuf, UDS_GetIsotpLinkRecvBufSize(&g_funclink));
     UDS_ReturnIsotpLinkSendBuf(&g_funclink);
     UDS_ReturnIsotpLinkRecvBuf(&g_funclink);
+    // Can2 Braodcast link
+    sendBuf = UDS_GetIsotpLinkSendBuf(&g_C2BcastLink);
+	recvBuf = UDS_GetIsotpLinkRecvBuf(&g_C2BcastLink);
+    isotp_init_link(&g_C2BcastLink, PARENT_BROADCAST_ID,
+    				sendBuf, UDS_GetIsotpLinkSendBufSize(&g_C2BcastLink),
+					recvBuf, UDS_GetIsotpLinkRecvBufSize(&g_C2BcastLink));
+    UDS_ReturnIsotpLinkSendBuf(&g_C2BcastLink);
+    UDS_ReturnIsotpLinkRecvBuf(&g_C2BcastLink);
 
 
     /*

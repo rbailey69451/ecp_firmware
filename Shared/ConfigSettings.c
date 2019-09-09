@@ -85,7 +85,7 @@ bool ConfigSettings_GetFalseAccessAttempt()
  *
  * @param input - The input value to be stored in NVM.
  */
-void ConfigSettings_SetFlaseAccessAttempt(bool input)
+void ConfigSettings_SetFalseAccessAttempt(bool input)
 {
 	EEPROMData.Security_FalseAccessAttempt = (uint8_t)input;
 	writeEEPROM();
@@ -335,8 +335,8 @@ void setDefaults()
 	EEPROMData.Security_ExtraSeedValueForRand = 0;
 	EEPROMData.SessionControl = DefaultSession;
 	memset(&EEPROMData.FingerPrint, 0,sizeof(LogicalBlockStatus_t)*NUMBER_OF_LOGICAL_BLOCKS);
-	EEPROMData.FingerPrint[0].statusInformation = 5;
-	EEPROMData.FingerPrint[1].statusInformation = 5;
+	EEPROMData.FingerPrint[0].statusInformation = 0;
+	EEPROMData.FingerPrint[1].statusInformation = 0;
 	EEPROMData.ReprogrammingAttemptCounter = 0;
 	EEPROMData.HistoricalInterrogationRecord = 0;
 	EEPROMData.VINOdometerCounter =0;

@@ -54,7 +54,6 @@ void securityAccess_Init();
 uint16_t securityAccess_RequestSeed(SecurityAccessTypes_t accessType, SecurityAccessResponse_t* outputResponse);
 SecurityAccessResponse_t securityAccess_SendKey(SecurityAccessTypes_t accessType, uint16_t givenKey);
 bool securityAccess_isLocked(SecurityLevel_t SecurityLevelRequired);
-void securityAccess_initalizeTimer();
 void securityAccess_ResetSecurity();
 
 #endif /* SRC_SECURITYACCESS_H_ */

@@ -227,7 +227,7 @@ void CAN2_Rec_Init(void)
 			{
 					.isRemoteFrame = 0U,
 					.isExtendedFrame = true,
-					.id = VAN_ID_03
+					.id = PARENT_BROADCAST_ID
 			}
 
 	};
@@ -285,8 +285,9 @@ void CAN2_RecieveMessage(void * parameters)
 		memcpy (&messageStruct.data,&recievedData.data,8);
 
 
-		if(messageStruct.messageID == SCA_C23_AR_ID)
+		if(messageStruct.messageID == PARENT_BROADCAST_ID)
 		{
+			isotp_on_can_message(&g_C2BcastLink, (uint8_t*)&recievedData.data, 8);
 		}
 		else if(messageStruct.messageID == XMC_C09_AR_ID)
 		{

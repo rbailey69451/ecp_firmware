@@ -14,7 +14,7 @@
 
 #include "securityAccess.h"
 
-#include "../../Shared/ConfigSettings.h"
+#include "ConfigSettings.h"
 
 /* Private Structures/Enums */
 typedef enum
@@ -224,7 +224,7 @@ bool securityAccess_isLocked(SecurityLevel_t securityLevel)
 	return true;
 }
 
-void securityAccess_initalizeTimer()
+static void securityAccess_initalizeTimer()
 {
 	TimerInit = xTaskGetTickCount();
 }
@@ -271,7 +271,7 @@ SecurityAccessResponse_t securityAccess_StateMachine(securityAccessCommands_t co
 	//DPRS 1371 -- has it been 10 seconds since we transitioned to this state?
 	if(isTimerExpired() && currentState == LOCKED_TIMER_ACTIVE)
 	{
-		ConfigSettings_SetFlaseAccessAttempt(false);
+		ConfigSettings_SetFalseAccessAttempt(false);
 		currentState = LOCKED_TIMER_INACTIVE;
 		nextState = currentState;
 	}
@@ -367,7 +367,7 @@ SecurityAccessResponse_t securityAccess_StateMachine(securityAccessCommands_t co
 			{
 				//negative response message "Invalid Key"
 				response = SA_INVALID_KEY;
-				ConfigSettings_SetFlaseAccessAttempt(true);
+				ConfigSettings_SetFalseAccessAttempt(true);
 				nextState = LOCKED_TIMER_ACTIVE;
 			}
 		}

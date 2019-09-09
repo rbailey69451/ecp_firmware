@@ -236,7 +236,8 @@ typedef enum {
 // end VANTEON ADDED
 
 /* Alloc IsoTpLink  */
-IsoTpLink g_phylink, g_funclink;
+extern IsoTpLink g_phylink, g_funclink;
+extern IsoTpLink g_C2BcastLink, g_C2P2C1Link, g_C2P2C2Link;
 
 
 int UDS_init();
