@@ -781,7 +781,7 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 
 					case ReadSoftwareFingerprint:	break;
 					default:
-						NegativeResponseMessage(WriteDataByIdentifier,RequestOutOfRange);
+						NegativeResponseMessage(ReadDataByIdentifier,RequestOutOfRange);
 						break;
 				}
 			}
