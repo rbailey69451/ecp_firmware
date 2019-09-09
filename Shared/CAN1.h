@@ -97,6 +97,9 @@ status_t MCALstatus,retV;
 //status_t ret;        /* Store the driver APIs return code */
 uint32_t address;
 uint32_t size;
+/* Declare a FLASH config struct which initialized by FlashInit, and will be used by all flash operations */
+flash_ssd_config_t flashSSDConfig;
+
 
 //check if valid input
 AppStatusTypeDef CAN1_Init(void);
@@ -392,7 +395,7 @@ typedef union
 
 
 /*                                       
-**define structure for xmc_c09_ar_ID
+**define structure for xmc_c12_ar_ID
 */
 typedef union
 {
