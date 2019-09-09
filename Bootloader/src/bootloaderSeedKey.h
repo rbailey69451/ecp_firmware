@@ -10,7 +10,7 @@
 
 void BootloaderSeedKey_Init();
 uint64_t BootloaderSeedKey_RequestSeed( SecurityAccessResponse_t* outputResponse);
-SecurityAccessResponse_t BootloaderSeedKey_SendKey(uint64_t givenKey);
+SecurityAccessResponse_t BootloaderSeedKey_SendKey(uint32_t givenKey);
 bool BootloaderSeedKey_isLocked(SecurityLevel_t securityLevel);
 
 

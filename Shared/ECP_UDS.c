@@ -509,12 +509,12 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 				SecurityAccessResponse_t response;
 				if(securityTypeEnum == SA_ECU_FLASH_MEMORY_REPROGRAMMING_FOR_SLP9)
 				{
-					if(*Msg_Size != 10)
+					if(*Msg_Size != 6)
 					{
 						NegativeResponseMessage(SecurityAccess,IncorrectMessageLengthOrInvalidFormat);
 						break;
 					}
-					uint64_t key =  (uint64_t)data[2]<<56 | (uint64_t)data[3]<<48 | (uint64_t)data[4]<<40 | (uint64_t)data[5]<<32 | (uint64_t)data[6]<<24 | (uint64_t)data[7]<<16 | (uint64_t)data[8]<<8 | (uint64_t)data[9];
+					uint32_t key = (uint64_t)data[2]<<24 | (uint64_t)data[3]<<16 | (uint64_t)data[4]<<8 | (uint64_t)data[5];
 					response = BootloaderSeedKey_SendKey(key);
 				}
 				else

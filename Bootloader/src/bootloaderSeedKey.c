@@ -43,10 +43,10 @@ typedef enum
 }securityAccessCommands_t;
 
 /* Private function declarations */
-static int getKey(uint16_t seed, uint16_t a, uint16_t b, uint16_t c);
-static SecurityAccessResponse_t securityAccess_StateMachine(securityAccessCommands_t command, uint16_t givenKey);
+static int getKey(uint64_t seed, uint32_t kA, uint32_t kC, uint32_t KeyK);
+static SecurityAccessResponse_t securityAccess_StateMachine(securityAccessCommands_t command, uint32_t givenKey);
 static bool isTimerExpired();
-static bool isKeyCorrect(uint64_t suppliedKey);
+static bool isKeyCorrect(uint32_t suppliedKey);
 static uint64_t generateSeed();
 static void securityAccess_initalizeTimer();
 
@@ -88,7 +88,7 @@ uint64_t BootloaderSeedKey_RequestSeed( SecurityAccessResponse_t* outputResponse
  * Return: 	0 if valid, 1 if invalid
  * Notes:
  */
-SecurityAccessResponse_t BootloaderSeedKey_SendKey(uint64_t givenKey)
+SecurityAccessResponse_t BootloaderSeedKey_SendKey(uint32_t givenKey)
 {
 	return securityAccess_StateMachine(SA_SEND_KEY, givenKey);
 }
@@ -124,16 +124,26 @@ static void securityAccess_initalizeTimer()
 	TimerInit = xTaskGetTickCount();
 }
 
-static int getKey(uint16_t seed, uint16_t a, uint16_t b, uint16_t c)
+static int getKey(uint64_t seed, uint32_t kA, uint32_t kC, uint32_t KeyK)
 {
-	uint16_t key;
-	key = ((a*seed)+c)%(0x10000);
-	return key;
+	/* the 8 bytes of seed data is actually two seeds SeedX
+	 * and SeedY. Split the Seed into two uint32_t values
+	 */
+	//TODO: If this doesnt calculate correct its possible that
+	// I have them reversed
+	uint32_t SeedX = (seed>>32)&0xFFFF;
+	uint32_t SeedY = (seed>>0)&0xFFFF;
+
+	// Standard Algorithm of the standard security SW-module
+	uint32_t KeyX=((kA * SeedX) + kC);
+	uint32_t KeyY=((kA * SeedY) + kC);
+	uint32_t KeyResult = KeyX ^ KeyY ^ KeyK;
+	return KeyResult;
 }
 
 /* Private Functions */
 
-static SecurityAccessResponse_t securityAccess_StateMachine(securityAccessCommands_t command, uint16_t givenKey)
+static SecurityAccessResponse_t securityAccess_StateMachine(securityAccessCommands_t command, uint32_t givenKey)
 {
 	securityAccessStates_t nextState = currentState;
 	SecurityAccessResponse_t response = SA_NO_RESPONSE;
@@ -296,9 +306,10 @@ static bool isTimerExpired()
 	return false;
 }
 
-static bool isKeyCorrect(uint64_t suppliedKey)
+static bool isKeyCorrect(uint32_t suppliedKey)
 {
-	uint64_t calculatedKey = getKey(currentSeed, 0, 0, 0);
+	/* These values are provided by Diamler  -- SECURITY CONCERN CONFIDENTIAL */
+	uint32_t calculatedKey = getKey(currentSeed, 1023297894, 10918, 0x873A52B6);
 
 	if(suppliedKey == calculatedKey)
 	{
