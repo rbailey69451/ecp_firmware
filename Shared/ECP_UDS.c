@@ -772,6 +772,13 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 						PositiveResponseMessageReadDataByIdentifier(DataIdentifier, ECUDVer, 2);
 						break;
 					}
+					case ActiveDiagnosticInformation:
+					{
+						uint8_t version = pFlashStorage_getMyVersionNumber();
+						PositiveResponseMessageReadDataByIdentifier(DataIdentifier, &version, 1);
+						break;
+					}
+
 					case ReadSoftwareFingerprint:	break;
 					default:
 						NegativeResponseMessage(WriteDataByIdentifier,RequestOutOfRange);
@@ -789,7 +796,7 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 					case RoutineCheckMemory: RoutineControlRoutineCheckMemory(data, Msg_Size); break;
 					case RoutineControlFailSafeReaction: RoutineControlRoutineControlFailSafeReaction(data, Msg_Size); break;
 					case RoutineCheckCompatibilityDependencies: RoutineControlRoutineCheckCompatibilityDependencies(data, Msg_Size); break;
-
+					case RoutineControlLimpHome: break; //TODO: I cannot find documentation for this command, however it is sent with data[1] == 0x81 so it needs no Positive Response
 					default:   NegativeResponseMessage(RoutineControl,RequestOutOfRange); break;
 
 				}

@@ -28,7 +28,7 @@ typedef union
 	uint8_t allData[PFLASH_DATA_SIZE];
 	struct{
 		uint8_t  BlockCRC[8];					// CRC for logical block reserve 16 bytes since that is the Flash programming size
-		uint16_t VersionNumber;
+		uint8_t VersionNumber;
 		uint16_t MinimumHardwareVersionSupported;
 		SoftwareVersion_t softwareVersion;
 	}dataStruct;
@@ -36,8 +36,9 @@ typedef union
 
 
 int pFlashStorage_init();
-uint16_t pFlashStorage_getApplicationVersionNumber();
-uint16_t pFlashStorage_getBootLoaderVersionNumber();
+uint8_t pFlashStorage_getApplicationVersionNumber();
+uint8_t pFlashStorage_getBootLoaderVersionNumber();
+uint8_t pFlashStorage_getMyVersionNumber();
 void pFlashStorage_getApplicationSoftwareVersion(SoftwareVersion_t *softwareVersion);
 void pFlashStorage_getBootLoaderSoftwareVersion(SoftwareVersion_t *softwareVersion);
 

@@ -51,15 +51,26 @@ int pFlashStorage_init()
 	return STATUS_SUCCESS;
 }
 
-uint16_t pFlashStorage_getApplicationVersionNumber()
+uint8_t pFlashStorage_getApplicationVersionNumber()
 {
 	return appData.dataStruct.VersionNumber;
 }
 
-uint16_t pFlashStorage_getBootLoaderVersionNumber()
+uint8_t pFlashStorage_getBootLoaderVersionNumber()
 {
 	return bootData.dataStruct.VersionNumber;
 }
+
+uint8_t pFlashStorage_getMyVersionNumber()
+{
+#ifdef FLASHLOADER
+	return bootData.dataStruct.VersionNumber;
+#else
+	return appData.dataStruct.VersionNumber;
+#endif
+}
+
+
 
 void pFlashStorage_getApplicationSoftwareVersion(SoftwareVersion_t *softwareVersion)
 {
