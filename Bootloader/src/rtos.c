@@ -24,6 +24,7 @@
 #include "pwrMan1.h"
 #include "BoardDefines.h"
 #include "CAN1.h"
+#include "CAN2.h"
 #include "CANMapping.h"
 #include "flexcan_driver.h"
 #include "ECP_UDS.h"
@@ -49,6 +50,8 @@ the queue empty. */
 
 TaskHandle_t	can1_send = NULL;
 TaskHandle_t	can1_rec = NULL;
+TaskHandle_t	can2_send = NULL;
+TaskHandle_t	can2_rec = NULL;
 TaskHandle_t	UdsFlashProgram = NULL;
 TaskHandle_t	ECP_UDS1 = NULL;
 
@@ -106,6 +109,7 @@ void rtos_start( void )
 	 *     Initialization required for FlashLoader        *
 	 ******************************************************/
     CAN1_Init();
+    CAN2_Init();
     initVEPS();
     pFlashStorage_init();
     securityAccess_Init(); //Requires ConfigSettings
@@ -129,10 +133,11 @@ void rtos_start( void )
 	 ******************************************************/
 	xTaskCreate(CAN1_SendStatus, "CAN1_SendStatus", 256, NULL, 2, &can1_send);
 	xTaskCreate(UdsFlashProgramming_main, "Flash programming Main Task", 256, NULL, 2, &UdsFlashProgram);
-	xTaskCreate(CAN1_RecieveMessage, "CAN receive Task", 256, ( void * ) xQueue1, 2, &can1_rec);
+	xTaskCreate(CAN1_RecieveMessage, "CAN1 receive Task", 256, ( void * ) xQueue1, 2, &can1_rec);
+	xTaskCreate(CAN2_RecieveMessage, "CAN2 receive Task", 256, NULL, 2, &can2_rec);
 	xTaskCreate(IMI_UDS, "ECP UDS task", 256, NULL, 2, &ECP_UDS1);
 	//TODO: This task is a vanton debugging task
-	xTaskCreate(TestTask_main, "Test task Task", 256, NULL, 2, NULL);
+	//xTaskCreate(TestTask_main, "Test task Task", 256, NULL, 2, NULL);
 
     /******************************************************
 	 *              Start Freertos & Tasks                *
@@ -226,6 +231,8 @@ void vApplicationIdleHook( void )
 // enable and initialize the CAN interface
 		MCALstatus = FLEXCAN_DRV_Init(CAN_INST_1, &canCom1_State, &canCom1_InitConfig0);
 		CAN1_Rec_Init();
+		MCALstatus = FLEXCAN_DRV_Init(CAN_INST_2, &canCom2_State, &canCom2_InitConfig0);
+		CAN2_Rec_Init();
 
 // and finally resume the receive CAN task
 		taskENTER_CRITICAL();
