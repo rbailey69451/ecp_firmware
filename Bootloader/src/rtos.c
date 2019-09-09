@@ -131,7 +131,10 @@ void rtos_start( void )
     /******************************************************
 	 *                   Initialize Tasks                 *
 	 ******************************************************/
-	xTaskCreate(CAN1_SendStatus, "CAN1_SendStatus", 256, NULL, 2, &can1_send);
+    //TODO: Confirm this is correct
+    //From the FlashLoader we will not be sending status messages, we want to keep
+    //the CAN line as clean as possible.
+	//xTaskCreate(CAN1_SendStatus, "CAN1_SendStatus", 256, NULL, 2, &can1_send);
 	xTaskCreate(UdsFlashProgramming_main, "Flash programming Main Task", 256, NULL, 2, &UdsFlashProgram);
 	xTaskCreate(CAN1_RecieveMessage, "CAN1 receive Task", 256, ( void * ) xQueue1, 2, &can1_rec);
 	xTaskCreate(CAN2_RecieveMessage, "CAN2 receive Task", 256, NULL, 2, &can2_rec);
