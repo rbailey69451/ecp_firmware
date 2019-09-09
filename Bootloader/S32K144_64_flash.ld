@@ -44,7 +44,7 @@ M_VECTOR_RAM_SIZE = DEFINED(__flash_vector_table__) ? 0x0 : 0x0400;
 /* Specify the memory areas */
 MEMORY
 {
-  /* Flash */
+  /* Flash  bootlock logicial block 0x00000000 to 0x0003FFFF*/
   m_interrupts          (RX)  : ORIGIN = 0x00000000, LENGTH = 0x00000400
   m_flash_config        (RX)  : ORIGIN = 0x00000400, LENGTH = 0x00000010
   m_flash_data          (RX)  : ORIGIN = 0x00000410, LENGTH = 0x00000100

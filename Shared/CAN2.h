@@ -35,7 +35,9 @@
 // Vanteon CAN messages to children
 #define VAN_ID_04	0x1affff04
 #define VAN_ID_05	0x1affff05
-
+#define PARENT_BROADCAST_ID 0x1affff06
+#define PARENT_CHILD1_ID 	0x1affff07
+#define PARENT_CHILD2_ID 	0x1affff08
 /*Function List*/
 
 #define CAN_INST_2 1	/*CAN instance 1 (channel 1)*/
@@ -51,6 +53,7 @@
 //check if valid input
 AppStatusTypeDef CAN2_Init(void);
 void CAN2_Rec_Init(void);
+void CAN2_RecieveMessage(void * argument);
 
 
 

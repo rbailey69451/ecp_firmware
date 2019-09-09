@@ -41,7 +41,7 @@ SET(SRC
 	src/rtos.c
 	src/osif_freertos.c
 	src/UdsFlashProgramming.c
-    
+    src/bootloaderSeedKey.c
     src/TestTask.c
     src/BootManager.c
     src/MD5.c
