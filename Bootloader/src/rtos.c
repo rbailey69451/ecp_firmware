@@ -89,6 +89,8 @@ void rtos_start( void )
 	prvSetupHardware();
 	/* Initialize the Flash hardware settings */
 	FlashAccess_Init();
+	/* Initialize access to logical block info */
+    pFlashStorage_init();
 	/* Initialize the Settings from the EEPROM */
 	ret = ConfigSettings_init();
 	if(ret != STATUS_SUCCESS)
@@ -103,7 +105,7 @@ void rtos_start( void )
 	 ******************************************************/
 	//TODO: JASH: Un-comment this code.
 	//For debug purposes, we are commenting out this code so the application will not boot.
-	//BootManager_main();
+	BootManager_main();
 
 	/******************************************************
 	 *     Initialization required for FlashLoader        *
@@ -111,7 +113,6 @@ void rtos_start( void )
     CAN1_Init();
     CAN2_Init();
     initVEPS();
-    pFlashStorage_init();
     securityAccess_Init(); //Requires ConfigSettings
     BootloaderSeedKey_Init();
     ret = UDS_init();

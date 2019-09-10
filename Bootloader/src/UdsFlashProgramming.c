@@ -77,6 +77,7 @@ typedef enum fl_state {
 
 static uint32_t addressStart = 0;
 static uint32_t addressCurrent = 0;
+static uint32_t addressCRC = 0;
 static uint32_t downloadBytesRequested = 0;
 static uint32_t downloadBytesReceived = 0;
 static uint32_t	transferBytesToWrite = 0;
@@ -129,7 +130,7 @@ static uint32_t numMessages = 0;
 static void UdsFlashProgramming_BufferPoolInit ( void );
 static MemoryIndexMap * UdsFlashProgramming_GetMemoryMap( uint16_t index);
 void exitTransferData();
-void checkMemoryCRC();
+void checkMemoryCRC(uint16_t numberCRCBytes);
 
 /* RTOS task that implements the UDS Application up date
 *
@@ -327,6 +328,8 @@ void UdsFlashProgramming_main(void * argument)
 					// Data is expected to be uncompressed unencrypted, format checking handled in UDS_parse()
 					addressStart = messageIn.payload.reqDownload.start_address;
 					addressCurrent = addressStart;
+					/* CRC data is expected to be in the 8 bytes at offset 0x410 */
+					addressCRC = addressStart + 0x410;
 					downloadBytesRequested = messageIn.payload.reqDownload.size;
 					downloadBytesReceived = 0;
 					// clear any write error in status
@@ -419,7 +422,9 @@ void UdsFlashProgramming_main(void * argument)
 					GPIO_DEBUG_FLASH_PROG_PHASE_END;
 					INT_SYS_EnableIRQGlobal();
 					// read data from Flash for CRC
-					CRCUtil_WriteData((uint8_t *)addressCurrent, sizeToWrite);
+					if (addressCurrent != addressCRC) {
+						CRCUtil_WriteData((uint8_t *)addressCurrent, sizeToWrite);
+					}
 				}
 
 
@@ -471,11 +476,9 @@ void UdsFlashProgramming_main(void * argument)
 					}
 					// TODO add signature
 
-					checkMemoryCRC();
+					checkMemoryCRC(messageIn.payload.checkMemory.numCrcBytes);
 
-					//TODO: TURN ON CRC WHEN BUILD CHECKS ARE DONE
-					//if (flashStatus) {
-					if(0) {
+					if (flashStatus) {
 						// there was an issue with flash
 						memoryCheckStatus |= CHECK_VERIF_READ_WRITE_MEM_FAILURE;
 					} else {
@@ -826,21 +829,30 @@ void exitTransferData()
  * These currently need to be implemented for the
  * CRC and security Hash/signature
  */
-void checkMemoryCRC()
+void checkMemoryCRC(uint16_t numberCRCBytes)
 {
+	bool result = false; // assume CRCs don't match
 	/*Check the data at the block we wrote */
 
 	// CRC
 	uint32_t localCRC = CRCUtil_GetResult();
 
-	if ( memoryCheckCRC != localCRC ) {
-		// Set bit to indicate CRC failure
-		//SEGGER_RTT_printf(0,"CRC Failed %d\n", localCRC);
-		memoryCheckStatus |= CHECK_VERIF_CRC_CHECK_FAILED;
+	if (numberCRCBytes > 0) {
+		// use CRC from UDS message
+		result = memoryCheckCRC == localCRC;
 	} else {
+		result = CRCUtil_ValidateApplicationCRC();
+	}
+
+	if ( result) {
 		// Clear CRC failure bit
 		//SEGGER_RTT_printf(0,"CRC Passed !!!! %d\n", localCRC);
 		memoryCheckStatus &= ~CHECK_VERIF_CRC_CHECK_FAILED;
+	} else {
+		// Set bit to indicate CRC failure
+		//SEGGER_RTT_printf(0,"CRC Failed %d\n", localCRC);
+		memoryCheckStatus |= CHECK_VERIF_CRC_CHECK_FAILED;
 	}
+
 }
 

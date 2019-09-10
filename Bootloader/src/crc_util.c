@@ -7,6 +7,8 @@
 
 #include <stdint.h>
 #include "crc_driver.h"
+#include "pFlashStorage.h"
+#include "GPIO_Debug.h"
 
 
 #define INST_CRC1 (0U)
@@ -86,12 +88,108 @@ void CRCUtil_WriteData( uint8_t * data, uint32_t dataSize )
  * Return: 	32 bit CRC
  * Notes:   returns CRC Result
  *
- *          This function should be called to getrresults of th current CRC
+ *          This function should be called to get the results of the current CRC
  */
 uint32_t CRCUtil_GetResult( void )
 {
-
 	return CRC_DRV_GetCrcResult (INST_CRC1);
 }
 
+/* CRC This function computes the CRC calculation over the specified logical block.
+*
+ * Function: CRCUtil_ComputeCRCLogiclBlock
+ * Input: 	startAddress - starting address
+ * 			endAddress   - Ending Address (non inclusive)
+ * Return: 	32 bit CRC
+ * Notes:   returns CRC Result
+ *          will skip 8 byte at offset 0x410 as that is where the CRC is located.
+ *
+ */
+uint32_t CRCUtil_ComputeCRCLogiclBlock( uint8_t *startAddress, uint8_t *endAddress )
+{
+	/* The eight bytes at offset 0x410 are skipped to
+	 * match the exclusion of the 8 bytes in the post build CRC step
+	 * Increment of the Address by 8 bytes matches the 8 bytes that were skipped
+	 */
+	uint8_t *currentAddress = startAddress;
+	uint8_t *CRCAddress = startAddress + 0x410;
+	uint32_t IncAddress = 8;
 
+	GPIO_DEBUG_CRC_CHECK_APP_START;
+	CRCUtil_Init();
+
+	while ((currentAddress + IncAddress) < endAddress )
+	{
+		if (currentAddress != CRCAddress) {
+			CRCUtil_WriteData(currentAddress, IncAddress);
+		}
+		currentAddress += IncAddress;
+	}
+
+	// See if there is a partial block
+	if (currentAddress < endAddress) {
+		IncAddress = endAddress - currentAddress;
+		CRCUtil_WriteData((uint8_t*)currentAddress, IncAddress);
+	}
+
+	GPIO_DEBUG_CRC_CHECK_APP_END;
+	return CRC_DRV_GetCrcResult (INST_CRC1);
+}
+
+/* CRC This function computes the CRC of the application Logical block and compares it to the stored CRC.
+*
+ * Function: CRCUtil_ValidateApplicationCRC
+ * Input: 	none
+ * Return: 	true if CRCs match, false otherwise
+ * Notes:
+ *
+ */
+bool CRCUtil_ValidateApplicationCRC( void )
+{
+	bool retVal = false;  // assume CRCs don't match
+	uint32_t storedCRC;
+	uint8_t  *startAddress, *endAddress;
+
+	/* verify that the pFlash data is up to date by re-initializing it */
+	pFlashStorage_init();
+
+	pFlashStorage_getApplicationCRC32(&storedCRC);
+	pFlashStorage_getApplicationCRCStartAddress(&startAddress);
+	pFlashStorage_getApplicationCRCEndAddress(&endAddress);
+
+	uint32_t computedCRC = CRCUtil_ComputeCRCLogiclBlock(startAddress, endAddress);
+
+	if (computedCRC == storedCRC) {
+		retVal = true;
+	}
+	return retVal;
+}
+
+/* CRC This function computes the CRC of the Bootlock Logical block and compares it to the stored CRC.
+*
+ * Function: CRCUtil_ValidateBootloaderCRC
+ * Input: 	none
+ * Return: 	true if CRCs match, false otherwise
+ * Notes:
+ *
+ */
+bool CRCUtil_ValidateBootloaderCRC( void )
+{
+	bool retVal = false;  // assume CRCs don't match
+	uint32_t storedCRC;
+	uint8_t *startAddress, *endAddress;
+
+	/* verify that the pFlash data is up to date by re-initializing it */
+	pFlashStorage_init();
+
+	pFlashStorage_getBootloaderCRC32(&storedCRC);
+	pFlashStorage_getBootloaderCRCStartAddress(&startAddress);
+	pFlashStorage_getBootloaderCRCEndAddress(&endAddress);
+
+	uint32_t computedCRC = CRCUtil_ComputeCRCLogiclBlock(startAddress, endAddress);
+
+	if (computedCRC == storedCRC) {
+		retVal = true;
+	}
+	return retVal;
+}

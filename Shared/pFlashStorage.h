@@ -13,7 +13,7 @@
 #define PFLASH_DATA_SIZE 256
 
 /* THESE MUST MATCH WHAT IS IN THE LINKER FILES */
-#define PFLASH_APP_DATA_MEMEORY_LOCATION  0x00000410
+#define PFLASH_APP_DATA_MEMEORY_LOCATION  0x00040410
 #define PFLASH_BOOT_DATA_MEMEORY_LOCATION 0x00000410
 
 typedef struct
@@ -27,7 +27,14 @@ typedef union
 {
 	uint8_t allData[PFLASH_DATA_SIZE];
 	struct{
-		uint8_t  BlockCRC[8];					// CRC for logical block reserve 16 bytes since that is the Flash programming size
+		// CRC for logical block reserve 8 bytes since that is the Flash programming size
+		// CRC MUST be first in block followed by CRC start and end addresses
+		union {
+			uint8_t BlockCRC[8];
+			uint32_t CRC32Bit;
+		} CRC32;
+		uint8_t * CRCStartAddress;
+		uint8_t * CRCEndAddress;
 		uint8_t VersionNumber;
 		uint16_t MinimumHardwareVersionSupported;
 		SoftwareVersion_t softwareVersion;
@@ -41,5 +48,13 @@ uint8_t pFlashStorage_getBootLoaderVersionNumber();
 uint8_t pFlashStorage_getMyVersionNumber();
 void pFlashStorage_getApplicationSoftwareVersion(SoftwareVersion_t *softwareVersion);
 void pFlashStorage_getBootLoaderSoftwareVersion(SoftwareVersion_t *softwareVersion);
+/* Application CRC access functions */
+void pFlashStorage_getApplicationCRC32(uint32_t *CRC32);
+void pFlashStorage_getApplicationCRCStartAddress(uint8_t **startAddress);
+void pFlashStorage_getApplicationCRCEndAddress(uint8_t **endAddress);
+/* Bootloader CRC access functions */
+void pFlashStorage_getBootloaderCRC32(uint32_t *CRC32);
+void pFlashStorage_getBootloaderCRCStartAddress(uint8_t **startAddress);
+void pFlashStorage_getBootloaderCRCEndAddress(uint8_t **endAddress);
 
 #endif /* SHARED_PFLASHSTORAGE_H_ */

@@ -87,6 +87,16 @@ uint8_t crcTestData[] = "123456789";
 
 static UDS_message_t UdsMessage;
 
+void TestTask_SendMessage( UDS_message_t * UdsMessage )
+{
+#if 1
+	/* send to local UDS parser */
+	UDS_SendMessage(UdsMessage);
+#else
+	/* send over isotp link ( via CAN2) */
+	isotp_send(&g_C2BcastLink, UdsMessage->data, UdsMessage->size);
+#endif
+}
 
 /* RTOS task that implements the UDS Application up date
 *
@@ -121,8 +131,7 @@ void TestTask_main(void * argument)
 	UdsMessage.data[p++] = SecurityAccess;
 	UdsMessage.data[p++] = SecurityAccessRequestSeedProgrammingPPR;
 	UdsMessage.size = p;
-	//UDS_SendMessage(&UdsMessage);
-	isotp_send(&g_C2BcastLink, UdsMessage.data, UdsMessage.size);
+	TestTask_SendMessage(&UdsMessage);
 
 	// give ECP_UDS task time to process the message
 	vTaskDelay(pdMS_TO_TICKS(1000));
@@ -135,8 +144,7 @@ void TestTask_main(void * argument)
 	UdsMessage.data[p++] = 0x19;
 	UdsMessage.data[p++] = 0x88;
 	UdsMessage.size = p;
-	//UDS_SendMessage(&UdsMessage);
-	isotp_send(&g_C2BcastLink, UdsMessage.data, UdsMessage.size);
+	TestTask_SendMessage(&UdsMessage);
 
 	// give ECP_UDS task time to process the message
 	vTaskDelay(pdMS_TO_TICKS(10));
@@ -160,8 +168,7 @@ void TestTask_main(void * argument)
 	UdsMessage.data[p++] = (serialNumber>> 8) & 0xFF;
 	UdsMessage.data[p++] = (serialNumber>> 0) & 0xFF;
 	UdsMessage.size = p;
-	//UDS_SendMessage(&UdsMessage);
-	isotp_send(&g_C2BcastLink, UdsMessage.data, UdsMessage.size);
+	TestTask_SendMessage(&UdsMessage);
 
 
 
@@ -177,8 +184,7 @@ void TestTask_main(void * argument)
 	UdsMessage.data[p++] = 0x01; //addressFormatIdentifier (always 0x01)
 	UdsMessage.data[p++] = MemoryAddressIndexApplication;  // address index
 	UdsMessage.size = p;
-	//UDS_SendMessage(&UdsMessage);
-	isotp_send(&g_C2BcastLink, UdsMessage.data, UdsMessage.size);
+	TestTask_SendMessage(&UdsMessage);
 
 	// give ECP_UDS task time to process the message
 	vTaskDelay(pdMS_TO_TICKS(10));
@@ -211,8 +217,7 @@ void TestTask_main(void * argument)
 		UdsMessage.data[p++] = (testCurrentSize >>  8) & 0xFF;
 		UdsMessage.data[p++] = (testCurrentSize      ) & 0xFF;
 		UdsMessage.size = p;
-		//UDS_SendMessage(&UdsMessage);
-		isotp_send(&g_C2BcastLink, UdsMessage.data, UdsMessage.size);
+		TestTask_SendMessage(&UdsMessage);
 
 		// give ECP_UDS task time to process the message
 		vTaskDelay(pdMS_TO_TICKS(10));
@@ -237,8 +242,7 @@ void TestTask_main(void * argument)
 				}
 			}
 			UdsMessage.size = p;
-			//UDS_SendMessage(&UdsMessage);
-			isotp_send(&g_C2BcastLink, UdsMessage.data, UdsMessage.size);
+			TestTask_SendMessage(&UdsMessage);
 
 			// give ECP_UDS task time to process the message
 			vTaskDelay(pdMS_TO_TICKS(100));
@@ -256,8 +260,7 @@ void TestTask_main(void * argument)
 		UdsMessage.data[p++] = RequestTransferExit;
 
 		UdsMessage.size = p;
-		//UDS_SendMessage(&UdsMessage);
-		isotp_send(&g_C2BcastLink, UdsMessage.data, UdsMessage.size);
+		TestTask_SendMessage(&UdsMessage);
 
 		// give ECP_UDS task time to process the message
 		vTaskDelay(pdMS_TO_TICKS(10));
@@ -282,8 +285,7 @@ void TestTask_main(void * argument)
 		UdsMessage.data[p++] =  0;
 	}
 	UdsMessage.size = p;
-	//UDS_SendMessage(&UdsMessage);
-	isotp_send(&g_C2BcastLink, UdsMessage.data, UdsMessage.size);
+	TestTask_SendMessage(&UdsMessage);
 
 	// give ECP_UDS task time to process the message
 	vTaskDelay(pdMS_TO_TICKS(10));
@@ -295,8 +297,7 @@ void TestTask_main(void * argument)
 	UdsMessage.data[p++] = (RoutineCheckCompatibilityDependencies >> 8) & 0xFF;
 	UdsMessage.data[p++] = (RoutineCheckCompatibilityDependencies ) & 0xFF;
 	UdsMessage.size = p;
-	//UDS_SendMessage(&UdsMessage);
-	isotp_send(&g_C2BcastLink, UdsMessage.data, UdsMessage.size);
+	TestTask_SendMessage(&UdsMessage);
 
 	while (UdsFlashProgramming_MemoryCheckActive()) {
 		// wait until verify is complete
@@ -311,7 +312,7 @@ void TestTask_main(void * argument)
 //	UdsMessage.data[p++] = EcuReset;
 //	UdsMessage.data[p++] = 1;
 //	UdsMessage.size = p;
-//	UDS_SendMessage(&UdsMessage);
+//	TestTask_SendMessage(&UdsMessage);
 	// *** end TEST code
 
 

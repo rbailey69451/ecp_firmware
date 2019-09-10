@@ -53,7 +53,7 @@ MEMORY
   /* SRAM_L */
  /* m_data                (RW)  : ORIGIN = 0x1FFF8000, LENGTH = 0x00008000*/
  	m_data                (RW)  : ORIGIN = 0x1FFF8000, LENGTH = 0x00002000
- 	m_buffer              (RW)  : ORIGIN = 0x1FFFA000, LENGTH = 0x00004000
+ 	m_buffer              (W)   : ORIGIN = 0x1FFFA000, LENGTH = 0x00004000
 
   /* SRAM_U */
 /*  m_data_2              (RW)  : ORIGIN = 0x20000000, LENGTH = 0x00007000*/
@@ -66,6 +66,7 @@ SECTIONS
   /* The startup code goes first into internal flash */
   .interrupts :
   {
+    __CRC_START = .;
     __VECTOR_TABLE = .;
     __interrupts_start__ = .;
     . = ALIGN(4);
@@ -83,6 +84,7 @@ SECTIONS
   
   .flash_data :
   {
+    __CRC_DATA = .;
     . = ALIGN(4);
     KEEP(*(.flash_buffer))
     . = ALIGN(4);
@@ -141,7 +143,7 @@ SECTIONS
 
   __DATA_END = __DATA_ROM + (__data_end__ - __data_start__);
   __CODE_ROM = __DATA_END; /* Symbol is used by code initialization. */
-
+  
   .code : AT(__CODE_ROM)
   {
     . = ALIGN(4);
@@ -156,21 +158,7 @@ SECTIONS
 
   __CODE_END = __CODE_ROM + (__code_end__ - __code_start__);
   __BUFFER_ROM = __CODE_END;
-
-  .buffers : AT(__BUFFER_ROM)
-  {
-    . = ALIGN(4);
-    __BUFFER_RAM = .;
-    __buffer_start__ = .;      /* Create a global symbol at buffer start. */
-    __buffer_ram_start__ = .;
-    *(.buffer_ram)             /* Custom section for storing buffers in RAM */
-    . = ALIGN(4);
-    __buffer_end__ = .;        /* Define a global symbol at buffer end. */
-    __buffer_ram_end__ = .;
-  } > m_buffer
-
-  __BUFFER_END = __BUFFER_ROM + (__buffer_end__ - __buffer_start__); 
-  __CUSTOM_ROM = __BUFFER_END;
+  __CUSTOM_ROM = __BUFFER_ROM;
 
   /* Custom Section Block that can be used to place data at absolute address. */
   /* Use __attribute__((section (".customSection"))) to place data here. */
@@ -181,6 +169,17 @@ SECTIONS
     __customSection_end__ = .;
   } > m_data_2
   __CUSTOM_END = __CUSTOM_ROM + (__customSection_end__ - __customSection_start__);
+  __CRC_END = __CUSTOM_END;
+  
+  /* RAM reserved for buffers */
+  .buffers (NOLOAD):
+  {
+    . = ALIGN(4);
+    __buffer_start__ = .;      /* Create a global symbol at buffer start. */
+    *(.buffer_ram)             /* Custom section for storing buffers in RAM */
+    . = ALIGN(4);
+    __buffer_end__ = .;        /* Define a global symbol at buffer end. */
+  } > m_buffer
 
   /* Uninitialized data section. */
   .bss :
