@@ -299,11 +299,12 @@ static SecurityAccessResponse_t securityAccess_StateMachine(securityAccessComman
 
 static bool isTimerExpired()
 {
-	if((xTaskGetTickCount()-TimerInit) > pdMS_TO_TICKS(10000))
-	{
-		return true;
-	}
-	return false;
+//	if((xTaskGetTickCount()-TimerInit) > pdMS_TO_TICKS(10000))
+//	{
+//		return true;
+//	}
+//	return false;
+	return true;
 }
 
 static bool isKeyCorrect(uint32_t suppliedKey)
