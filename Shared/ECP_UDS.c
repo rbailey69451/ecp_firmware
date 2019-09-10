@@ -482,7 +482,7 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 				uint16_t seed16 = 0xFFFF;
 				uint64_t seed64 = 0xFFFFFFFFFFFFFFFF;
 				SecurityAccessTypes_t securityTypeEnum = security_AccessToSecurityAccessType(accessType);
-				if(securityTypeEnum == SA_ECU_FLASH_MEMORY_REPROGRAMMING)
+				if(securityTypeEnum == SA_ECU_FLASH_MEMORY_REPROGRAMMING_FOR_SLP9)
 				{
 #ifdef FLASHLOADER
 					seed64 = BootloaderSeedKey_RequestSeed(&outputResponse);
