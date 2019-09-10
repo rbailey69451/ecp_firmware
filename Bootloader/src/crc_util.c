@@ -147,9 +147,9 @@ uint32_t CRCUtil_ComputeCRCLogiclBlock( uint8_t *startAddress, uint8_t *endAddre
 bool CRCUtil_ValidateApplicationCRC( void )
 {
 	bool retVal = false;  // assume CRCs don't match
-	uint32_t storedCRC;
+	uint32_t storedCRC  = 0;
 	uint8_t  *startAddress, *endAddress;
-
+	uint32_t computedCRC = 0xF;
 	/* verify that the pFlash data is up to date by re-initializing it */
 	pFlashStorage_init();
 
@@ -157,7 +157,10 @@ bool CRCUtil_ValidateApplicationCRC( void )
 	pFlashStorage_getApplicationCRCStartAddress(&startAddress);
 	pFlashStorage_getApplicationCRCEndAddress(&endAddress);
 
-	uint32_t computedCRC = CRCUtil_ComputeCRCLogiclBlock(startAddress, endAddress);
+	if(startAddress != (uint8_t*)0xFFFFFFFF && endAddress != (uint8_t*)0xFFFFFFFF)
+	{
+		computedCRC = CRCUtil_ComputeCRCLogiclBlock(startAddress, endAddress);
+	}
 
 	if (computedCRC == storedCRC) {
 		retVal = true;
