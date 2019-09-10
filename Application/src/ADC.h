@@ -32,6 +32,27 @@ struct adcValues
 	uint32_t INPUT6_ADC1;
 };
 
+enum inputStateValues
+{
+	LOW,
+	HIGH,
+	FLOAT,
+	ERROR,
+	ADC_SNA = 0xff
+};
+
+struct discreteInputStates
+{
+	enum inputStateValues input_1;
+	enum inputStateValues input_2;
+	enum inputStateValues input_3;
+	enum inputStateValues input_4;
+	enum inputStateValues input_5;
+	enum inputStateValues input_6;
+};
+
+
+
 /* define pin name enums  */
 enum pinName
 {
@@ -63,9 +84,9 @@ struct channel
 	enum pinName name;        //name of the channel (enumerated)
 };
 
-struct channel * currentADC0_channel; //current ADC0 channel currently waiting for read
-struct channel * currentADC1_channel; //current ADC1 channel currently waiting for read
+
 struct adcValues analogValues;
+struct discreteInputStates inputStates;
 bool init_adc;
 
 /* define all the channels on the adc's (8 total for each ADC)  */
@@ -93,11 +114,17 @@ struct channel channel8_1;
 
 void ADC_init(void);
 void ADC_config_init(void);
+void PDB_config_init(void);
+
+
+
+
+
 
 /*!
  * @brief Starts an ADC channel conversion process on the input channels index
  */
-void convertAdcChan(uint16_t,uint16_t);
+void convertAdcChan();
 /*!
  * @brief checks if either ADC is currently converting an analog value
  */
@@ -111,5 +138,8 @@ void read_adc_chx(void);
  * checks if adc not currently converting, reads the current adc register and starts another conversion process
  */
 void runADC_convert(void * parameters);
+
+/*sets the GPIO pin state based on ADC values*/
+enum inputStateValues adcToDiscrete(uint32_t adc0, uint32_t adc1);
 
 #endif /* SOURCES_ADC_H_ */
