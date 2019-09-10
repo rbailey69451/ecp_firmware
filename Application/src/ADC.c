@@ -9,6 +9,11 @@
 
 #include "pdb_driver.h"
 
+#define LOW_THREASHOLD 1500
+#define HIGH_THREASHOLD 3500
+#define ERROR_DIF		500
+
+
 
 pdb_timer_config_t PDB_setup_config =
 {
@@ -54,6 +59,14 @@ void ADC_init(void)
 	analogValues.INPUT5_ADC1 = 0;
 	analogValues.INPUT6_ADC0 = 0;
 	analogValues.INPUT6_ADC1 = 0;
+
+	//Initialize the Discrete input states
+	inputStates.input_1 = ADC_SNA;
+	inputStates.input_2 = ADC_SNA;
+	inputStates.input_3 = ADC_SNA;
+	inputStates.input_4 = ADC_SNA;
+	inputStates.input_5 = ADC_SNA;
+	inputStates.input_6 = ADC_SNA;
 
 
 	ADC_config_init();
@@ -194,6 +207,7 @@ void runADC_convert(void *parameters)
 					//read the current adc registers into the channel structure
 					read_adc_chx();
 
+
 					convertAdcChan();
 				}
 				//check if ADC is not converting should only happen on first run
@@ -229,35 +243,71 @@ bool check_is_adc_running(void)
 void read_adc_chx(void)
 {
 
+	//get the current channels Name save the read data in the corresponding variable
+
+	analogValues.BATT_VALUE0 = (uint32_t)((5000*(ADC0->R[0]))/0xFFF);
+	analogValues.BATT_VALUE1 = (uint32_t)((5000*(ADC1->R[0]))/0xFFF);
+
+	analogValues.CURRENT_VALUE0 = (uint32_t)((5000*(ADC0->R[1]))/0xFFF);
+	analogValues.CURRENT_VALUE1 = (uint32_t)((5000*(ADC1->R[1]))/0xFFF);
+
+	analogValues.INPUT1_ADC0 = (uint32_t)((5000*(ADC0->R[2]))/0xFFF);
+	analogValues.INPUT1_ADC1 = (uint32_t)((5000*(ADC1->R[2]))/0xFFF);
+	inputStates.input_1 = adcToDiscrete(analogValues.INPUT1_ADC0,analogValues.INPUT1_ADC1);
+
+	analogValues.INPUT2_ADC0 = (uint32_t)((5000*(ADC0->R[3]))/0xFFF);
+	analogValues.INPUT2_ADC1 = (uint32_t)((5000*(ADC1->R[3]))/0xFFF);
+	inputStates.input_2 = adcToDiscrete(analogValues.INPUT2_ADC0,analogValues.INPUT2_ADC1);
+
+	analogValues.INPUT3_ADC0 = (uint32_t)((5000*(ADC0->R[4]))/0xFFF);
+	analogValues.INPUT3_ADC1 = (uint32_t)((5000*(ADC1->R[4]))/0xFFF);
+	inputStates.input_3 = adcToDiscrete(analogValues.INPUT3_ADC0,analogValues.INPUT3_ADC1);
+
+	analogValues.INPUT4_ADC0 = (uint32_t)((5000*(ADC0->R[5]))/0xFFF);
+	analogValues.INPUT4_ADC1 = (uint32_t)((5000*(ADC1->R[5]))/0xFFF);
+	inputStates.input_4 = adcToDiscrete(analogValues.INPUT4_ADC0,analogValues.INPUT4_ADC1);
+
+	analogValues.INPUT5_ADC0 = (uint32_t)((5000*(ADC0->R[6]))/0xFFF);
+	analogValues.INPUT5_ADC1 = (uint32_t)((5000*(ADC1->R[6]))/0xFFF);
+	inputStates.input_5 = adcToDiscrete(analogValues.INPUT5_ADC0,analogValues.INPUT5_ADC1);
+
+	analogValues.INPUT6_ADC0 = (uint32_t)((5000*(ADC0->R[7]))/0xFFF);
+	analogValues.INPUT6_ADC1 = (uint32_t)((5000*(ADC1->R[7]))/0xFFF);
+	inputStates.input_6 = adcToDiscrete(analogValues.INPUT6_ADC0,analogValues.INPUT6_ADC1);
 
 
-		//get the current channels Name save the read data in the corresponding variable
+}
 
-  				analogValues.BATT_VALUE0 = (uint32_t)((5000*(ADC0->R[0]))/0xFFF);
-  				analogValues.BATT_VALUE1 = (uint32_t)((5000*(ADC1->R[0]))/0xFFF);
+/*sets the GPIO pin state based on ADC values*/
+enum inputStateValues adcToDiscrete(uint32_t adc0, uint32_t adc1)
+{
+	uint32_t adcAverage =0;
+	adcAverage = (adc0+adc1)/2;
+	int32_t adcDif = (adc0-adc1);
+	uint32_t difAbs = adcDif * ((adcDif>0)-(adcDif>0));
+	//check that the values are close to each other if not throw an error
+	if(ERROR_DIF <= difAbs)
+	{
+		return ERROR;
+	}
 
-  				analogValues.CURRENT_VALUE0 = (uint32_t)((5000*(ADC0->R[1]))/0xFFF);
-  				analogValues.CURRENT_VALUE1 = (uint32_t)((5000*(ADC1->R[1]))/0xFFF);
+	//compute low/high/float
 
-  				analogValues.INPUT1_ADC0 = (uint32_t)((5000*(ADC0->R[2]))/0xFFF);
-  				analogValues.INPUT1_ADC1 = (uint32_t)((5000*(ADC1->R[2]))/0xFFF);
-
-  				analogValues.INPUT2_ADC0 = (uint32_t)((5000*(ADC0->R[3]))/0xFFF);
-  				analogValues.INPUT2_ADC1 = (uint32_t)((5000*(ADC1->R[3]))/0xFFF);
-
-  				analogValues.INPUT3_ADC0 = (uint32_t)((5000*(ADC0->R[4]))/0xFFF);
-  				analogValues.INPUT3_ADC1 = (uint32_t)((5000*(ADC1->R[4]))/0xFFF);
-
-  				analogValues.INPUT4_ADC0 = (uint32_t)((5000*(ADC0->R[5]))/0xFFF);
-  				analogValues.INPUT4_ADC1 = (uint32_t)((5000*(ADC1->R[5]))/0xFFF);
-
-  				analogValues.INPUT5_ADC0 = (uint32_t)((5000*(ADC0->R[6]))/0xFFF);
-  				analogValues.INPUT5_ADC1 = (uint32_t)((5000*(ADC1->R[6]))/0xFFF);
-
-  				analogValues.INPUT6_ADC0 = (uint32_t)((5000*(ADC0->R[7]))/0xFFF);
-  				analogValues.INPUT6_ADC1 = (uint32_t)((5000*(ADC1->R[7]))/0xFFF);
-
+	if(LOW_THREASHOLD >= adcAverage )
+	{
+		return LOW;
+	}
+	else if (HIGH_THREASHOLD <= adcAverage)
+	{
+		return HIGH;
+	}
+	else
+	{
+		return FLOAT;
+	}
 
 
 
 }
+
+
