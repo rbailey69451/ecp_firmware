@@ -33,6 +33,7 @@ typedef enum
 	SA_SEND_KEY,
 	SA_IS_LOCKED,
 	SA_EXIT_SECURITY,
+	SA_SECURITY_TIMEOUT,
 }securityAccessCommands_t;
 
 typedef struct
@@ -57,16 +58,16 @@ int getKeyForumula1_DPRS2173(uint16_t seed, uint16_t a, uint16_t b, uint16_t c);
 int getKeyForumula2_DPRS2174(uint16_t seed, uint16_t a, uint16_t b, uint16_t c);
 int getKeyForumula3_DPRS2175(uint16_t seed, uint16_t a, uint16_t b, uint16_t c);
 SecurityAccessResponse_t securityAccess_StateMachine(securityAccessCommands_t command, SecurityAccessTypes_t accessType, SecurityLevel_t securityLevel, uint16_t givenKey);
-bool isTimerExpired();
 bool isKeyCorrect(SecurityAccessTypes_t accessType, uint16_t suppliedKey);
 uint16_t generateSeed(SecurityAccessTypes_t accessType);
 bool isFeaturedAllowed(SecurityAccessTypes_t accessType, SecurityLevel_t securityLevel);
+static void Security_SecurityFailCallBack( TimerHandle_t xTimer );
 
 /* Private Variables */
 securityAccessStates_t currentState = ECU_POWER_UP;
 uint16_t currentSeed = 0xFFFF;
 SecurityAccessTypes_t seedGeneratedForWhichAccessType = SA_NUMBER_OF_ACCESS_TYPES;
-int TimerInit = 0;
+TimerHandle_t SecurityTimer = NULL;
 
 /* Public functions */
 void securityAccess_Init()
@@ -178,7 +179,15 @@ void securityAccess_Init()
 	AccessTypes[SA_SUPPLIER_SPECIFIC_FUNCTIONS].Key_c=0;
 	AccessTypes[SA_SUPPLIER_SPECIFIC_FUNCTIONS].formula=1;
 
+	SecurityTimer = xTimerCreate( "SecFailTimer",          /* A text name, purely to help debugging. */
+									pdMS_TO_TICKS(10000),     							/* The timer period (ms). */
+									false,                        /* This is an auto-reload timer? */
+									(void*) 0,             	/* The ID is used, as the LED number so set it to that. */
+									Security_SecurityFailCallBack		/* The callback function. */
+								  );
+		configASSERT(SecurityTimer );
 
+	//Now that the timer is configured, lets start it if we need to.
 	securityAccess_StateMachine(SA_INIT, SA_NOT_APPLICABLE,SA_LEVEL_NOT_APPLICABLE,0);
 }
 
@@ -226,7 +235,7 @@ bool securityAccess_isLocked(SecurityLevel_t securityLevel)
 
 static void securityAccess_initalizeTimer()
 {
-	TimerInit = xTaskGetTickCount();
+	xTimerStart(SecurityTimer, 0 );
 }
 
 /* Gives the ability for outside entities to request
@@ -269,7 +278,7 @@ SecurityAccessResponse_t securityAccess_StateMachine(securityAccessCommands_t co
 	SecurityAccessResponse_t response = SA_NO_RESPONSE;
 
 	//DPRS 1371 -- has it been 10 seconds since we transitioned to this state?
-	if(isTimerExpired() && currentState == LOCKED_TIMER_ACTIVE)
+	if(SA_SECURITY_TIMEOUT == command  && currentState == LOCKED_TIMER_ACTIVE)
 	{
 		ConfigSettings_SetFalseAccessAttempt(false);
 		currentState = LOCKED_TIMER_INACTIVE;
@@ -282,6 +291,7 @@ SecurityAccessResponse_t securityAccess_StateMachine(securityAccessCommands_t co
 		if(ConfigSettings_GetFalseAccessAttempt())
 		{
 			//DPRS 1358
+			securityAccess_initalizeTimer();
 			nextState = LOCKED_TIMER_ACTIVE;
 		}
 		else
@@ -451,15 +461,6 @@ SecurityAccessResponse_t securityAccess_StateMachine(securityAccessCommands_t co
 	return response;
 }
 
-bool isTimerExpired()
-{
-	if((xTaskGetTickCount()-TimerInit) > pdMS_TO_TICKS(10000))
-	{
-		return true;
-	}
-	return false;
-}
-
 bool isKeyCorrect(SecurityAccessTypes_t accessType, uint16_t suppliedKey)
 {
 	int formula = AccessTypes[accessType].formula;
@@ -521,4 +522,9 @@ bool isFeaturedAllowed(SecurityAccessTypes_t accessType, SecurityLevel_t securit
 	if(securityLevel == SA_LEVEL_OTHER)
 		return AccessTypes[accessType].isAccess_Other;
 	return false;
+}
+
+static void Security_SecurityFailCallBack( TimerHandle_t xTimer )
+{
+	securityAccess_StateMachine(SA_SECURITY_TIMEOUT, SA_NOT_APPLICABLE,SA_LEVEL_NOT_APPLICABLE,0);
 }
