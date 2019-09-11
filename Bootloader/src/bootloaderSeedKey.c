@@ -116,7 +116,9 @@ bool BootloaderSeedKey_isLocked()
 	{
 		return false;
 	}
-	return true;
+	// DEBUG return false
+	return false;
+	//return true;
 }
 
 /* Gives the ability for outside entities to request
