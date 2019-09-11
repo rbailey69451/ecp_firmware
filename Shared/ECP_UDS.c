@@ -1102,6 +1102,7 @@ void RoutineControlRoutineEraseMemory( uint8_t * data, uint16_t* Msg_Size  )
 	 * data[0]   - Routine Control
 	 * data[1]   - subfunction
 	 * data[2-3] - RoutineIdentifier
+	 * Rev D and later contain the following
 	 * data[4]   - addressFormatIdentifier (always 0x01)
 	 * data[5]   - MemoryAddressIndex
 	 */
@@ -1109,6 +1110,12 @@ void RoutineControlRoutineEraseMemory( uint8_t * data, uint16_t* Msg_Size  )
 #ifdef FLASHLOADER
 	uint8_t subFunction = data[1];
 
+	// handle Rev C
+	if (*Msg_size == 4 ) {
+		data[4] = 0x1;	/*addressFormatIdentifier (always 0x01) */
+		data[5] = 0x0;	/* assume Logical Block 0 */
+		*Msg_size = 6;
+	}
 	//UDS 848: If the length of the request message is incorrect the ECU shall respond with the negative response code [13 hex] - Incorrect Message Length / Invalid Format.
 	if (*Msg_Size != 6) {
 		NegativeResponseMessage(RoutineControl, IncorrectMessageLengthOrInvalidFormat);
