@@ -110,7 +110,7 @@ SecurityAccessResponse_t BootloaderSeedKey_SendKey(uint32_t givenKey)
  * Return: 	true if locked, false if unlocked
  * Notes:
  */
-bool BootloaderSeedKey_isLocked(SecurityLevel_t securityLevel)
+bool BootloaderSeedKey_isLocked()
 {
 	if (securityAccess_StateMachine(SA_IS_LOCKED, 0) == SA_ACCESS_ALLOWED)
 	{
