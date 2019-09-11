@@ -90,7 +90,7 @@ uint8_t payload1[8], payload2[8], payload3[8];
  * Global variables - task handles
  */
 
-uint32_t ulCount;
+static uint32_t msTimer_time;
 /*
 TaskHandle_t	can1_send;
 TaskHandle_t	can1_rec;
@@ -179,6 +179,7 @@ void SleepISR(void)
  */
 static void prvOneShotTimerCallback2( TimerHandle_t xTimer )
 {
+#ifndef FLASHLOADER
 // set the sleep flag to go to sleep state which tells the idle task to put the ECP to sleep
 //	sleep_flag=GO_TO_SLEEP;
 	if(sleep_flag == GO_TO_SLEEP)
@@ -194,6 +195,7 @@ static void prvOneShotTimerCallback2( TimerHandle_t xTimer )
 		vTaskSuspend(ECP_UDS1);
 	}
 	//xTimerStop(xOneShotTimer2,0);
+#endif
 }
 
 /*
@@ -201,6 +203,7 @@ static void prvOneShotTimerCallback2( TimerHandle_t xTimer )
  */
 static void prvOneShotTimerCallback( TimerHandle_t xTimer )
 {
+#ifndef FLASHLOADER
 	if(sleep_flag == WAKEING)
 	{
 		beenhere3++;
@@ -216,23 +219,12 @@ static void prvOneShotTimerCallback( TimerHandle_t xTimer )
 		vTaskSuspend(ECP_UDS1);
 		//xTimerStop(xOneShotTimer,0);
 	}
+#endif
 }
 
 void prvMsTimerCallback( TimerHandle_t mstimer )
 {
-const uint32_t ulMaxExpiryCountBeforeStopping = 10;
-
- /* The number of times this timer has expired is saved as the timer's ID. Obtain the
- count. */
- ulCount = ( uint32_t ) pvTimerGetTimerID( mstimer );
- /* Increment the count, then test to see if the timer has expired
- ulMaxExpiryCountBeforeStopping yet. */
- ulCount++;
-
- /* Store the incremented count back into the timer's ID field so it can be read back again
- the next time this software timer expires. */
- vTimerSetTimerID( mstimer, ( void * ) ulCount );
-
+	msTimer_time++;
 }
 
 
@@ -1057,9 +1049,7 @@ twobitValueDefines	get_status(controlTypeNames controlName)
 
     /* required, return system tick, unit is millisecond */
     uint32_t isotp_user_get_ms(void) {
-    	//TODO: This only works because we are running at 1kHz for context switches
-    	// in the future it would be good to make this a Periodic interrupt (NXP)
-        return  xTaskGetTickCount();
+        return  msTimer_time;
     }
 
     /* optional, provide to receive debugging log messages */

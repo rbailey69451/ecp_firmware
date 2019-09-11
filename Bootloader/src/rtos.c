@@ -217,35 +217,6 @@ void vApplicationIdleHook( void )
 	remains unallocated. */
 	xFreeHeapSpace = xPortGetFreeHeapSize();
 
-	if(sleep_flag == GO_TO_SLEEP)
-	{
-		sleep_flag=SLEEPING;
-		GoToSleep();
-
-//Once the interrupt is received, the processor wakes up and returns from the above call.
-//	We verify that the processor is running in the correct power mode by setting the system to "RUN"
-		retV = POWER_SYS_SetMode(RUN, POWER_MANAGER_POLICY_AGREEMENT);
-
-// Kill the interrupt  - getting ready to reinstall the CAN device
-		PINS_DRV_SetPinIntSel(PORTE, 4, PORT_DMA_INT_DISABLED);
-		INT_SYS_DisableIRQ(PORTE_IRQn);
-		PINS_DRV_ClearPortIntFlagCmd(PORTE);
-
-
-// enable and initialize the CAN interface
-		MCALstatus = FLEXCAN_DRV_Init(CAN_INST_1, &canCom1_State, &canCom1_InitConfig0);
-		CAN1_Rec_Init();
-		MCALstatus = FLEXCAN_DRV_Init(CAN_INST_2, &canCom2_State, &canCom2_InitConfig0);
-		CAN2_Rec_Init();
-
-// and finally resume the receive CAN task
-		taskENTER_CRITICAL();
-//		vTaskResume(can1_send);
-		vTaskResume(can1_rec);
-
-		taskEXIT_CRITICAL();
-	}
-
 	if( xFreeHeapSpace > 100 )
 	{
 		/* By now, the kernel has allocated everything it is going to, so
