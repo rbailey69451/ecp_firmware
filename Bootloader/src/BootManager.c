@@ -10,6 +10,7 @@
 #include "S32K144.h"
 #include "status.h"
 #include "ECP_UDS.h"
+#include "crc_util.h"
 
 /** DEFINES **/
 #define APP_START_ADDRESS 0x00040000
@@ -35,6 +36,12 @@ void JumpToApplication(unsigned int userSP, unsigned int userStartup);
  */
 int BootManager_main()
 {
+
+	if (!CRCUtil_ValidateApplicationCRC() ) {
+		// TODO probably need a different return code
+		return STATUS_SUCCESS;
+	}
+
 	if(false == isProgrammingRequestSet())
 	{
 		if(true == isApplicationValid())
@@ -47,6 +54,7 @@ int BootManager_main()
 			}
 		}
 	}
+
 	return STATUS_SUCCESS;
 }
 
@@ -75,7 +83,10 @@ bool isProgrammingRequestSet()
 bool isApplicationValid()
 {
 	bool ret = false;
-	if(ConfigSettings_GetLogicalBlock1_StatusInformation())
+
+	//TODO: Check the other bits too
+	uint8_t status = ConfigSettings_GetLogicalBlock1_StatusInformation();
+	if((status & 0x1) == 0x1)
 	{
 		ret = true;
 	}

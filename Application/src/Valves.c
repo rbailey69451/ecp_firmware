@@ -536,3 +536,28 @@ AppStatusTypeDef valveElectroCheck(void)
 	AppStatus = APP_OK;
 	return AppStatus;
 }
+
+/*
+ * Function: valveTest
+ * Input: 	none
+ * Return: 	none
+ * Notes: 	Test all the valves to see there is any open or shorts
+ */
+
+void valveTest(void)
+{
+	//Set PWM to a Safely short setting
+	FTM_DRV_SetChnCountVal(FTM0_BASE, 0, 355);
+	//test no valve selected opening
+	//test no valve selected closing
+	//fail if current greater than the noise
+	//for each valve
+		//test opening
+		//test closing
+		//if current low, open/missing.
+		//if current much greater than normal another valve control or this valve short
+		//if current normal, all fine, unless another valve is much greater.
+	//
+	//Set PWM back to normal strength
+	FTM_DRV_SetChnCountVal(FTM0_BASE, 0, 3555);
+}

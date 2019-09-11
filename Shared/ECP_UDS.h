@@ -220,7 +220,7 @@ typedef enum {
 	RoutineCheckMemory = 0xFF04,
 	RoutineControlFailSafeReaction = 0xFF05,
 	RoutineCheckCompatibilityDependencies = 0xFF06,
-
+	RoutineControlLimpHome = 0x022B,
 }UdsRoutineIdentifier;
 
 typedef enum {

@@ -1057,7 +1057,9 @@ twobitValueDefines	get_status(controlTypeNames controlName)
 
     /* required, return system tick, unit is millisecond */
     uint32_t isotp_user_get_ms(void) {
-        return ulCount;
+    	//TODO: This only works because we are running at 1kHz for context switches
+    	// in the future it would be good to make this a Periodic interrupt (NXP)
+        return  xTaskGetTickCount();
     }
 
     /* optional, provide to receive debugging log messages */

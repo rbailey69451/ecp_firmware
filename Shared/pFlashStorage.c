@@ -18,6 +18,9 @@
 pFLashData_t appData;
 pFLashData_t bootData;
 
+/* CRC values defined in linker scrit */
+extern uint32_t __CRC_START, __CRC_END;
+
 /*Store data into PFLASH*/
 //TODO: Put this structure in shared code, but use #defines that are separated by projects
 const pFLashData_t pFlashData __attribute__((section(".flash_buffer"))) =
@@ -28,7 +31,9 @@ const pFLashData_t pFlashData __attribute__((section(".flash_buffer"))) =
 			 * The code that calculates the CRC of the logical Block expects the CRC at this offset
 			 * The 8 bytes at this offset are not included in the CRC calculation
 			 */
-			.BlockCRC = {},
+			.CRC32.BlockCRC = {},
+			.CRCStartAddress = (uint8_t*)&__CRC_START,
+			.CRCEndAddress = (uint8_t*)&__CRC_END,
 			.VersionNumber = VERSION_NUMBER,
 			.MinimumHardwareVersionSupported = MIN_HARDWARE_VERSION_SUPPORTED,
 			.softwareVersion =
@@ -51,15 +56,26 @@ int pFlashStorage_init()
 	return STATUS_SUCCESS;
 }
 
-uint16_t pFlashStorage_getApplicationVersionNumber()
+uint8_t pFlashStorage_getApplicationVersionNumber()
 {
 	return appData.dataStruct.VersionNumber;
 }
 
-uint16_t pFlashStorage_getBootLoaderVersionNumber()
+uint8_t pFlashStorage_getBootLoaderVersionNumber()
 {
 	return bootData.dataStruct.VersionNumber;
 }
+
+uint8_t pFlashStorage_getMyVersionNumber()
+{
+#ifdef FLASHLOADER
+	return bootData.dataStruct.VersionNumber;
+#else
+	return appData.dataStruct.VersionNumber;
+#endif
+}
+
+
 
 void pFlashStorage_getApplicationSoftwareVersion(SoftwareVersion_t *softwareVersion)
 {
@@ -70,6 +86,38 @@ void pFlashStorage_getApplicationSoftwareVersion(SoftwareVersion_t *softwareVers
 void pFlashStorage_getBootLoaderSoftwareVersion(SoftwareVersion_t *softwareVersion)
 {
 	memcpy(softwareVersion, &bootData.dataStruct.softwareVersion, sizeof(SoftwareVersion_t));
+}
+
+/* Application CRC access functions */
+void pFlashStorage_getApplicationCRC32(uint32_t *CRC32)
+{
+	if (CRC32!= NULL) *CRC32 = appData.dataStruct.CRC32.CRC32Bit;
+}
+
+void pFlashStorage_getApplicationCRCStartAddress(uint8_t **startAddress)
+{
+	if (startAddress!= NULL) *startAddress = appData.dataStruct.CRCStartAddress;
+}
+
+void pFlashStorage_getApplicationCRCEndAddress(uint8_t **endAddress)
+{
+	if (endAddress!= NULL) *endAddress = appData.dataStruct.CRCEndAddress;
+}
+
+/* Bootloader CRC access functions */
+void pFlashStorage_getBootloaderCRC32(uint32_t *CRC32)
+{
+	if (CRC32!= NULL) *CRC32 = bootData.dataStruct.CRC32.CRC32Bit;
+}
+
+void pFlashStorage_getBootloaderCRCStartAddress(uint8_t **startAddress)
+{
+	if (startAddress!= NULL) *startAddress = bootData.dataStruct.CRCStartAddress;
+}
+
+void pFlashStorage_getBootloaderCRCEndAddress(uint8_t **endAddress)
+{
+	if (endAddress!= NULL) *endAddress = bootData.dataStruct.CRCEndAddress;
 }
 
 /* Private Functions */

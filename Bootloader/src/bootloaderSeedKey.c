@@ -131,8 +131,8 @@ static int getKey(uint64_t seed, uint32_t kA, uint32_t kC, uint32_t KeyK)
 	 */
 	//TODO: If this doesnt calculate correct its possible that
 	// I have them reversed
-	uint32_t SeedX = (seed>>32)&0xFFFF;
-	uint32_t SeedY = (seed>>0)&0xFFFF;
+	uint32_t SeedX = (seed>>32)&0xFFFFFFFF;
+	uint32_t SeedY = (seed>>0)&0xFFFFFFFF;
 
 	// Standard Algorithm of the standard security SW-module
 	uint32_t KeyX=((kA * SeedX) + kC);
@@ -299,11 +299,12 @@ static SecurityAccessResponse_t securityAccess_StateMachine(securityAccessComman
 
 static bool isTimerExpired()
 {
-	if((xTaskGetTickCount()-TimerInit) > pdMS_TO_TICKS(10000))
-	{
-		return true;
-	}
-	return false;
+//	if((xTaskGetTickCount()-TimerInit) > pdMS_TO_TICKS(10000))
+//	{
+//		return true;
+//	}
+//	return false;
+	return true;
 }
 
 static bool isKeyCorrect(uint32_t suppliedKey)

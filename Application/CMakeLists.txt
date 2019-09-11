@@ -109,6 +109,7 @@ include_directories(
 	${DRIVERS}/ftm
 	${DRIVERS}/interrupt
 	${DRIVERS}/mpu
+	${DRIVERS}/pdb
 	${DRIVERS}/pins
 	${DRIVERS}/power
 	${DRIVERS}/pwm
@@ -150,6 +151,8 @@ set(SRC
 	${DRIVERS}/interrupt/interrupt_manager.c
 	${DRIVERS}/mpu/mpu_driver.c
 	${DRIVERS}/mpu/mpu_hw_access.c
+	${DRIVERS}/pdb/pdb_driver.c
+	${DRIVERS}/pdb/pdb_hw_access.c
 	${DRIVERS}/pins/pins_driver.c
 	${DRIVERS}/pins/pins_port_hw_access.c
 	${DRIVERS}/power/power_manager.c
@@ -236,3 +239,23 @@ SET_TARGET_PROPERTIES(${APPLICATION_BIN} PROPERTIES LINK_FLAGS "-Xlinker -Map=${
 #This shows the build size info on the CMD line when build done.
 ADD_CUSTOM_COMMAND(TARGET ${APPLICATION_BIN} POST_BUILD COMMAND ${SIZE} ${APPLICATION_BIN})
 ADD_CUSTOM_COMMAND(TARGET ${APPLICATION_BIN} POST_BUILD COMMAND ${OBJCOPY} ARGS -O srec ${APPLICATION_BIN} ${BIN_NAME}.srec)
+############################################################################################
+# Add CRC to Srecord file
+# command usage srec_cat ECP_C_sample.srec -exclude 0x40410 0x40418 -crc32-l-e 0x40410 -fill 0x00 0x40414 0x40418 -output ECP_C_sample_CRC.srec -line-length=46
+#  srec_cat						- srecord utility used for calculating the CRC and inserting it into Srecord file
+#  ECP_C_sample.srec			- input file
+#  -exclude 0x40410 0x40418 	- Exclude the memory location that will hold the CRC value from the CRC calculation
+#  -crc32-l-e  0x40410			- Use CRC32 little endian format and place CRC in location 0x40410
+#  -fill 0x00 0x40414 0x40418	- fill rest memory reserved for CRC with zeros  
+#  -output ECP_C_sample_CRC.srec	- output file
+#  -line-length=46				- limit output lines to 46 characters to match input
+#
+# Notes: 
+#   *  8 bytes are reserved for CRC as that is the smallest programmable flash size
+#   *  There is an expected warning about a hole in the CRC due to excluding the CRC memory location
+#        This is handled in the code that computes the CRC 
+ADD_CUSTOM_COMMAND(TARGET ${APPLICATION_BIN} 
+	COMMAND ../../tools/Srecord/srec_cat ECP_C_sample.srec -exclude 0x40410 0x40418 -crc32-l-e 0x40410 -fill 0x00 0x40414 0x40418 -output ECP_C_sample_CRC.srec -line-length=46
+	COMMENT "Adding CRC32 to Srec file\nIgnore expected warning 5333 about a hole in the data for the CRC. This is expected and handled"
+	VERBATIM
+	)

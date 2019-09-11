@@ -482,7 +482,7 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 				uint16_t seed16 = 0xFFFF;
 				uint64_t seed64 = 0xFFFFFFFFFFFFFFFF;
 				SecurityAccessTypes_t securityTypeEnum = security_AccessToSecurityAccessType(accessType);
-				if(securityTypeEnum == SA_ECU_FLASH_MEMORY_REPROGRAMMING)
+				if(securityTypeEnum == SA_ECU_FLASH_MEMORY_REPROGRAMMING_FOR_SLP9)
 				{
 #ifdef FLASHLOADER
 					seed64 = BootloaderSeedKey_RequestSeed(&outputResponse);
@@ -551,6 +551,7 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 				{
 				case SA_POSITIVE_RESPONSE: 		PositiveResponseMessageSimple(0x67, accessType); 				break;
 				case SA_INVALID_KEY: 			NegativeResponseMessage(SecurityAccess,InvalidKey); 			break;
+				//case SA_INVALID_KEY: 			PositiveResponseMessageSimple(0x67, accessType); 				break;
 				case SA_REQUEST_SEQUENCE_ERROR: NegativeResponseMessage(SecurityAccess,RequestSequenceError); 	break;
 				default: 						NegativeResponseMessage(SecurityAccess,ConditionsNotCorrect); 	break;
 				}
@@ -772,9 +773,16 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 						PositiveResponseMessageReadDataByIdentifier(DataIdentifier, ECUDVer, 2);
 						break;
 					}
+					case ActiveDiagnosticInformation:
+					{
+						uint8_t version = pFlashStorage_getMyVersionNumber();
+						PositiveResponseMessageReadDataByIdentifier(DataIdentifier, &version, 1);
+						break;
+					}
+
 					case ReadSoftwareFingerprint:	break;
 					default:
-						NegativeResponseMessage(WriteDataByIdentifier,RequestOutOfRange);
+						NegativeResponseMessage(ReadDataByIdentifier,RequestOutOfRange);
 						break;
 				}
 			}
@@ -789,7 +797,7 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 					case RoutineCheckMemory: RoutineControlRoutineCheckMemory(data, Msg_Size); break;
 					case RoutineControlFailSafeReaction: RoutineControlRoutineControlFailSafeReaction(data, Msg_Size); break;
 					case RoutineCheckCompatibilityDependencies: RoutineControlRoutineCheckCompatibilityDependencies(data, Msg_Size); break;
-
+					case RoutineControlLimpHome: break; //TODO: I cannot find documentation for this command, however it is sent with data[1] == 0x81 so it needs no Positive Response
 					default:   NegativeResponseMessage(RoutineControl,RequestOutOfRange); break;
 
 				}
@@ -1167,9 +1175,13 @@ void RoutineControlRoutineCheckMemory( uint8_t * data, uint16_t* Msg_Size  )
 	fl_message_t message;
 	message.ID = FL_MESS_CHECK;
 	message.payload.checkMemory.numCrcBytes = numCrcBytes;
-	memcpy(message.payload.checkMemory.CrcBytes, &data[6], numCrcBytes);
+	if ( numCrcBytes > 0 ) {
+		memcpy(message.payload.checkMemory.CrcBytes, &data[6], numCrcBytes);
+	}
 	message.payload.checkMemory.numSignatureBytes = numSignatureBytes;
-	memcpy(message.payload.checkMemory.signatureBytes, &data[12], numSignatureBytes);
+	if (numSignatureBytes > 0 ) {
+		memcpy(message.payload.checkMemory.signatureBytes, &data[12], numSignatureBytes);
+	}
 	if (UdsFlashProgramming_SendMessage(&message) == STATUS_SUCCESS) {
 		//  Negative Response with pending positive response
 		NegativeResponseMessage(RoutineControl,RequestCorrectRecievedResponsePending);

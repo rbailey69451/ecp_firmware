@@ -83,6 +83,20 @@ peripheral_clock_config_t peripheralClockConfig0[NUM_OF_PERIPHERAL_CLOCKS_0] = {
         .frac             = MULTIPLY_BY_ONE,
         .divider          = DIVIDE_BY_ONE,
     },
+    {
+        .clockName        = PDB0_CLK,
+        .clkGate          = true,
+        .clkSrc           = CLK_SRC_OFF,
+        .frac             = MULTIPLY_BY_ONE,
+        .divider          = DIVIDE_BY_ONE,
+    },
+    {
+        .clockName        = PDB1_CLK,
+        .clkGate          = true,
+        .clkSrc           = CLK_SRC_OFF,
+        .frac             = MULTIPLY_BY_ONE,
+        .divider          = DIVIDE_BY_ONE,
+    },
 	{
 		.clockName		  = FTM0_CLK,
 		.clkGate		  = true,
