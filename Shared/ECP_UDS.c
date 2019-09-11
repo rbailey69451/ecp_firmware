@@ -841,7 +841,7 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 					break;
 				}
 
-				if (securityAccess_isLocked(SA_LEVEL_MANUFACTURING_PRODUCTION) ) {
+				if (BootloaderSeedKey_isLocked() ) {
 					// FlashLoader is locked UDS 937
 					NegativeResponseMessage(RequestDownload, SecurityAccessDenied);
 					break;
@@ -1040,7 +1040,7 @@ void WriteDataByIdentifierWriteSWFingerPrint( uint8_t * data, uint16_t * Msg_Siz
 	dataIdentifier = ((uint16_t)data[1]) << 8 | ((uint16_t)data[2]);
 #ifdef FLASHLOADER
 
-	if (securityAccess_isLocked(SA_LEVEL_MANUFACTURING_PRODUCTION) )
+	if (BootloaderSeedKey_isLocked())
 	{
 		// FlashLoader is locked
 		NegativeResponseMessage(WriteDataByIdentifier,SecurityAccessDenied);
@@ -1053,6 +1053,20 @@ void WriteDataByIdentifierWriteSWFingerPrint( uint8_t * data, uint16_t * Msg_Siz
 			fl_message_t message;
 			message.ID = FL_MESS_WRITE_FINGERPRINT;
 			memcpy(message.payload.writeFingerPrint.fingerPrint, &data[3],sizeof(FingerPrint_t));
+			if (UdsFlashProgramming_SendMessage(&message) == STATUS_SUCCESS) {
+				PositiveResponseMessageWriteDataByIdentifier(dataIdentifier);
+			} else {
+				// couldn't queue message
+				NegativeResponseMessage(RoutineControl,BusyRepeatRequest);
+			}
+		}
+		//TODO: Monaco is not running REV D and Later, and is sending the
+		//Logical block with its Finger Print. They need to fix this.
+		else if(*Msg_Size ==  (1 + 2 + 1 + sizeof(FingerPrint_t)))
+		{
+			fl_message_t message;
+			message.ID = FL_MESS_WRITE_FINGERPRINT;
+			memcpy(message.payload.writeFingerPrint.fingerPrint, &data[4],sizeof(FingerPrint_t));
 			if (UdsFlashProgramming_SendMessage(&message) == STATUS_SUCCESS) {
 				PositiveResponseMessageWriteDataByIdentifier(dataIdentifier);
 			} else {
@@ -1101,7 +1115,7 @@ void RoutineControlRoutineEraseMemory( uint8_t * data, uint16_t* Msg_Size  )
 		return;
 	}
 
-	if (securityAccess_isLocked(SA_LEVEL_MANUFACTURING_PRODUCTION) ) {
+	if (BootloaderSeedKey_isLocked() ) {
 		// FlashLoader is locked
 		NegativeResponseMessage(RoutineControl,SecurityAccessDenied);
 		return;
@@ -1162,7 +1176,7 @@ void RoutineControlRoutineCheckMemory( uint8_t * data, uint16_t* Msg_Size  )
 	}
 
 	//  FLASH 140 - No valid security access sequence was executed in the past. Security access is not granted.
-	if (securityAccess_isLocked(SA_LEVEL_MANUFACTURING_PRODUCTION) ) {
+	if (BootloaderSeedKey_isLocked() ) {
 		NegativeResponseMessage(RoutineControl,SecurityAccessDenied);
 		return;
 	}
@@ -1231,7 +1245,7 @@ void RoutineControlRoutineCheckCompatibilityDependencies( uint8_t * data, uint16
 	}
 
 	//  FLASH 143 - No valid security access sequence was executed in the past. Security access is not granted.
-	if (securityAccess_isLocked(SA_LEVEL_MANUFACTURING_PRODUCTION) ) {
+	if (BootloaderSeedKey_isLocked() ) {
 		NegativeResponseMessage(RoutineControl,SecurityAccessDenied);
 		return;
 	}

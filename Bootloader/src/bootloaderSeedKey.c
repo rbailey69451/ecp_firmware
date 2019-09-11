@@ -40,20 +40,21 @@ typedef enum
 	SA_SEND_KEY,
 	SA_IS_LOCKED,
 	SA_EXIT_SECURITY,
+	SA_SECURITY_TIMEOUT,
 }securityAccessCommands_t;
 
 /* Private function declarations */
 static int getKey(uint64_t seed, uint32_t kA, uint32_t kC, uint32_t KeyK);
 static SecurityAccessResponse_t securityAccess_StateMachine(securityAccessCommands_t command, uint32_t givenKey);
-static bool isTimerExpired();
 static bool isKeyCorrect(uint32_t suppliedKey);
 static uint64_t generateSeed();
 static void securityAccess_initalizeTimer();
+static void BootloaderSecurity_SecurityFailCallBack( TimerHandle_t xTimer );
 
 /* Private Variables */
 static securityAccessStates_t currentState = ECU_POWER_UP;
 static uint64_t currentSeed = 0xFFFFFFFFFFFFFFFF;
-static int TimerInit = 0;
+TimerHandle_t BL_SecurityTimer = NULL;
 
 /* Public functions */
 void BootloaderSeedKey_Init()
@@ -64,6 +65,15 @@ void BootloaderSeedKey_Init()
 	/* For future randomness add the first rand() to the EEPROM */
 	ConfigSettings_SetExtraSeedValueForRand(rand());
 
+	BL_SecurityTimer = xTimerCreate( "BootLdr_SecFailTimer",          /* A text name, purely to help debugging. */
+								pdMS_TO_TICKS(10000),     							/* The timer period (ms). */
+								false,                        /* This is an auto-reload timer? */
+								(void*) 0,             	/* The ID is used, as the LED number so set it to that. */
+								BootloaderSecurity_SecurityFailCallBack		/* The callback function. */
+							  );
+	configASSERT( BL_SecurityTimer );
+
+	//Now that the timer is configured, lets start it if we need to.
 	securityAccess_StateMachine(SA_INIT, 0);
 }
 
@@ -100,7 +110,7 @@ SecurityAccessResponse_t BootloaderSeedKey_SendKey(uint32_t givenKey)
  * Return: 	true if locked, false if unlocked
  * Notes:
  */
-bool BootloaderSeedKey_isLocked(SecurityLevel_t securityLevel)
+bool BootloaderSeedKey_isLocked()
 {
 	if (securityAccess_StateMachine(SA_IS_LOCKED, 0) == SA_ACCESS_ALLOWED)
 	{
@@ -121,7 +131,7 @@ void BootloaderSeedKey_ResetSecurity()
 
 static void securityAccess_initalizeTimer()
 {
-	TimerInit = xTaskGetTickCount();
+	xTimerStart( BL_SecurityTimer, 0 );
 }
 
 static int getKey(uint64_t seed, uint32_t kA, uint32_t kC, uint32_t KeyK)
@@ -149,7 +159,7 @@ static SecurityAccessResponse_t securityAccess_StateMachine(securityAccessComman
 	SecurityAccessResponse_t response = SA_NO_RESPONSE;
 
 	//DPRS 1371 -- has it been 10 seconds since we transitioned to this state?
-	if(isTimerExpired() && currentState == LOCKED_TIMER_ACTIVE)
+	if(SA_SECURITY_TIMEOUT == command && currentState == LOCKED_TIMER_ACTIVE)
 	{
 		ConfigSettings_SetFalseAccessAttempt(false);
 		currentState = LOCKED_TIMER_INACTIVE;
@@ -162,6 +172,7 @@ static SecurityAccessResponse_t securityAccess_StateMachine(securityAccessComman
 		if(ConfigSettings_GetFalseAccessAttempt())
 		{
 			//DPRS 1358
+			securityAccess_initalizeTimer();
 			nextState = LOCKED_TIMER_ACTIVE;
 		}
 		else
@@ -297,16 +308,6 @@ static SecurityAccessResponse_t securityAccess_StateMachine(securityAccessComman
 	return response;
 }
 
-static bool isTimerExpired()
-{
-//	if((xTaskGetTickCount()-TimerInit) > pdMS_TO_TICKS(10000))
-//	{
-//		return true;
-//	}
-//	return false;
-	return true;
-}
-
 static bool isKeyCorrect(uint32_t suppliedKey)
 {
 	/* These values are provided by Diamler  -- SECURITY CONCERN CONFIDENTIAL */
@@ -334,6 +335,11 @@ static uint64_t generateSeed()
 	}
 	currentSeed = seed;
 	return seed;
+}
+
+static void BootloaderSecurity_SecurityFailCallBack( TimerHandle_t xTimer )
+{
+	securityAccess_StateMachine(SA_SECURITY_TIMEOUT, 0);
 }
 
 
