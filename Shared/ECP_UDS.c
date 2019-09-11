@@ -550,8 +550,8 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 				switch(response)
 				{
 				case SA_POSITIVE_RESPONSE: 		PositiveResponseMessageSimple(0x67, accessType); 				break;
-				//case SA_INVALID_KEY: 			NegativeResponseMessage(SecurityAccess,InvalidKey); 			break;
-				case SA_INVALID_KEY: 			PositiveResponseMessageSimple(0x67, accessType); 				break;
+				case SA_INVALID_KEY: 			NegativeResponseMessage(SecurityAccess,InvalidKey); 			break;
+				//case SA_INVALID_KEY: 			PositiveResponseMessageSimple(0x67, accessType); 				break;
 				case SA_REQUEST_SEQUENCE_ERROR: NegativeResponseMessage(SecurityAccess,RequestSequenceError); 	break;
 				default: 						NegativeResponseMessage(SecurityAccess,ConditionsNotCorrect); 	break;
 				}
