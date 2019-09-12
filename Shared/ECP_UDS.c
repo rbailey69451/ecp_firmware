@@ -1141,8 +1141,7 @@ void RoutineControlRoutineEraseMemory( uint8_t * data, uint16_t* Msg_Size  )
 	message.payload.erase.surpressPPR = false;  // always send positive response
 	if (UdsFlashProgramming_SendMessage(&message) == STATUS_SUCCESS) {
 		//  Negative Response with pending positive response
-		// Debug for testing at DTNA
-		//NegativeResponseMessage(RoutineControl,RequestCorrectRecievedResponsePending);
+		NegativeResponseMessage(RoutineControl,RequestCorrectRecievedResponsePending);
 	} else {
 		// couldn't queue message
 		NegativeResponseMessage(RoutineControl,BusyRepeatRequest);
@@ -1207,8 +1206,7 @@ void RoutineControlRoutineCheckMemory( uint8_t * data, uint16_t* Msg_Size  )
 	}
 	if (UdsFlashProgramming_SendMessage(&message) == STATUS_SUCCESS) {
 		//  Negative Response with pending positive response
-		// Debug for testing at DTNA
-		//NegativeResponseMessage(RoutineControl,RequestCorrectRecievedResponsePending);
+		NegativeResponseMessage(RoutineControl,RequestCorrectRecievedResponsePending);
 	} else {
 		// couldn't queue message
 		NegativeResponseMessage(RoutineControl,BusyRepeatRequest);
@@ -1269,8 +1267,7 @@ void RoutineControlRoutineCheckCompatibilityDependencies( uint8_t * data, uint16
 	message.ID = FL_MESS_COMPATIBILITY;
 	if (UdsFlashProgramming_SendMessage(&message) == STATUS_SUCCESS) {
 		//  Negative Response with pending positive response
-		// Debug for testing at DTNA
-		//NegativeResponseMessage(RoutineControl,RequestCorrectRecievedResponsePending);
+		NegativeResponseMessage(RoutineControl,RequestCorrectRecievedResponsePending);
 	} else {
 		// couldn't queue message
 		NegativeResponseMessage(RoutineControl,BusyRepeatRequest);
@@ -1290,9 +1287,9 @@ void PositiveResponseMessageDiagnosticSessionControl(uint8_t SubFunction)
 	buf[0]= 0x50;
 	buf[1]= SubFunction;
 	buf[2]= 0;
-	buf[3]= 20;
+	buf[3]= 50;  // 50 mSec (lsb = 1mSec)
 	buf[4]= 0;
-	buf[5]= 20;
+	buf[5]= 100; // 1000 mSec (lsb = 10mSec)
 	payload_size = 6;
 	ret = isotp_send(&g_phylink, buf, payload_size);
 	UDS_ReturnIsotpLinkSendBuf( &g_phylink);

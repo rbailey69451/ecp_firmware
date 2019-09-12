@@ -127,9 +127,11 @@ void TestTask_main(void * argument)
 	// Securty request Seed
 	uint16_t p = 0;
 
+	// 9/12/2019 updated to match Monaco logs
 	p = 0;
 	UdsMessage.data[p++] = SecurityAccess;
-	UdsMessage.data[p++] = SecurityAccessRequestSeedProgrammingPPR;
+	//UdsMessage.data[p++] = SecurityAccessRequestSeedProgrammingPPR;
+	UdsMessage.data[p++] = 0x05;
 	UdsMessage.size = p;
 	TestTask_SendMessage(&UdsMessage);
 
@@ -152,6 +154,9 @@ void TestTask_main(void * argument)
 
 	uint16_t supplierID = 0x6429;
 	uint32_t serialNumber = 0x12345678;
+	// monaco
+	supplierID = 0x0004;
+	serialNumber = 0x00030806;
 	p = 0;
 	UdsMessage.data[p++] = WriteDataByIdentifier;
 	UdsMessage.data[p++] = 0xF1;
@@ -159,9 +164,9 @@ void TestTask_main(void * argument)
 	// UdsMessage.data[p++] = 1; //Logical Block 1 // In REV D. we do not write the logical block out.
 	UdsMessage.data[p++] = (supplierID>> 8) & 0xFF;
 	UdsMessage.data[p++] = (supplierID>> 0) & 0xFF;
-	UdsMessage.data[p++] = 19;  //year
-	UdsMessage.data[p++] = 3; // month
-	UdsMessage.data[p++] = 29; //day
+	UdsMessage.data[p++] = 0x13;  //year
+	UdsMessage.data[p++] = 0x09; // month
+	UdsMessage.data[p++] = 0x0C; //day
 	UdsMessage.data[p++] = (serialNumber>> 24) & 0xFF;
 	UdsMessage.data[p++] = (serialNumber>> 16) & 0xFF;
 	UdsMessage.data[p++] = (serialNumber>> 8) & 0xFF;
@@ -181,6 +186,7 @@ void TestTask_main(void * argument)
 	UdsMessage.data[p++] = (RoutineEraseMemory >> 8) & 0xFF;
 	UdsMessage.data[p++] = (RoutineEraseMemory ) & 0xFF;
 	// Rev C end here, Rev D and later have the following
+	// Monaco uses Rev C
 	//UdsMessage.data[p++] = 0x01; //addressFormatIdentifier (always 0x01)
 	//UdsMessage.data[p++] = MemoryAddressIndexApplication;  // address index
 	UdsMessage.size = p;
