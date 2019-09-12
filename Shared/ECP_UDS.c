@@ -965,6 +965,7 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 						}
 						LastTransferDataSequenceNumber = SequenceNumber;
 						SameSequenceNumberCounter = 0;
+						// Debug for testing at DTNA
 						NegativeResponseMessage(TransferData, RequestCorrectRecievedResponsePending);
 					} else {
 						// Unable to post message UDS 1013
@@ -1140,7 +1141,8 @@ void RoutineControlRoutineEraseMemory( uint8_t * data, uint16_t* Msg_Size  )
 	message.payload.erase.surpressPPR = false;  // always send positive response
 	if (UdsFlashProgramming_SendMessage(&message) == STATUS_SUCCESS) {
 		//  Negative Response with pending positive response
-		NegativeResponseMessage(RoutineControl,RequestCorrectRecievedResponsePending);
+		// Debug for testing at DTNA
+		//NegativeResponseMessage(RoutineControl,RequestCorrectRecievedResponsePending);
 	} else {
 		// couldn't queue message
 		NegativeResponseMessage(RoutineControl,BusyRepeatRequest);
@@ -1205,7 +1207,8 @@ void RoutineControlRoutineCheckMemory( uint8_t * data, uint16_t* Msg_Size  )
 	}
 	if (UdsFlashProgramming_SendMessage(&message) == STATUS_SUCCESS) {
 		//  Negative Response with pending positive response
-		NegativeResponseMessage(RoutineControl,RequestCorrectRecievedResponsePending);
+		// Debug for testing at DTNA
+		//NegativeResponseMessage(RoutineControl,RequestCorrectRecievedResponsePending);
 	} else {
 		// couldn't queue message
 		NegativeResponseMessage(RoutineControl,BusyRepeatRequest);
@@ -1266,7 +1269,8 @@ void RoutineControlRoutineCheckCompatibilityDependencies( uint8_t * data, uint16
 	message.ID = FL_MESS_COMPATIBILITY;
 	if (UdsFlashProgramming_SendMessage(&message) == STATUS_SUCCESS) {
 		//  Negative Response with pending positive response
-		NegativeResponseMessage(RoutineControl,RequestCorrectRecievedResponsePending);
+		// Debug for testing at DTNA
+		//NegativeResponseMessage(RoutineControl,RequestCorrectRecievedResponsePending);
 	} else {
 		// couldn't queue message
 		NegativeResponseMessage(RoutineControl,BusyRepeatRequest);

@@ -126,8 +126,8 @@ void TestTask_main(void * argument)
 
 	// Securty request Seed
 	uint16_t p = 0;
-	while (1) {
-		p = 0;
+
+	p = 0;
 	UdsMessage.data[p++] = SecurityAccess;
 	UdsMessage.data[p++] = SecurityAccessRequestSeedProgrammingPPR;
 	UdsMessage.size = p;
@@ -135,7 +135,6 @@ void TestTask_main(void * argument)
 
 	// give ECP_UDS task time to process the message
 	vTaskDelay(pdMS_TO_TICKS(1000));
-	}
 
 	// Security Send Key
 	p = 0;
@@ -181,8 +180,9 @@ void TestTask_main(void * argument)
 	UdsMessage.data[p++] = StartRoutinePPR;
 	UdsMessage.data[p++] = (RoutineEraseMemory >> 8) & 0xFF;
 	UdsMessage.data[p++] = (RoutineEraseMemory ) & 0xFF;
-	UdsMessage.data[p++] = 0x01; //addressFormatIdentifier (always 0x01)
-	UdsMessage.data[p++] = MemoryAddressIndexApplication;  // address index
+	// Rev C end here, Rev D and later have the following
+	//UdsMessage.data[p++] = 0x01; //addressFormatIdentifier (always 0x01)
+	//UdsMessage.data[p++] = MemoryAddressIndexApplication;  // address index
 	UdsMessage.size = p;
 	TestTask_SendMessage(&UdsMessage);
 
