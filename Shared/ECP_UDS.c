@@ -1172,11 +1172,22 @@ void RoutineControlRoutineCheckMemory( uint8_t * data, uint16_t* Msg_Size  )
 #ifdef FLASHLOADER
 	uint8_t subFunction = data[1];
 	uint16_t routineIdentifier = ((uint16_t)data[2]) << 8 | ((uint16_t)data[3]);
-	uint16_t numCrcBytes = ((uint16_t)data[4]) << 8 | ((uint16_t)data[5]);
-	uint16_t numSignatureBytes = ((uint16_t)data[10]) << 8 | ((uint16_t)data[11]);
-
+	/*
+	 * Current implementation has the Firmware checking its own CRC,
+	 * by passing it in part of the flash
+	 */
+	//uint16_t numCrcBytes = ((uint16_t)data[4]) << 8 | ((uint16_t)data[5]);
+	uint16_t numCrcBytes = 0;
+	/*
+	 * Current implementation does not use CCC security. This means that we
+	 * will never expect the AES signature data.
+	 */
+	//uint16_t numSignatureBytes = ((uint16_t)data[10]) << 8 | ((uint16_t)data[11]);
+	uint16_t numSignatureBytes = 0;
 	//UDS 848: If the length of the request message is incorrect the ECU shall respond with the negative response code [13 hex] - Incorrect Message Length / Invalid Format.
-	if (*Msg_Size != (8 + numCrcBytes + numSignatureBytes)) {
+	// Basic check memory + 2 for size of CRC + 2 for size of sig. + numCrcBytes + numSignatureBytes
+	//if (*Msg_Size != (4 + 2 + 2 + numCrcBytes + numSignatureBytes)) {
+	if (*Msg_Size != 4) {
 		NegativeResponseMessage(RoutineControl, IncorrectMessageLengthOrInvalidFormat);
 		return;
 	}
