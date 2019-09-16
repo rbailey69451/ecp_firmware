@@ -299,7 +299,9 @@ void UdsFlashProgramming_main(void * argument)
 						uint8_t status[2];
 						status[0] = SuccessfullyRunToCompletion;
 						status[1] = eraseAddressIndex;
-						PositiveResponseMessageRoutineControl(StartRoutinePPR, RoutineEraseMemory, status, sizeof(status));
+						//PositiveResponseMessageRoutineControl(StartRoutinePPR, RoutineEraseMemory, status, sizeof(status));
+						// DEBUG limit status to 1 byte
+						PositiveResponseMessageRoutineControl(StartRoutinePPR, RoutineEraseMemory, status, 1);
 						currentState = FL_STATE_READY_FOR_PROGRAMMING;
 
 						/* The memory is now erased */
