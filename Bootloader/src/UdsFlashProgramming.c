@@ -313,7 +313,7 @@ void UdsFlashProgramming_main(void * argument)
 						CRCUtil_Init();
 					}
 
-					if (eraseSurpressPPR)
+					if (!eraseSurpressPPR)
 					{
 						PositiveResponseMessageRoutineControl(StartRoutinePPR, RoutineEraseMemory, &status, sizeof(status));
 					}
@@ -492,9 +492,9 @@ void UdsFlashProgramming_main(void * argument)
 
 					// Send positive response
 					// Positive response status table 73 in A0010023099_2018_07
-					uint8_t status[1];
-					status[0] = memoryCheckStatus;
-					PositiveResponseMessageRoutineControl(StartRoutinePPR, RoutineCheckMemory, status, sizeof(status));
+					uint8_t status;
+					status = memoryCheckStatus;
+					PositiveResponseMessageRoutineControl(StartRoutinePPR, RoutineCheckMemory, &status, sizeof(status));
 
 					memoryCheckActive = false;
 					currentState = FL_STATE_READY_FOR_COMPATIBILITY;
@@ -847,10 +847,6 @@ void checkMemoryCRC(uint16_t numberCRCBytes)
 	} else {
 		result = CRCUtil_ValidateApplicationCRC();
 	}
-
-	// DEBUG - force true as CRC is not working
-	result = true;
-
 
 	if ( result) {
 		// Clear CRC failure bit
