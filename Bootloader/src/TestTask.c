@@ -141,7 +141,10 @@ void TestTask_main(void * argument)
 	// Security Send Key
 	p = 0;
 	UdsMessage.data[p++] = SecurityAccess;
-	UdsMessage.data[p++] = SecurityAccessSendKeyProgrammingPPR;
+	//UdsMessage.data[p++] = SecurityAccessSendKeyProgrammingPPR;
+	UdsMessage.data[p++] = 0x06;
+	UdsMessage.data[p++] = 0x00;
+	UdsMessage.data[p++] = 0x00;
 	UdsMessage.data[p++] = 0x19;
 	UdsMessage.data[p++] = 0x88;
 	UdsMessage.size = p;

@@ -1174,7 +1174,7 @@ void RoutineControlRoutineCheckMemory( uint8_t * data, uint16_t* Msg_Size  )
 
 	//UDS 848: If the length of the request message is incorrect the ECU shall respond with the negative response code [13 hex] - Incorrect Message Length / Invalid Format.
 	if (*Msg_Size != (8 + numCrcBytes + numSignatureBytes)) {
-		NegativeResponseMessage(RequestDownload, IncorrectMessageLengthOrInvalidFormat);
+		NegativeResponseMessage(RoutineControl, IncorrectMessageLengthOrInvalidFormat);
 		return;
 	}
 	// FLASH 132 - Subfunctions StopRoutine and RequestRoutineResult not supported
