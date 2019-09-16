@@ -279,8 +279,8 @@ void TestTask_main(void * argument)
 	p = 0;
 	UdsMessage.data[p++] = RoutineControl;
 	UdsMessage.data[p++] = StartRoutinePPR;
-	UdsMessage.data[p++] = (RoutineCheckMemory >> 8) & 0xFF;
-	UdsMessage.data[p++] = (RoutineCheckMemory ) & 0xFF;
+	UdsMessage.data[p++] = (RoutineCheckRoutine >> 8) & 0xFF;
+	UdsMessage.data[p++] = (RoutineCheckRoutine ) & 0xFF;
 	// add CRC number of bytes and CRC
 	UdsMessage.data[p++] = 0;
 	UdsMessage.data[p++] = 4;

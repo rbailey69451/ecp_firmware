@@ -102,6 +102,7 @@ static bool downloadActive = false;
 static bool transferActive = false;
 static uint8_t transferSequenceNumber;
 static bool memoryCheckActive = false;
+static uint16_t memoryCheckRoutineId = 0;
 static bool memoryCheckComplete = false;
 static uint32_t memoryCheckCRC = 0;
 static uint8_t  memoryCheckStatus = 0;
@@ -472,6 +473,7 @@ void UdsFlashProgramming_main(void * argument)
 
 					isMessageConsumed = true;
 					memoryCheckActive = true;
+					memoryCheckRoutineId = messageIn.payload.checkMemory.routineIdentifier;
 					memoryCheckCRC = 0;
 					for (int i = 0; i < messageIn.payload.checkMemory.numCrcBytes; i++) {
 						// assumes length is 4
@@ -494,7 +496,7 @@ void UdsFlashProgramming_main(void * argument)
 					// Positive response status table 73 in A0010023099_2018_07
 					uint8_t status;
 					status = memoryCheckStatus;
-					PositiveResponseMessageRoutineControl(StartRoutinePPR, RoutineCheckMemory, &status, sizeof(status));
+					PositiveResponseMessageRoutineControl(StartRoutinePPR, memoryCheckRoutineId, &status, sizeof(status));
 
 					memoryCheckActive = false;
 					currentState = FL_STATE_READY_FOR_COMPATIBILITY;

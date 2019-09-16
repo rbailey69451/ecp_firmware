@@ -794,7 +794,9 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 				switch (RoutineIdentifier)
 				{
 					case RoutineEraseMemory: RoutineControlRoutineEraseMemory(data, Msg_Size); break;
+					/* note: RoutineCheckMemory and RoutineCheckRoutine use same process */
 					case RoutineCheckMemory: RoutineControlRoutineCheckMemory(data, Msg_Size); break;
+					case RoutineCheckRoutine: RoutineControlRoutineCheckMemory(data, Msg_Size); break;
 					case RoutineControlFailSafeReaction: RoutineControlRoutineControlFailSafeReaction(data, Msg_Size); break;
 					case RoutineCheckCompatibilityDependencies: RoutineControlRoutineCheckCompatibilityDependencies(data, Msg_Size); break;
 					case RoutineControlLimpHome: break; //TODO: I cannot find documentation for this command, however it is sent with data[1] == 0x81 so it needs no Positive Response
@@ -874,8 +876,8 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 					// MaxBlockLength is the MAX length of the TransferData message that can be received
 					// MaxBlockLength the size of the whole message including header and data
 					// Format identifier is 0xn0 where n = number bytes used for MaxBlockLength
-					// Format Identifier 0x40 indicates 4 bytes for MaxBlockLength
-					PositiveResponseMessageDownloadRequest((uint8_t)0x40, (uint32_t)UDS_GetIsotpLinkSendBufSize( &g_phylink));
+					// Format Identifier 0x20 indicates 2 bytes for MaxBlockLength, NOTE: tester doens't seem to like more than 2 bytes
+					PositiveResponseMessageDownloadRequest((uint8_t)0x20, (uint32_t)UDS_GetIsotpLinkSendBufSize( &g_phylink));
 					// ExpectedTransferDataSequenceNumber starts at 1  UDS 978, uDS 979
 					ExpectedTransferDataSequenceNumber = 1;
 					SameSequenceNumberCounter = 0;
@@ -1169,6 +1171,7 @@ void RoutineControlRoutineCheckMemory( uint8_t * data, uint16_t* Msg_Size  )
 
 #ifdef FLASHLOADER
 	uint8_t subFunction = data[1];
+	uint16_t routineIdentifier = ((uint16_t)data[2]) << 8 | ((uint16_t)data[3]);
 	uint16_t numCrcBytes = ((uint16_t)data[4]) << 8 | ((uint16_t)data[5]);
 	uint16_t numSignatureBytes = ((uint16_t)data[10]) << 8 | ((uint16_t)data[11]);
 
@@ -1196,6 +1199,7 @@ void RoutineControlRoutineCheckMemory( uint8_t * data, uint16_t* Msg_Size  )
 
 	fl_message_t message;
 	message.ID = FL_MESS_CHECK;
+	message.payload.checkMemory.routineIdentifier = routineIdentifier;
 	message.payload.checkMemory.numCrcBytes = numCrcBytes;
 	if ( numCrcBytes > 0 ) {
 		memcpy(message.payload.checkMemory.CrcBytes, &data[6], numCrcBytes);
@@ -1389,6 +1393,12 @@ void PositiveResponseMessageDownloadRequest( uint8_t LengthFormat, uint32_t MaxB
 	uint8_t shift;
 
 	uint8_t *buf = UDS_GetIsotpLinkSendBuf( &g_phylink);
+
+	/* it seems tester like to keep it below 4090 */
+	if (MaxBlockLength > 4090) {
+		MaxBlockLength = 4090;
+	}
+
 	// requirements UDS 926, 929,
 	// table 86 in 10747 defines LengthFromat
 	buf[0]= 0x74;
