@@ -1034,16 +1034,37 @@ void RoutineControlRoutineCheckMemory( uint8_t * data, uint16_t* Msg_Size  )
 	uint8_t * pCRC = NULL;
 	uint16_t computedMsgSize = 4;  /* min Size is 4 bytes CRC and signature may not be there */
 
+
+
+	/*
+	 * Get a UDS flash buffer, fill the buffer with data from
+	 * the CAN buffer.
+	 */
+	fl_message_t message;
+	message.p_buffer = UdsFlashProgramming_GetBufferFromPool();
+	message.ID = FL_MESS_CHECK;
+	if(message.p_buffer != NULL)
+	{
+		memcpy(message.p_buffer->data, data, *Msg_Size);
+		message.p_buffer->data_size = *Msg_Size;
+	}
+	else
+	{
+		//Couldn't get a buffer from the pool
+		NegativeResponseMessage(RoutineControl,BusyRepeatRequest);
+		return;
+	}
+
 	/*
 	 * Check to see if there is a CRC
 	 */
 	if (*Msg_Size > computedMsgSize) {
 		/* if CRC data[4] and data[5] should be value 4 */
-		numCrcBytes = ((uint16_t)data[4]) << 8 | ((uint16_t)data[5]);
+		numCrcBytes = ((uint16_t)message.p_buffer->data[4]) << 8 | ((uint16_t)message.p_buffer->data[5]);
 		if (numCrcBytes == 4) {
 			/* CRC is present */
 			computedMsgSize += 2 + numCrcBytes;
-			pCRC = &data[6];
+			pCRC = &message.p_buffer->data[6];
 
 		} else {
 			/* extra data is a signature not CRC */
@@ -1054,8 +1075,8 @@ void RoutineControlRoutineCheckMemory( uint8_t * data, uint16_t* Msg_Size  )
 	 * Check for presence of Signature.
 	 */
 	if (*Msg_Size > computedMsgSize ) {
-		numSignatureBytes = ((uint16_t)data[computedMsgSize]) << 8 | ((uint16_t)data[computedMsgSize+1]);
-		pSignature = &data[computedMsgSize+2];
+		numSignatureBytes = ((uint16_t)message.p_buffer->data[computedMsgSize]) << 8 | ((uint16_t)message.p_buffer->data[computedMsgSize+1]);
+		pSignature = &message.p_buffer->data[computedMsgSize+2];
 		computedMsgSize += 2 + numSignatureBytes;
 	}
 
@@ -1082,16 +1103,14 @@ void RoutineControlRoutineCheckMemory( uint8_t * data, uint16_t* Msg_Size  )
 		NegativeResponseMessage(RoutineControl, RequestSequenceError);
 	}
 
-	fl_message_t message;
-	message.ID = FL_MESS_CHECK;
 	message.payload.checkMemory.routineIdentifier = routineIdentifier;
 	message.payload.checkMemory.numCrcBytes = numCrcBytes;
 	if (( numCrcBytes > 0 ) && (pCRC != NULL)) {
-		memcpy(message.payload.checkMemory.CrcBytes, pCRC, numCrcBytes);
+		message.payload.checkMemory.CrcBytes = pCRC;
 	}
 	message.payload.checkMemory.numSignatureBytes = numSignatureBytes;
 	if ((numSignatureBytes > 0 ) && (pSignature != NULL)) {
-		memcpy(message.payload.checkMemory.signatureBytes, pSignature, numSignatureBytes);
+		message.payload.checkMemory.signatureBytes = pSignature;
 	}
 	if (UdsFlashProgramming_SendMessage(&message) == STATUS_SUCCESS) {
 		//  Negative Response with pending positive response

@@ -64,9 +64,9 @@ typedef struct  {
 typedef struct {
 	uint16_t routineIdentifier;
 	uint16_t numCrcBytes;
-	uint8_t CrcBytes[MAX_CRC_BYTES];
+	uint8_t* CrcBytes;
 	uint16_t numSignatureBytes;
-	uint8_t  signatureBytes[MAX_SIGNATURE_BYTES];
+	uint8_t*  signatureBytes;
 }fl_mess_check_memory_t;
 
 typedef struct  {
