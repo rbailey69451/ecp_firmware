@@ -131,8 +131,6 @@ AppStatusTypeDef CAN2_Init(void)
 {
 	AppStatusTypeDef AppStatus = APP_OK;
 	status_t MCALstatus;
-	BaseType_t RTOSstatus;
-
 
     statData1.data_length = 8;
     statData1.enable_brs = false;
@@ -164,8 +162,8 @@ AppStatusTypeDef CAN2_Init(void)
 
     MCALstatus = FLEXCAN_DRV_ConfigTxMb(CAN_INST_2, STATUS1_TX_MB, &statData1, IMI_ID_04);
     MCALstatus = FLEXCAN_DRV_ConfigTxMb(CAN_INST_2, STATUS2_TX_MB, &statData2, IMI_ID_05);
-    MCALstatus = FLEXCAN_DRV_ConfigTxMb(CAN_INST_2, STATUS3_TX_MB, &statData3, VAN_ID_04);
-    MCALstatus = FLEXCAN_DRV_ConfigTxMb(CAN_INST_2, STATUS4_TX_MB, &statData4, VAN_ID_05);
+    MCALstatus = FLEXCAN_DRV_ConfigTxMb(CAN_INST_2, STATUS3_TX_MB, &statData3, CHILD1_PARENT_ID);
+    MCALstatus = FLEXCAN_DRV_ConfigTxMb(CAN_INST_2, STATUS4_TX_MB, &statData4, CHILD2_PARENT_ID);
 
 	/*init using NXP libraries*/
 	MCALstatus = FLEXCAN_DRV_Init(CAN_INST_2, &canCom2_State, &canCom2_InitConfig0);
@@ -211,23 +209,23 @@ void CAN2_Rec_Init(void)
 			{
 					.isRemoteFrame = 0U,
 					.isExtendedFrame = true,
-					.id = VAN_ID_00
+					.id = CHILD1_PARENT_ID
 			},
 			{
 					.isRemoteFrame = 0U,
 					.isExtendedFrame = true,
-					.id = VAN_ID_01
+					.id = CHILD2_PARENT_ID
 			},
 
 			{
 					.isRemoteFrame = 0U,
 					.isExtendedFrame = true,
-					.id = VAN_ID_02
+					.id = PARENT_CHILD1_ID
 			},
 			{
 					.isRemoteFrame = 0U,
 					.isExtendedFrame = true,
-					.id = PARENT_BROADCAST_ID
+					.id = PARENT_CHILD2_ID
 			}
 
 	};
@@ -249,8 +247,6 @@ void CAN2_Rec_Init(void)
  */
 void CAN2_RecieveMessage(void * parameters)
 {
-	status_t rxStatus2;
-
 	canMessageType messageStruct;
 	flexcan_msgbuff_t recievedData;
 
@@ -285,7 +281,7 @@ void CAN2_RecieveMessage(void * parameters)
 		memcpy (&messageStruct.data,&recievedData.data,8);
 
 
-		if(messageStruct.messageID == PARENT_BROADCAST_ID)
+		if(messageStruct.messageID == PARENT_CHILD1_ID)
 		{
 			isotp_on_can_message(&g_C2BcastLink, (uint8_t*)&recievedData.data, 8);
 		}
@@ -353,3 +349,13 @@ void CAN2_SendStatus(void * argument)
 }
 
 
+int SendUdsMessageCAN2(const uint32_t arbitration_id,
+		 const uint8_t* data, const uint8_t size)
+{
+	return FLEXCAN_DRV_Send(
+					CAN_INST_2,
+					STATUS3_TX_MB,
+					&statData3,
+					arbitration_id,
+					data);
+}

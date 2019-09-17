@@ -18,26 +18,6 @@
 
 #define	STATUS1_CYCLE_TIME			100			/*Cycle time in ms for the ECP status update*/
 
-// IMI CAN messages from children
-#define IMI_ID_00	0x10ffff00
-#define IMI_ID_01	0x10ffff01
-#define IMI_ID_02	0x10ffff02
-#define IMI_ID_03	0x10ffff03
-// IMI CAN messages to children
-#define IMI_ID_04	0x10ffff04
-#define IMI_ID_05	0x10ffff05
-
-// Vanteon CAN messages from children
-#define VAN_ID_00	0x1affff00
-#define VAN_ID_01	0x1affff01
-#define VAN_ID_02	0x1affff02
-#define VAN_ID_03	0x1affff03
-// Vanteon CAN messages to children
-#define VAN_ID_04	0x1affff04
-#define VAN_ID_05	0x1affff05
-#define PARENT_BROADCAST_ID 0x1affff06
-#define PARENT_CHILD1_ID 	0x1affff07
-#define PARENT_CHILD2_ID 	0x1affff08
 /*Function List*/
 
 #define CAN_INST_2 1	/*CAN instance 1 (channel 1)*/
@@ -54,7 +34,8 @@
 AppStatusTypeDef CAN2_Init(void);
 void CAN2_Rec_Init(void);
 void CAN2_RecieveMessage(void * argument);
-
+// sends UDS message to CAN1
+int SendUdsMessageCAN2(const uint32_t arbitration_id, const uint8_t* data, const uint8_t size);
 
 
 /*Structure Defines*/
