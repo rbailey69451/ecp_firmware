@@ -89,13 +89,13 @@ static UDS_message_t UdsMessage;
 
 void TestTask_SendMessage( UDS_message_t * UdsMessage )
 {
-#if 1
+#if 0
 	/* send to local UDS parser */
 	UDS_SendMessage(UdsMessage);
 	vTaskDelay(pdMS_TO_TICKS(10));
 #else
 	/* send over isotp link ( via CAN2) */
-	isotp_send(&g_C2BcastLink, UdsMessage->data, UdsMessage->size);
+	isotp_send(&g_Can2PtoC1Link, UdsMessage->data, UdsMessage->size);
 #endif
 }
 
@@ -125,10 +125,22 @@ void TestTask_main(void * argument)
 
 	// UDS_PARSE test code
 
-	// Securty request Seed
+	uint16_t tp_count = 2;
 	uint16_t p = 0;
 
+	while (tp_count > 0) {
+
+		p = 0;
+		UdsMessage.data[p++] = TesterPresent;
+		UdsMessage.data[p++] = 0x0;
+		UdsMessage.size = p;
+		TestTask_SendMessage(&UdsMessage);
+		vTaskDelay(pdMS_TO_TICKS(2000));
+		tp_count--;
+	}
+
 	// 9/12/2019 updated to match Monaco logs
+	// Securty request Seed
 	p = 0;
 	UdsMessage.data[p++] = SecurityAccess;
 	//UdsMessage.data[p++] = SecurityAccessRequestSeedProgrammingPPR;
