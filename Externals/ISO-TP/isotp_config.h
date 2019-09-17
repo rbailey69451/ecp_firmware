@@ -24,6 +24,11 @@
 /* Private: Determines if by default, padding is added to ISO-TP message frames.
  */
 #define ISO_TP_FRAME_PADDING
+#ifdef FLASHLOADER
+#define ISO_TP_FRAME_PAD_VALUE  0x55
+#else
+#define ISO_TP_FRAME_PAD_VALUE  0xAA
+#endif
 
 #endif
 
