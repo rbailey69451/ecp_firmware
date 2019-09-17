@@ -37,10 +37,10 @@ void JumpToApplication(unsigned int userSP, unsigned int userStartup);
 int BootManager_main()
 {
 
-	if (!CRCUtil_ValidateApplicationCRC() ) {
+//	if (!CRCUtil_ValidateApplicationCRC() ) {
 		// TODO probably need a different return code
-		return STATUS_SUCCESS;
-	}
+//		return STATUS_SUCCESS;
+//	}
 
 	if(false == isProgrammingRequestSet())
 	{
