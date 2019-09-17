@@ -55,10 +55,10 @@ static uint8_t  ExpectedTransferDataSequenceNumber = 0;
 static uint8_t  LastTransferDataSequenceNumber = 0;
 static uint8_t  SameSequenceNumberCounter = 0;
 
+#endif
+
 // link for sending,
 static IsoTpLink *mySendLink = NULL;
-
-#endif
 
 /*--Prototypes--*/
 void PositiveResponseMessageDiagnosticSessionControl(uint8_t);
