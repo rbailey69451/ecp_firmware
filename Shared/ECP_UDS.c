@@ -1167,27 +1167,51 @@ void RoutineControlRoutineCheckMemory( uint8_t * data, uint16_t* Msg_Size  )
 	 * data[6-9]   - CRC value (high byte first)
 	 * data[10-11] - number of Signature bytes ( 128 for Class CCC )
 	 * data[12-n]  - signature
+	 *
+	 * Above shows both CRC present, message may contain neither, both or either one.
+	 * If both CRC is first
+	 * CRC is always 4 bytes
+	 * If just Signature Signature number of bytes starts at data[4]
+	 * Signature is either 20 bytes for Security class C or 128 bytes for Security Class CCC
 	 */
 
 #ifdef FLASHLOADER
 	uint8_t subFunction = data[1];
 	uint16_t routineIdentifier = ((uint16_t)data[2]) << 8 | ((uint16_t)data[3]);
-	/*
-	 * Current implementation has the Firmware checking its own CRC,
-	 * by passing it in part of the flash
-	 */
-	//uint16_t numCrcBytes = ((uint16_t)data[4]) << 8 | ((uint16_t)data[5]);
-	uint16_t numCrcBytes = 0;
-	/*
-	 * Current implementation does not use CCC security. This means that we
-	 * will never expect the AES signature data.
-	 */
-	//uint16_t numSignatureBytes = ((uint16_t)data[10]) << 8 | ((uint16_t)data[11]);
 	uint16_t numSignatureBytes = 0;
+	uint8_t * pSignature = NULL;
+	uint16_t numCrcBytes = 0;
+	uint8_t * pCRC = NULL;
+	uint16_t computedMsgSize = 4;  /* min Size is 4 bytes CRC and signature may not be there */
+
+	/*
+	 * Check to see if there is a CRC
+	 */
+	if (*Msg_Size > computedMsgSize) {
+		/* if CRC data[4] and data[5] should be value 4 */
+		numCrcBytes = ((uint16_t)data[4]) << 8 | ((uint16_t)data[5]);
+		if (numCrcBytes == 4) {
+			/* CRC is present */
+			computedMsgSize += 2 + numCrcBytes;
+			pCRC = &data[6];
+
+		} else {
+			/* extra data is a signature not CRC */
+			numCrcBytes = 0;
+		}
+	}
+	/*
+	 * Check for presence of Signature.
+	 */
+	if (*Msg_Size > computedMsgSize ) {
+		numSignatureBytes = ((uint16_t)data[computedMsgSize]) << 8 | ((uint16_t)data[computedMsgSize+1]);
+		pSignature = &data[computedMsgSize+2];
+		computedMsgSize += 2 + numSignatureBytes;
+	}
+
 	//UDS 848: If the length of the request message is incorrect the ECU shall respond with the negative response code [13 hex] - Incorrect Message Length / Invalid Format.
 	// Basic check memory + 2 for size of CRC + 2 for size of sig. + numCrcBytes + numSignatureBytes
-	//if (*Msg_Size != (4 + 2 + 2 + numCrcBytes + numSignatureBytes)) {
-	if (*Msg_Size != 4) {
+	if (*Msg_Size != computedMsgSize) {
 		NegativeResponseMessage(RoutineControl, IncorrectMessageLengthOrInvalidFormat);
 		return;
 	}
@@ -1212,12 +1236,12 @@ void RoutineControlRoutineCheckMemory( uint8_t * data, uint16_t* Msg_Size  )
 	message.ID = FL_MESS_CHECK;
 	message.payload.checkMemory.routineIdentifier = routineIdentifier;
 	message.payload.checkMemory.numCrcBytes = numCrcBytes;
-	if ( numCrcBytes > 0 ) {
-		memcpy(message.payload.checkMemory.CrcBytes, &data[6], numCrcBytes);
+	if (( numCrcBytes > 0 ) && (pCRC != NULL)) {
+		memcpy(message.payload.checkMemory.CrcBytes, pCRC, numCrcBytes);
 	}
 	message.payload.checkMemory.numSignatureBytes = numSignatureBytes;
-	if (numSignatureBytes > 0 ) {
-		memcpy(message.payload.checkMemory.signatureBytes, &data[12], numSignatureBytes);
+	if ((numSignatureBytes > 0 ) && (pSignature != NULL)) {
+		memcpy(message.payload.checkMemory.signatureBytes, pSignature, numSignatureBytes);
 	}
 	if (UdsFlashProgramming_SendMessage(&message) == STATUS_SUCCESS) {
 		//  Negative Response with pending positive response
