@@ -26,18 +26,13 @@
 #include "ConfigSettings.h"
 #include "semphr.h"
 #include "pFlashStorage.h"
-// VANTEON ADDED
+#include "isotp_link.h"
 #ifdef FLASHLOADER
 #include "bootloaderSeedKey.h"
 #include "UdsFlashProgramming.h"
 #include "queue.h" //Used for testing Message Queues (Possibly useful for future Dev)
 #endif
-// end VANTEON ADDED
 /*--Defines--*/
-
-// Flash-1028: The Flashloader shall provide a diagnostic communication input buffer size of at least 4094 Byte.
-#define PHYSICAL_BUFFER_SIZE 4096
-#define FUNCTIONAL_BUFFER_SIZE 8
 
 // time to wait before reset after reset request
 // Should provide enough time for messages to get sent should be less than time out P2 (10761 figure 15.3-2)
@@ -46,34 +41,10 @@
 /* Function declarations */
 void	UDS_parse (uint8_t *, uint16_t *);
 
-
-/*--Global Variables--*/
-/* Alloc IsoTpLink statically in RAM */
-IsoTpLink g_phylink, g_funclink;
-IsoTpLink g_C2BcastLink, g_C2P2C1Link, g_C2P2C2Link;
-
 int	ret;
 uint16_t payload_size, out_size, tempp;
 
-/* manage buffer space locally and allow access to buffer pointer and size through access functions */
-/* Allocate send and receive buffer statically in RAM */
-static uint8_t isotpPhyRecvBuf[PHYSICAL_BUFFER_SIZE] __attribute__((section(".buffer_ram")));
-static uint8_t isotpPhySendBuf[PHYSICAL_BUFFER_SIZE] __attribute__((section(".buffer_ram")));
 
-/* currently functional addressing is not supported with multi-frame messages */
-static uint8_t isotpFuncRecvBuf[FUNCTIONAL_BUFFER_SIZE] __attribute__((section(".buffer_ram")));
-static uint8_t isotpFuncSendBuf[FUNCTIONAL_BUFFER_SIZE] __attribute__((section(".buffer_ram")));
-
-/* CAN 2 link buffers */
-static uint8_t isotpC2BcastSendBuf[2048] __attribute__((section(".buffer_ram")));
-static uint8_t isotpC2Child1SendBuf[256] __attribute__((section(".buffer_ram")));
-static uint8_t isotpC2Child2SendBuf[256] __attribute__((section(".buffer_ram")));
-static uint8_t isotpC2Child1RecvBuf[256] __attribute__((section(".buffer_ram")));
-static uint8_t isotpC2Child2RecvBuf[256] __attribute__((section(".buffer_ram")));
-
-SemaphoreHandle_t xIsotpPhySendBufSemaphore = NULL;
-
-//VANETON ADDED
 #ifdef FLASHLOADER
 //For testing purposes we are adding a test case here
 //to test the UDS parse functions we have setup.
@@ -106,146 +77,10 @@ void PositiveResponseMessageSimple(uint8_t ServiceID, uint8_t SubFunction);
 bool security_isAccessTypeRequestSeed(uint8_t accessType);
 SecurityAccessTypes_t security_AccessToSecurityAccessType(uint8_t accessType);
 void checkAndSendRestartMessage();
-// END VANTEON ADDED
+
+
 /*--CODE--*/
 
-// Buffer access functions
-/* Buffer access function for send buffer size
-*
- * Function: UDS_GetIsotpLinkSendBufSize
- * Input: 	pointer to link
- * Return: 	size of requested buffer
- * Notes:
- */
-int UDS_GetIsotpLinkSendBufSize(IsoTpLink * link)
-{
-	int size  = 0;
-	if (link == &g_phylink) {
-		size = sizeof(isotpPhySendBuf);
-	} else if (link == &g_funclink) {
-		size = sizeof(isotpFuncSendBuf);
-	} else if ( link == &g_C2BcastLink) {
-		size = sizeof(isotpC2BcastSendBuf);
-	}
-	return size;
-}
-
-/* Buffer access function for send buffer
-*
- * Function: UDS_GetIsotpLinkSendBuf
- * Input: 	pointer to link
- * Return: 	pointer to requested buffer
- * Notes: 	If buffer access need to be serialized this function will wait for the appropriate semaphore
- *          Always call UDS_GetIsotpLinkSendBuf() to return buffer after use
- */
-uint8_t * UDS_GetIsotpLinkSendBuf(IsoTpLink * link)
-{
-	uint8_t * buf = NULL;
-	if (link == &g_phylink) {
-		// use semaphore to serialize access to buffer and hence sending messages
-		// helps make messages thread safe
-		xSemaphoreTake(xIsotpPhySendBufSemaphore,portMAX_DELAY);
-		buf = isotpPhySendBuf;
-	} else if (link == &g_funclink) {
-		buf = isotpFuncSendBuf;
-	} else if ( link == &g_C2BcastLink) {
-		buf = isotpC2BcastSendBuf;
-	}
-
-	return buf;
-}
-
-/* Buffer access function to return send buffer
-*
- * Function: UDS_ReturnIsotpLinkSendBuf
- * Input: 	pointer to link
- * Return: 	none
- * Notes: 	If buffer access need to be serialized this function will indicate that the buffer is free
- *          Always call this function after UDS_GetIsotpLinkSendBuf() to return buffer after use
- */
-void UDS_ReturnIsotpLinkSendBuf(IsoTpLink * link)
-{
-	/* only need to do something for link buffers that need to be serialized */
-	if (link == &g_phylink) {
-		xSemaphoreGive(xIsotpPhySendBufSemaphore);
-	}
-}
-
-/* Buffer access function for Receive buffer size
-*
- * Function: UDS_GetIsotpLinkRecvBufSize
- * Input: 	pointer to link
- * Return: 	size of requested buffer
- * Notes:
- */
-int UDS_GetIsotpLinkRecvBufSize(IsoTpLink * link)
-{
-	int size  = 0;
-	if (link == &g_phylink) {
-		size = sizeof(isotpPhyRecvBuf);
-	} else if (link == &g_funclink) {
-		size = sizeof(isotpFuncRecvBuf);
-	} else if ( link == &g_C2BcastLink) {
-		// NOTE: broad cast is one way so same buffer can be used for send and receive
-		size = sizeof(isotpC2BcastSendBuf);
-	}
-	return size;
-}
-
-/* Buffer access function for Receive buffer
-*
- * Function: UDS_GetIsotpLinkRecvBuf
- * Input: 	pointer to link
- * Return: 	pointer to requested buffer
- * Notes: 	If buffer access need to be serialized this function will wait for the appropriate semaphore
- *          Always call UDS_ReturnIsotpLinkRecvBuf() to return buffer after use
- */
-uint8_t * UDS_GetIsotpLinkRecvBuf(IsoTpLink * link)
-{
-	uint8_t * buf = NULL;
-	if (link == &g_phylink) {
-		buf = isotpPhyRecvBuf;
-	} else if (link == &g_funclink) {
-		buf = isotpFuncRecvBuf;
-	} else if (link == &g_C2BcastLink) {
-		// NOTE: broad cast is one way so same buffer can be used for send and receive
-		buf = isotpC2BcastSendBuf;
-	}
-
-	return buf;
-}
-
-/* Buffer access function to return receive buffer
-*
- * Function: UDS_ReturnIsotpLinkRecvBuf
- * Input: 	pointer to link
- * Return: 	none
- * Notes: 	If buffer access need to be serialized this function will indicate that the buffer is free
- *          Always call this function after UDS_GetIsotpLinkRecvBuf() to return buffer after use
- */
-void UDS_ReturnIsotpLinkRecvBuf(IsoTpLink * link)
-{
-	/* only need to do something for link buffers that need to be serialized */
-}
-
-// End Buffer access functions
-
-/* Initialize resources for UDS functions
-*
- * Function: UDS_init
- * Input: 	(none)
- * Return: 	none
- * Notes:
- */
-int UDS_init()
-{
-	xIsotpPhySendBufSemaphore = xSemaphoreCreateMutex();
-	if(xIsotpPhySendBufSemaphore == NULL)
-	{
-		return STATUS_EEE_ERROR_NO_ENOUGH_SPACE;
-	}
-	return STATUS_SUCCESS;
-}
 
 /* RTOS task that constantly checks to see if a
 *
@@ -285,39 +120,46 @@ void IMI_UDS(void * argument)
 	checkAndSendRestartMessage();
 	for( ;; )
 	{
-		/* Poll link to handle multiple frame transmission */
-		isotp_poll(&g_phylink);
-		isotp_poll(&g_funclink);
-		isotp_poll(&g_C2BcastLink);
-
-		payload_size = UDS_GetIsotpLinkRecvBufSize(&g_phylink);
-		ret = isotp_receive(&g_phylink, UDS_GetIsotpLinkRecvBuf(&g_phylink), payload_size, &out_size);
-		if (ISOTP_RET_OK == ret) {
-			UDS_parse(UDS_GetIsotpLinkRecvBuf(&g_phylink),&out_size);
-			/* Handle physical addressing message */
-		} else
+		switch (getECPRole())
 		{
-			 payload_size = 8;
-		}
+		default:
+		case ECP_PARENT:
+			/* Poll link to handle multiple frame transmission */
+			isotp_poll(&g_phylink);
+			isotp_poll(&g_funclink);
+			isotp_poll(&g_Can2PtoC1Link);
+			isotp_poll(&g_Can2PtoC2Link);
 
-		payload_size = UDS_GetIsotpLinkRecvBufSize(&g_funclink);
-		ret = isotp_receive(&g_funclink, UDS_GetIsotpLinkRecvBuf(&g_funclink), payload_size, &out_size);
-		if (ISOTP_RET_OK == ret) {
-			/* Handle functional addressing message */
-			UDS_parse(UDS_GetIsotpLinkRecvBuf(&g_funclink),&out_size);
-		} else
-		{
-			 payload_size = 0;
-		}
+			payload_size = UDS_GetIsotpLinkRecvBufSize(&g_phylink);
+			ret = isotp_receive(&g_phylink, UDS_GetIsotpLinkRecvBuf(&g_phylink), payload_size, &out_size);
+			if (ISOTP_RET_OK == ret) {
+				UDS_parse(UDS_GetIsotpLinkRecvBuf(&g_phylink),&out_size);
+				/* Handle physical addressing message */
+			} else
+			{
+				 payload_size = 8;
+			}
 
-		payload_size = UDS_GetIsotpLinkRecvBufSize(&g_C2BcastLink);
-		ret = isotp_receive(&g_C2BcastLink, UDS_GetIsotpLinkRecvBuf(&g_C2BcastLink), payload_size, &out_size);
-		if (ISOTP_RET_OK == ret) {
-			/* Handle functional addressing message */
-			UDS_parse(UDS_GetIsotpLinkRecvBuf(&g_C2BcastLink),&out_size);
-		} else
-		{
-			 payload_size = 0;
+			payload_size = UDS_GetIsotpLinkRecvBufSize(&g_funclink);
+			ret = isotp_receive(&g_funclink, UDS_GetIsotpLinkRecvBuf(&g_funclink), payload_size, &out_size);
+			if (ISOTP_RET_OK == ret) {
+				/* Handle functional addressing message */
+				UDS_parse(UDS_GetIsotpLinkRecvBuf(&g_funclink),&out_size);
+			} else
+			{
+				 payload_size = 0;
+			}
+
+			payload_size = UDS_GetIsotpLinkRecvBufSize(&g_Can2PtoC1Link);
+			ret = isotp_receive(&g_Can2PtoC1Link, UDS_GetIsotpLinkRecvBuf(&g_Can2PtoC1Link), payload_size, &out_size);
+			if (ISOTP_RET_OK == ret) {
+				/* Handle functional addressing message */
+				UDS_parse(UDS_GetIsotpLinkRecvBuf(&g_Can2PtoC1Link),&out_size);
+			} else
+			{
+				 payload_size = 0;
+			}
+			break;
 		}
 
 //VANTEON ADDED

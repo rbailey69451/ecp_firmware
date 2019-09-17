@@ -115,15 +115,7 @@ void rtos_start( void )
     initVEPS();
     securityAccess_Init(); //Requires ConfigSettings
     BootloaderSeedKey_Init();
-    ret = UDS_init();
-    if(ret != STATUS_SUCCESS)
-	{
-		while(1)
-		{
-			//Sempharore not able to be created
-		}
-	}
-    isotpInit(); //Must call UDS_init first!
+    isotpInit();
 
 	sleep_flag=AWAKE;
     /* set up power mode initialization */

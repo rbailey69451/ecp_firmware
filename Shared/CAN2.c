@@ -283,14 +283,28 @@ void CAN2_RecieveMessage(void * parameters)
 
 		if(messageStruct.messageID == PARENT_CHILD1_ID)
 		{
-			isotp_on_can_message(&g_C2BcastLink, (uint8_t*)&recievedData.data, 8);
+			if (getECPRole() == ECP_CHILD_1) {
+				isotp_on_can_message(&g_Can2PtoC1Link, (uint8_t*)&recievedData.data, 8);
+			}
 		}
-		else if(messageStruct.messageID == XMC_C09_AR_ID)
+		if(messageStruct.messageID == PARENT_CHILD2_ID)
+		{
+			if (getECPRole() == ECP_CHILD_2) {
+				isotp_on_can_message(&g_Can2PtoC2Link, (uint8_t*)&recievedData.data, 8);
+			}
+		}
+		else if(messageStruct.messageID == CHILD1_PARENT_ID)
 		{
 
+			if (getECPRole() == ECP_PARENT) {
+				isotp_on_can_message(&g_Can2PtoC1Link, (uint8_t*)&recievedData.data, 8);
+			}
 		}
-		else if(messageStruct.messageID == XMC_C12_ID)
+		else if(messageStruct.messageID == CHILD2_PARENT_ID)
 		{
+			if (getECPRole() == ECP_PARENT) {
+				isotp_on_can_message(&g_Can2PtoC2Link, (uint8_t*)&recievedData.data, 8);
+			}
 
 		}
 

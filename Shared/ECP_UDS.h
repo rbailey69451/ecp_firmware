@@ -186,8 +186,6 @@ typedef enum {
 
 } UdsSubFunctions;
 
-// VANTEON ADDED
-
 #ifdef FLASHLOADER
 typedef struct{
 	uint8_t data[524];
@@ -234,25 +232,10 @@ typedef enum {
 
 } UdsRoutineStatus;
 
-// end VANTEON ADDED
 
-/* Alloc IsoTpLink  */
-extern IsoTpLink g_phylink, g_funclink;
-extern IsoTpLink g_C2BcastLink, g_C2P2C1Link, g_C2P2C2Link;
-
-
-int UDS_init();
 void IMI_UDS(void * argument);
-// exported buffer access fucntions
-int UDS_GetIsotpLinkSendBufSize(IsoTpLink * link);
-uint8_t * UDS_GetIsotpLinkSendBuf(IsoTpLink * link);
-void UDS_ReturnIsotpLinkSendBuf(IsoTpLink * link);
-int UDS_GetIsotpLinkRecvBufSize(IsoTpLink * link);
-uint8_t * UDS_GetIsotpLinkRecvBuf(IsoTpLink * link);
-void UDS_ReturnIsotpLinkRecvBuf(IsoTpLink * link);
 
 
-//VANTEON ADDED
 // exported Response functions
 void PositiveResponseMessageRoutineControl( uint8_t SubFunction, uint16_t RoutineIdentifier, uint8_t * status, uint8_t statusLen);
 void PositiveResponseMessageTransferData( uint8_t SequenceNumber, uint8_t * data, uint32_t DataSize);
@@ -262,6 +245,5 @@ void NegativeResponseMessage( uint8_t SubFunction, uint8_t ResponseCode);
 #ifdef FLASHLOADER
 int UDS_SendMessage(UDS_message_t* message);
 #endif
-//END VANTEON ADDED
 
 #endif /* SOURCES_ECP_UDS_H_ */

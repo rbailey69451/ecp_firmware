@@ -81,7 +81,25 @@
 #define PARENT_CHILD1_ID	0x1affff04
 #define PARENT_CHILD2_ID	0x1affff05
 
+typedef enum {
+	ECP_PARENT = 0,
+	ECP_CHILD_1 = 1,
+	ECP_CHILD_2 = 2,
+} ECP_Role_t;
+
+/*--Global Variables--*/
+extern IsoTpLink g_phylink, g_funclink;
+extern IsoTpLink g_Can2PtoC1Link, g_Can2PtoC2Link;
 
 void isotpInit(void);
+ECP_Role_t getECPRole(void);
+// exported buffer access fucntions
+int UDS_GetIsotpLinkSendBufSize(IsoTpLink * link);
+uint8_t * UDS_GetIsotpLinkSendBuf(IsoTpLink * link);
+void UDS_ReturnIsotpLinkSendBuf(IsoTpLink * link);
+int UDS_GetIsotpLinkRecvBufSize(IsoTpLink * link);
+uint8_t * UDS_GetIsotpLinkRecvBuf(IsoTpLink * link);
+void UDS_ReturnIsotpLinkRecvBuf(IsoTpLink * link);
+
 
 #endif /* SHARED_ISOTP_LINK_H_ */
