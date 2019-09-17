@@ -223,7 +223,7 @@ void UdsFlashProgramming_main(void * argument)
 				if(currentMessage == FL_MESS_WRITE_FINGERPRINT)
 				{
 					isMessageConsumed=true;
-					memcpy(FingerPrint,messageIn.payload.writeFingerPrint.fingerPrint, sizeof(FingerPrint_t));
+					memcpy(FingerPrint,&messageIn.p_buffer[3], sizeof(FingerPrint_t));
 					currentState = FL_STATE_READY_FOR_ERASE;
 				}
 			break;
@@ -784,42 +784,6 @@ static MemoryIndexMap * UdsFlashProgramming_GetMemoryMap( uint16_t index)
 	}
 
 	return found;
-}
-
-static bool isBufferFree = true;
-static uint8_t udsBuffer[4096];
-/**
- * Get access to a private buffer that allows UDS to not have to worry
- * about other tasks overwriting the data.
- *
- * Return: wasBufferReturned? true if the caller has access to the buffer
- *  false if not.
- */
-bool UdsFlashProgramming_getBuffer(void * p_buffer)
-{
-	if(isBufferFree)
-	{
-		p_buffer = udsBuffer;
-		isBufferFree = false;
-		return true;
-	}
-	return false;
-}
-
-/**
- * Return the buffer to the pool so getBuffer
- * can give another buffer.
- *
- * Return: Is this system within sequence?
- */
-bool UdsFlashProgramming_returnBuffer(void * uint32_t)
-{
-	if(isBufferFree == false)
-	{
-		isBufferFree = true;
-		return true;
-	}
-	return false;
 }
 
 /******************************** PRIVATE FUNCTIONS *********************************/

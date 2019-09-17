@@ -892,36 +892,44 @@ void WriteDataByIdentifierWriteSWFingerPrint( uint8_t * data, uint16_t * Msg_Siz
 	}
 	else
 	{
-		//if Msg_Size != WriteDataByIdentifier(1) + Data Identifier(2) + Finger Print (9)
-		if(*Msg_Size ==  (1 + 2 + sizeof(FingerPrint_t)))
+		fl_message_t message;
+
+		message.p_buffer = UdsFlashProgramming_GetBufferFromPool();
+
+		if(message.p_buffer != NULL)
 		{
-			fl_message_t message;
-			message.ID = FL_MESS_WRITE_FINGERPRINT;
-			memcpy(message.payload.writeFingerPrint.fingerPrint, &data[3],sizeof(FingerPrint_t));
-			if (UdsFlashProgramming_SendMessage(&message) == STATUS_SUCCESS) {
-				PositiveResponseMessageWriteDataByIdentifier(dataIdentifier);
-			} else {
-				// couldn't queue message
-				NegativeResponseMessage(RoutineControl,BusyRepeatRequest);
+			//TODO: Monaco is not running REV D and Later, and is sending the
+			//Logical block with its Finger Print. They need to fix this.
+			if(*Msg_Size ==  (1 + 2 + 1 + sizeof(FingerPrint_t)))
+			{
+				//Shift the array by 1 to remove the "Logical Block" byte.
+				memcpy(&data[3], &data[4],sizeof(FingerPrint_t));
+				*Msg_Size = *Msg_Size - 1;
 			}
-		}
-		//TODO: Monaco is not running REV D and Later, and is sending the
-		//Logical block with its Finger Print. They need to fix this.
-		else if(*Msg_Size ==  (1 + 2 + 1 + sizeof(FingerPrint_t)))
-		{
-			fl_message_t message;
-			message.ID = FL_MESS_WRITE_FINGERPRINT;
-			memcpy(message.payload.writeFingerPrint.fingerPrint, &data[4],sizeof(FingerPrint_t));
-			if (UdsFlashProgramming_SendMessage(&message) == STATUS_SUCCESS) {
-				PositiveResponseMessageWriteDataByIdentifier(dataIdentifier);
-			} else {
-				// couldn't queue message
-				NegativeResponseMessage(RoutineControl,BusyRepeatRequest);
+
+			//if Msg_Size != WriteDataByIdentifier(1) + Data Identifier(2) + Finger Print (9)
+			if(*Msg_Size ==  (1 + 2 + sizeof(FingerPrint_t)))
+			{
+
+				message.ID = FL_MESS_WRITE_FINGERPRINT;
+				memcpy(message.p_buffer->data, &data[0],*Msg_Size);
+				message.p_buffer->data_size = *Msg_Size;
+
+				if (UdsFlashProgramming_SendMessage(&message) == STATUS_SUCCESS) {
+					PositiveResponseMessageWriteDataByIdentifier(dataIdentifier);
+				} else {
+					// couldn't queue message
+					NegativeResponseMessage(RoutineControl,BusyRepeatRequest);
+				}
+			}
+			else
+			{
+				NegativeResponseMessage(WriteDataByIdentifier,IncorrectMessageLengthOrInvalidFormat);
 			}
 		}
 		else
 		{
-			NegativeResponseMessage(WriteDataByIdentifier,IncorrectMessageLengthOrInvalidFormat);
+			NegativeResponseMessage(RoutineControl,BusyRepeatRequest);
 		}
 	}
 #else

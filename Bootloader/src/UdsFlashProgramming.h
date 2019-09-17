@@ -69,20 +69,15 @@ typedef struct {
 	uint8_t  signatureBytes[MAX_SIGNATURE_BYTES];
 }fl_mess_check_memory_t;
 
-typedef struct {
-	uint8_t fingerPrint[sizeof(FingerPrint_t)];
-}fl_mess_write_fingerprint_t;
-
 typedef struct  {
 	eFL_MESSAGE_ID_t ID;
+	data_buffer_t* p_buffer;
 	union {
 		fl_mess_data_t data;
 		fl_mess_req_download_t reqDownload;
 		fl_mess_erase_t erase;
 		fl_mess_check_memory_t checkMemory;
-		fl_mess_write_fingerprint_t writeFingerPrint;
 	}payload;
-
 } fl_message_t;
 
 typedef enum
