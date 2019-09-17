@@ -239,7 +239,7 @@ void UdsFlashProgramming_main(void * argument)
 					if(ConfigSettings_IncrementReprogrammingAttemptCounter())
 					{
 						// get start address and length to erase from memory map
-						eraseAddressIndex = messageIn.payload.erase.index;
+						eraseAddressIndex = messageIn.p_buffer->data[5];
 						if (((eraseMemoryMap = UdsFlashProgramming_GetMemoryMap(eraseAddressIndex)) != NULL) && eraseMemoryMap->Erasable) {
 							eraseAddress = eraseMemoryMap->StartAddress;
 							eraseSize = eraseMemoryMap->Length;
@@ -254,7 +254,7 @@ void UdsFlashProgramming_main(void * argument)
 							/* Get ready to switch states */
 							currentState = FL_STATE_ERASE;
 							waitTime = NO_WAIT_TIME;
-							eraseSurpressPPR = messageIn.payload.erase.surpressPPR;
+							eraseSurpressPPR = false; // always send positive response
 							// clear any erase error in status
 							flashStatus &= ~EraseError;
 							GPIO_DEBUG_FLASH_ERASE_ALL_START;

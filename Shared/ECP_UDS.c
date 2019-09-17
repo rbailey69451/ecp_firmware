@@ -988,9 +988,25 @@ void RoutineControlRoutineEraseMemory( uint8_t * data, uint16_t* Msg_Size  )
 	}
 
 	fl_message_t message;
+
+	/* Get a new buffer, and copy data to it */
+	message.p_buffer = UdsFlashProgramming_GetBufferFromPool();
+	message.ID = FL_MESS_CHECK;
+	if(message.p_buffer != NULL)
+	{
+		memcpy(message.p_buffer->data, data, *Msg_Size);
+		message.p_buffer->data_size = *Msg_Size;
+	}
+	else
+	{
+		//Couldn't get a buffer from the pool
+		NegativeResponseMessage(RoutineControl,BusyRepeatRequest);
+		return;
+	}
+
+
+
 	message.ID = FL_MESS_ERASE;
-	message.payload.erase.index = data[5];
-	message.payload.erase.surpressPPR = false;  // always send positive response
 	if (UdsFlashProgramming_SendMessage(&message) == STATUS_SUCCESS) {
 		//  Negative Response with pending positive response
 		NegativeResponseMessage(RoutineControl,RequestCorrectRecievedResponsePending);
