@@ -490,7 +490,16 @@ void UdsFlashProgramming_main(void * argument)
 						// Clear flash failure bit
 						memoryCheckStatus &= ~CHECK_VERIF_READ_WRITE_MEM_FAILURE;
 						ConfigSettings_SetStatusInformation(MemoryAddressIndexApplication, LogicalBlk_SetSoftwareValid);
+						//TODO: With Monaco the check hardware compatability state is never called, so we need to set these positive here
+						ConfigSettings_SetStatusInformation(MemoryAddressIndexApplication, LogicalBlk_SetHardwareNoMismatch);
+						ConfigSettings_SetStatusInformation(MemoryAddressIndexApplication, LogicalBlk_SetSoftwareNoMismatch);
 					}
+
+					//TODO: Find proof that this needs to be here
+					/* If we dont change the session, than we will stay in boot mode
+					 * and keep booting into the FlashLoader
+					 */
+					ConfigSettings_SetSessionControl(DefaultSession);
 
 					// Send positive response
 					// Positive response status table 73 in A0010023099_2018_07
@@ -533,6 +542,7 @@ void UdsFlashProgramming_main(void * argument)
 					isMessageConsumed = true;
 					//TODO: Perform hardware Software compatibility check here
 
+					//TODO: With Monaco this state is never called, so we need to set these positive above, and turn them negative here
 					ConfigSettings_SetStatusInformation(MemoryAddressIndexApplication, LogicalBlk_SetHardwareNoMismatch);
 					ConfigSettings_SetStatusInformation(MemoryAddressIndexApplication, LogicalBlk_SetSoftwareNoMismatch);
 					// Send positive response
@@ -541,11 +551,7 @@ void UdsFlashProgramming_main(void * argument)
 					status[0] = compatiblityCheckStatus;
 					PositiveResponseMessageRoutineControl(StartRoutinePPR, RoutineCheckCompatibilityDependencies, status, sizeof(status));
 
-					//TODO: Find proof that this needs to be here
-					/* If we dont change the session, than we will stay in boot mode
-					 * and keep booting into the FlashLoader
-					 */
-					ConfigSettings_SetSessionControl(DefaultSession);
+
 
 					currentState = FL_STATE_READY_FOR_ERASE;
 					waitTime = IDLE_WAIT_TIME_MS;
