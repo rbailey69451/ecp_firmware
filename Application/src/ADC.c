@@ -200,6 +200,8 @@ void runADC_convert(void *parameters)
 	for( ;; )
 	{
 
+		if(xSemaphoreTake(xAdcMutex, pdMS_TO_TICKS(5)))
+		{
 				bool isrunning = check_is_adc_running();
 				//check if the ADC's are currently running (conversion is progress)
 				if(!isrunning)
@@ -215,7 +217,8 @@ void runADC_convert(void *parameters)
 				{
 					convertAdcChan();
 				}
-
+				xSemaphoreGive(xAdcMutex);
+		}
 		vTaskDelay(1);
 	}
 }
@@ -232,6 +235,12 @@ bool check_is_adc_running(void)
 	//returns running if either ADC is current running || == 0
 	return !((ADC0->SC1[7] & ADC_SC1_COCO_MASK) || (ADC1->SC1[7] & ADC_SC1_COCO_MASK));
 }
+
+bool is_adc_done(void)
+{
+	return (0!=(ADC1->SC1[7] & ADC_SC1_COCO_MASK));
+}
+
 
 
 /*

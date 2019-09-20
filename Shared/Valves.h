@@ -48,6 +48,33 @@ typedef enum ValveId{
 	VALVE6 = 0x06U
 }ValveIdTypeDef;
 
+typedef struct
+{
+	uint32_t open;
+	uint32_t close;
+}valveCurrentDef;
+
+valveCurrentDef valveIndexCurrentDef [7];
+/*
+typedef struct
+{
+	uint32_t noValveOpen;
+	uint32_t noValveClose;
+	uint32_t valve1Open;
+	uint32_t vavle1Close;
+	uint32_t valve2Open;
+	uint32_t vavle2Close;
+	uint32_t valve3Open;
+	uint32_t vavle3Close;
+	uint32_t valve4Open;
+	uint32_t vavle4Close;
+	uint32_t valve5Open;
+	uint32_t vavle5Close;
+	uint32_t valve6Open;
+	uint32_t vavle6Close;
+}valveTestData;
+*/
+
 typedef enum ValveState{
 	VALVE_OPEN = 0x00U,
 	VALVE_CLOSED = 0x01U,
@@ -96,6 +123,7 @@ pinDef bridgeDirB; //PWM port B (counter-clockwise motion)
 pinDef bridgeCurrentSelect;
 valveDef valveCurrentStates[TOT_NUM_SOLINOIDS]; //array of solenoid defines (stores current state)
 isValveTransitioning valveTransitionCheck; //check for a current valve transition
+//valveTestData valveCurrentMessurments;
 
 /*--Public Prototypes--*/
 AppStatusTypeDef valveHit(ValveIdTypeDef Valve, ValveStateTypeDef ValveDir);
@@ -107,6 +135,7 @@ AppStatusTypeDef battVoltageCheck(uint32_t* returnBattVolt);
 AppStatusTypeDef valveDirectionSet(ValveStateTypeDef ValveDir);
 AppStatusTypeDef valveHit(ValveIdTypeDef Valve, ValveStateTypeDef ValveDir);
 AppStatusTypeDef valveElectroCheck(void);
+
 
 
 #endif /* SOURCES_VALVES_H_ */

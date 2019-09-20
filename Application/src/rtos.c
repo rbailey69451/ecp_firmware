@@ -72,7 +72,7 @@ static void prvSetupHardware( void );
 /* The queue used by both tasks. */
 
 static QueueHandle_t xQueue1 = NULL;
-
+SemaphoreHandle_t xAdcMutex = NULL;
 
 
 /*-----------------------------------------------------------*/
@@ -135,6 +135,7 @@ void rtos_start( void )
     ddd=sizeof(valveStartParam);
 
 	xQueue1 = xQueueCreate( mainQUEUE_LENGTH, sizeof(valveStartParam) );
+	xAdcMutex = xSemaphoreCreateMutex();
 
 /*          start the can sends status task                                     */
 	xTaskCreate(CAN1_SendStatus, "CAN1_SendStatus", 256, NULL, 2, &can1_send);

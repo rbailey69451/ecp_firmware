@@ -30,6 +30,9 @@
 #include "SEGGER_RTT.h"
 #include "ConfigSettings.h"
 
+//How different the valve current ADC readings can be before we throw an error
+#define CURRENT_ERROR_DIF 500
+
 
 /*--Variables--*/
 	AppStatusTypeDef AppStatus = APP_OK;
@@ -46,6 +49,9 @@ void selectGPIOValve(uint32_t valveIndex);
 void clearValvePins(void);
 void endValveTransition(bool isEarlyEnd);
 void clearValvesPWM(void);
+bool valveCurrentGood (uint32_t inputCurrent0, uint32_t inputCurrent1);
+uint32_t valveCurrentAverage (void);
+void valveTest(void);
 
 
 /* Code */
@@ -248,6 +254,7 @@ void valveTransition(void * parameters)
 {
 	for ( ;; )
 	{
+
 		if(!valveTransitionCheck.isTransitioning) //make sure a valve is not currently transitioning
 		{
 			QueueHandle_t xQueue1;
@@ -264,7 +271,14 @@ void valveTransition(void * parameters)
 			{
 				ValveStateTypeDef ValveDir = valveMessage.ValveDir;
 				ValveIdTypeDef Valve = valveMessage.Valve;
+
+				//set the transition flags
+				valveTransitionCheck.valveIndex = Valve;
+				valveTransitionCheck.isTransitioning = true;
+
 				AppStatus = valveElectroCheck();
+				//Run the valve test code
+				valveTest();
 				if(APP_OK == AppStatus)
 				{
 					AppStatus = valveDirectionSet(ValveDir);
@@ -335,9 +349,7 @@ AppStatusTypeDef startValveTransition(ValveIdTypeDef Valve, ValveStateTypeDef Va
 		setPWMModulation(modulation); //this is currently a blank function
 		turnOnPWM();
 
-		//set the transition flags
-		valveTransitionCheck.valveIndex = valveIndex;
-		valveTransitionCheck.isTransitioning = true;
+
 		//update the current state of the transitioning solenoid
 
 		if(ValveDir == VALVE_OPEN)
@@ -537,6 +549,31 @@ AppStatusTypeDef valveElectroCheck(void)
 	return AppStatus;
 }
 
+
+bool valveCurrentGood (uint32_t inputCurrent0, uint32_t inputCurrent1)
+{
+
+		int32_t currentDif = (inputCurrent0-inputCurrent1);
+		uint32_t difAbs = currentDif * ((currentDif>0)-(currentDif>0));
+		if(CURRENT_ERROR_DIF <= difAbs)
+			{
+				return false;
+			}
+		return true;
+}
+
+uint32_t valveCurrentAverage (void)
+{
+	uint32_t current0 = analogValues.CURRENT_VALUE0;
+	uint32_t current1 = analogValues.CURRENT_VALUE1;
+	if (!valveCurrentGood(current0,current1))
+	{
+		//Throw an error that the ADC values don't match
+	}
+	return ((current0+current1)/2);
+
+}
+
 /*
  * Function: valveTest
  * Input: 	none
@@ -546,18 +583,86 @@ AppStatusTypeDef valveElectroCheck(void)
 
 void valveTest(void)
 {
+
 	//Set PWM to a Safely short setting
-	FTM_DRV_SetChnCountVal(FTM0_BASE, 0, 355);
-	//test no valve selected opening
-	//test no valve selected closing
-	//fail if current greater than the noise
-	//for each valve
-		//test opening
-		//test closing
-		//if current low, open/missing.
-		//if current much greater than normal another valve control or this valve short
-		//if current normal, all fine, unless another valve is much greater.
-	//
+	turnOffPWM();
+	FTM_DRV_SetChnCountVal(FTM0_BASE, 0, 500);
+	FTM_DRV_SetSoftwareTriggerCmd(FTM0_BASE, true);
+	clearValvePins();
+
+
+	if(xSemaphoreTake(xAdcMutex, pdMS_TO_TICKS(100)))
+		{
+		//Used to help the field decay if a valve was switched just before this call
+	vTaskDelay(2);
+	read_adc_chx();
+
+	//open test
+	for(uint8_t v =0; v<= NUM_SOLINOIDS_CHIP; v++)
+	{
+
+
+		if(!(0==v))
+		{
+			selectGPIOValve(v-1);
+		}
+		valveDirectionSet(VALVE_OPEN);
+		turnOnPWM();
+		vTaskDelay(2);
+		convertAdcChan();
+
+
+		for(uint16_t t =0; t<0xffff; t++ )
+		{
+			if(is_adc_done())
+				break;
+		}
+		read_adc_chx();
+		//test for current
+		valveIndexCurrentDef[v].open = valveCurrentAverage();
+
+	}
+	//close test
+
+	clearValvePins();
+	for(uint8_t v =0; v<= NUM_SOLINOIDS_CHIP; v++)
+	{
+
+
+		if(!(0==v))
+		{
+			selectGPIOValve(v-1);
+		}
+
+		valveDirectionSet(VALVE_CLOSED);
+		turnOnPWM();
+		vTaskDelay(2);
+		convertAdcChan();
+
+		for(uint16_t t =0; t<0xffff; t++ )
+		{
+			if(is_adc_done())
+				break;
+		}
+		read_adc_chx();
+		//test for current
+		valveIndexCurrentDef[v].close = valveCurrentAverage();
+	}
+
+	turnOffPWM();
+	clearValvePins();
+
+	//Do a bunch of math to figure what we are todo with all these values
+
+//give the mutex back
+	xSemaphoreGive(xAdcMutex);
+
+		}
+	else
+	{
+		//Error getting ADC Mutex
+	}
 	//Set PWM back to normal strength
-	FTM_DRV_SetChnCountVal(FTM0_BASE, 0, 3555);
+	FTM_DRV_SetChnCountVal(FTM0_BASE, 0, 2500);
+	FTM_DRV_SetSoftwareTriggerCmd(FTM0_BASE, true);
 }
