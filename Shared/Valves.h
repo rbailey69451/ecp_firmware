@@ -21,7 +21,7 @@
 
 #define		ALLOWABLE_VALVE_LEAKAGE		10		/*Allowable current when all valve stations are deselcted during electronics check. mA units*/
 
-#define 	TOT_NUM_SOLINOIDS			6
+#define 	TOT_NUM_SOLINOIDS			18
 #define		ADC_TOLERANCE               20
 #define     NUM_SOLINOIDS_CHIP			6
 

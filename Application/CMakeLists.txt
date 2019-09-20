@@ -62,6 +62,7 @@ SET(SRC
 	${SHRD}/CANMapping.c
 	${SHRD}/ECP_UDS.c
 	${SHRD}/IMI_NM.c
+	${SHRD}/utilities.c
 	${SHRD}/irq.c
     ${SHRD}/ConfigSettings.c
     ${SHRD}/FlashAccess.c
