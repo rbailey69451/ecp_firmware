@@ -116,9 +116,7 @@ void	isotpInit() {
 						recvBuf, UDS_GetIsotpLinkRecvBufSize(&g_funclink));
 		UDS_ReturnIsotpLinkSendBuf(&g_funclink);
 		UDS_ReturnIsotpLinkRecvBuf(&g_funclink);
-	}
 
-	if (myRole != ECP_CHILD_2) {
 		// Can2 parent to child1 link
 		sendBuf = UDS_GetIsotpLinkSendBuf(&g_Can2PtoC1Link);
 		recvBuf = UDS_GetIsotpLinkRecvBuf(&g_Can2PtoC1Link);
@@ -127,13 +125,32 @@ void	isotpInit() {
 						recvBuf, UDS_GetIsotpLinkRecvBufSize(&g_Can2PtoC1Link));
 		UDS_ReturnIsotpLinkSendBuf(&g_Can2PtoC1Link);
 		UDS_ReturnIsotpLinkRecvBuf(&g_Can2PtoC1Link);
+
+		sendBuf = UDS_GetIsotpLinkSendBuf(&g_Can2PtoC2Link);
+		recvBuf = UDS_GetIsotpLinkRecvBuf(&g_Can2PtoC2Link);
+		isotp_init_link(&g_Can2PtoC2Link, PARENT_CHILD2_ID,
+						sendBuf, UDS_GetIsotpLinkSendBufSize(&g_Can2PtoC2Link),
+						recvBuf, UDS_GetIsotpLinkRecvBufSize(&g_Can2PtoC2Link));
+		UDS_ReturnIsotpLinkSendBuf(&g_Can2PtoC2Link);
+		UDS_ReturnIsotpLinkRecvBuf(&g_Can2PtoC2Link);
+}
+
+	if (myRole == ECP_CHILD_1) {
+		// Can2 parent to child1 link
+		sendBuf = UDS_GetIsotpLinkSendBuf(&g_Can2PtoC1Link);
+		recvBuf = UDS_GetIsotpLinkRecvBuf(&g_Can2PtoC1Link);
+		isotp_init_link(&g_Can2PtoC1Link, CHILD1_PARENT_ID,
+						sendBuf, UDS_GetIsotpLinkSendBufSize(&g_Can2PtoC1Link),
+						recvBuf, UDS_GetIsotpLinkRecvBufSize(&g_Can2PtoC1Link));
+		UDS_ReturnIsotpLinkSendBuf(&g_Can2PtoC1Link);
+		UDS_ReturnIsotpLinkRecvBuf(&g_Can2PtoC1Link);
 	}
 
-	if (myRole != ECP_CHILD_2) {
+	if (myRole == ECP_CHILD_2) {
 		// Can2 parent to child2 link
 		sendBuf = UDS_GetIsotpLinkSendBuf(&g_Can2PtoC2Link);
 		recvBuf = UDS_GetIsotpLinkRecvBuf(&g_Can2PtoC2Link);
-		isotp_init_link(&g_Can2PtoC2Link, PARENT_CHILD1_ID,
+		isotp_init_link(&g_Can2PtoC2Link, CHILD2_PARENT_ID,
 						sendBuf, UDS_GetIsotpLinkSendBufSize(&g_Can2PtoC2Link),
 						recvBuf, UDS_GetIsotpLinkRecvBufSize(&g_Can2PtoC2Link));
 		UDS_ReturnIsotpLinkSendBuf(&g_Can2PtoC2Link);
