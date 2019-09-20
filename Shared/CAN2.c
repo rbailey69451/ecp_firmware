@@ -24,6 +24,7 @@
 #include "isotp.h"
 #include "IMI_NM.h"
 #include "ECP_UDS.h"
+#include "utilities.h"
 
 /*--Defines--*/
 
@@ -37,7 +38,8 @@
 /*
  * flash variables declared here
  */
-  /* Write your local variable definition here */
+
+/* Write your local variable definition here */
     status_t ret;        /* Store the driver APIs return code */
 //    uint32_t address;
 //    uint32_t size;
@@ -45,6 +47,8 @@
     uint32_t i,j;
     TickType_t	temp1;
 
+    void checkForValve_Child1(uint8_t, controlTypeNames );
+    void checkForValve_Child2(uint8_t, controlTypeNames );
 
 /* Data source for program operation */
 #define BUFFER_SIZE         0x100u          /* Size of data source */
@@ -53,7 +57,7 @@ uint8_t sourceBuffer[BUFFER_SIZE];
 
 /*--Global Variables--*/
 
-flexcan_data_info_t statData1, statData2, statData3, statData4;
+flexcan_data_info_t CstatData1, CstatData2, CstatData3, CstatData4;
 uint8_t payload1[8], payload2[8], payload3[8];
 
 
@@ -134,38 +138,38 @@ AppStatusTypeDef CAN2_Init(void)
 	BaseType_t RTOSstatus;
 
 
-    statData1.data_length = 8;
-    statData1.enable_brs = false;
-    statData1.fd_enable = false;
-    statData1.fd_padding = 0;
-    statData1.is_remote = false;
-    statData1.msg_id_type = FLEXCAN_MSG_ID_EXT;
+    CstatData1.data_length = 8;
+    CstatData1.enable_brs = false;
+    CstatData1.fd_enable = false;
+    CstatData1.fd_padding = 0;
+    CstatData1.is_remote = false;
+    CstatData1.msg_id_type = FLEXCAN_MSG_ID_EXT;
 
-    statData2.data_length = 8;
-    statData2.enable_brs = false;
-    statData2.fd_enable = false;
-    statData2.fd_padding = 0;
-    statData2.is_remote = false;
-    statData2.msg_id_type = FLEXCAN_MSG_ID_EXT;
+    CstatData2.data_length = 8;
+    CstatData2.enable_brs = false;
+    CstatData2.fd_enable = false;
+    CstatData2.fd_padding = 0;
+    CstatData2.is_remote = false;
+    CstatData2.msg_id_type = FLEXCAN_MSG_ID_EXT;
 
-    statData3.data_length = 8;
-    statData3.enable_brs = false;
-    statData3.fd_enable = false;
-    statData3.fd_padding = 0;
-    statData3.is_remote = false;
-    statData3.msg_id_type = FLEXCAN_MSG_ID_EXT;
+    CstatData3.data_length = 8;
+    CstatData3.enable_brs = false;
+    CstatData3.fd_enable = false;
+    CstatData3.fd_padding = 0;
+    CstatData3.is_remote = false;
+    CstatData3.msg_id_type = FLEXCAN_MSG_ID_EXT;
 
-    statData4.data_length = 8;
-    statData4.enable_brs = false;
-    statData4.fd_enable = false;
-    statData4.fd_padding = 0;
-    statData4.is_remote = false;
-    statData4.msg_id_type = FLEXCAN_MSG_ID_EXT;
+    CstatData4.data_length = 8;
+    CstatData4.enable_brs = false;
+    CstatData4.fd_enable = false;
+    CstatData4.fd_padding = 0;
+    CstatData4.is_remote = false;
+    CstatData4.msg_id_type = FLEXCAN_MSG_ID_EXT;
 
-    MCALstatus = FLEXCAN_DRV_ConfigTxMb(CAN_INST_2, STATUS1_TX_MB, &statData1, IMI_ID_04);
-    MCALstatus = FLEXCAN_DRV_ConfigTxMb(CAN_INST_2, STATUS2_TX_MB, &statData2, IMI_ID_05);
-    MCALstatus = FLEXCAN_DRV_ConfigTxMb(CAN_INST_2, STATUS3_TX_MB, &statData3, VAN_ID_04);
-    MCALstatus = FLEXCAN_DRV_ConfigTxMb(CAN_INST_2, STATUS4_TX_MB, &statData4, VAN_ID_05);
+    MCALstatus = FLEXCAN_DRV_ConfigTxMb(CAN_INST_2, STATUS1_TX_MB, &CstatData1, IMI_ID_04);
+    MCALstatus = FLEXCAN_DRV_ConfigTxMb(CAN_INST_2, STATUS2_TX_MB, &CstatData2, IMI_ID_05);
+    MCALstatus = FLEXCAN_DRV_ConfigTxMb(CAN_INST_2, STATUS3_TX_MB, &CstatData3, VAN_ID_04);
+    MCALstatus = FLEXCAN_DRV_ConfigTxMb(CAN_INST_2, STATUS4_TX_MB, &CstatData4, VAN_ID_05);
 
 	/*init using NXP libraries*/
 	MCALstatus = FLEXCAN_DRV_Init(CAN_INST_2, &canCom2_State, &canCom2_InitConfig0);
@@ -201,12 +205,12 @@ void CAN2_Rec_Init(void)
 			{
 					.isRemoteFrame = 0U,
 					.isExtendedFrame = true,
-					.id = IMI_ID_02
+					.id = IMI_ID_04
 			},
 			{
 					.isRemoteFrame = 0U,
 					.isExtendedFrame = true,
-					.id = IMI_ID_03
+					.id = IMI_ID_05
 			},
 			{
 					.isRemoteFrame = 0U,
@@ -265,14 +269,17 @@ void CAN2_RecieveMessage(void * parameters)
 
 	for( ;; )
 	{
+/*
 		if (sleep_flag == SLEEPING)
 		{
 			xTimerStart(xOneShotTimer,0);
 			sleep_flag = WAKEING;
 		}
 
-		xTimerReset(xOneShotTimer2,0);
+//		xTimerReset(xOneShotTimer2,0);
+*/
 
+		WhoAmI = utillities_GetEcpBankId();
 /* Start receive data after a Rx FIFO interrupt occurs */
 		FLEXCAN_DRV_RxFifo(CAN_INST_2, &recievedData);
 
@@ -289,30 +296,79 @@ void CAN2_RecieveMessage(void * parameters)
 		{
 			isotp_on_can_message(&g_C2BcastLink, (uint8_t*)&recievedData.data, 8);
 		}
-		else if(messageStruct.messageID == XMC_C09_AR_ID)
+		else if(messageStruct.messageID == IMI_ID_04 && WhoAmI == child1 )	//child 1
 		{
-
+			checkForValve_Child1(recievedData.data[0], recievedData.data[1]);
 		}
-		else if(messageStruct.messageID == XMC_C12_ID)
+		else if(messageStruct.messageID == IMI_ID_05 && WhoAmI == child2)	//child 2
 		{
-
+			checkForValve_Child2(recievedData.data[0], recievedData.data[1]);
 		}
-
-		else if(messageStruct.messageID == ECP_CAL)
+		else if(messageStruct.messageID == IMI_ID_00)
 		{
-
+			valveCurrentStates[recievedData.data[0]+6].valveState = recievedData.data[1];
 		}
-		else if(messageStruct.messageID == FunCanID)
+		else if(messageStruct.messageID == IMI_ID_01)
 		{
-
+			valveCurrentStates[recievedData.data[0]+12].valveState = recievedData.data[1];
 		}
-		else if(messageStruct.messageID == PhyCanReqID)
-		{
-
-		}
+		//A value of zero allows another task to run, but will come back to this one the others are done.
+		vTaskDelay(2);
 	}
-}
 
+}
+/*send child 1 message*/
+void CAN2_SendChild1Message(uint8_t ValveID , uint8_t ValveDirection)
+{
+	uint8_t	payloadChild[8],i;
+	status_t result= STATUS_BUSY;
+	payloadChild[0] = ValveID;
+	payloadChild[1] = ValveDirection;
+		while(result == STATUS_BUSY)
+		{
+				result = FLEXCAN_DRV_Send(CAN_INST_2,STATUS1_TX_MB,&CstatData1,IMI_ID_04,payloadChild);
+				i=i+1;
+		}
+}
+/*send child 2 message*/
+void CAN2_SendChild2Message(uint8_t ValveID , uint8_t ValveDirection)
+{
+	uint8_t	payloadChild[8],i;
+	status_t result= STATUS_BUSY;
+	payloadChild[0] = ValveID;
+	payloadChild[1] = ValveDirection;
+		while(result == STATUS_BUSY)
+		{
+				result = FLEXCAN_DRV_Send(CAN_INST_2,STATUS1_TX_MB,&CstatData1,IMI_ID_05,payloadChild);
+				i=i+1;
+		}
+}
+/*send child 1 to parent message*/
+void CAN2_SendParentFromChild1Message(uint8_t ValveID , uint8_t ValveState)
+{
+	uint8_t	payloadChild[8],i;
+	status_t result= STATUS_BUSY;
+	payloadChild[0] = ValveID;
+	payloadChild[1] = ValveState;
+		while(result == STATUS_BUSY)
+		{
+				result = FLEXCAN_DRV_Send(CAN_INST_2,STATUS1_TX_MB,&CstatData1,IMI_ID_00,payloadChild);
+				i=i+1;
+		}
+}
+/*send child 1 to parent message*/
+void CAN2_SendParentFromChild2Message(uint8_t ValveID , uint8_t ValveState)
+{
+	uint8_t	payloadChild[8],i;
+	status_t result= STATUS_BUSY;
+	payloadChild[0] = ValveID;
+	payloadChild[1] = ValveState;
+		while(result == STATUS_BUSY)
+		{
+				result = FLEXCAN_DRV_Send(CAN_INST_2,STATUS1_TX_MB,&CstatData1,IMI_ID_01,payloadChild);
+				i=i+1;
+		}
+}
 
 /*
  * Task: CAN2_SendStatus
@@ -323,33 +379,6 @@ void CAN2_RecieveMessage(void * parameters)
 void CAN2_SendStatus(void * argument)
 {
 
-	//while the condition is true, perform these tasks.
-
-	while(1)
-	{
-		//only send the status if we are fully awake, incase the task happens to run when transtioning...
-		if(AWAKE == sleep_flag)
-		{
-
-		/*send ECP_C01 message*/
-		FLEXCAN_DRV_Send(
-			CAN_INST_2,
-			STATUS1_TX_MB,
-		    &statData1,
-		    ECP_C01_ID,
-			(uint8_t*)&epc_c01.data);
-
-		/*send ECP_C02 message*/
-		FLEXCAN_DRV_Send(
-			CAN_INST_2,
-			STATUS2_TX_MB,
-		    &statData2,
-		    ECP_C02_ID,
-			(uint8_t*)&epc_c02.data);
-		}
-//	Wait for 100ms ish to send next status messages
-		vTaskDelay(STATUS1_CYCLE_TIME);
-	}
 }
 
 

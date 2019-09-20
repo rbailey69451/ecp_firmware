@@ -86,7 +86,7 @@ struct channel
 
 
 struct adcValues analogValues;
-struct discreteInputStates inputStates;
+//struct discreteInputStates inputStates;
 bool init_adc;
 
 /* define all the channels on the adc's (8 total for each ADC)  */
