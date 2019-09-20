@@ -17,7 +17,7 @@
 #define FINGERPRINT_SIZE 20
 #define SERIAL_NUMBER_SIZE 10
 
-#define VERSION_AND_SIZE_SIZE 2
+#define VERSION_AND_SIZE_SIZE 3
 /* In production update this version number so if in the future you
  * need to rearrange the system, you know what EEPROM storage they have */
 #define EEPROM_VERSION 1
