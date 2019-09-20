@@ -920,11 +920,13 @@ void WriteDataByIdentifierWriteSWFingerPrint( uint8_t * data, uint16_t * Msg_Siz
 				} else {
 					// couldn't queue message
 					NegativeResponseMessage(RoutineControl,BusyRepeatRequest);
+					UdsFlashProgramming_ReturnBufferToPool(message.p_buffer);
 				}
 			}
 			else
 			{
 				NegativeResponseMessage(WriteDataByIdentifier,IncorrectMessageLengthOrInvalidFormat);
+				UdsFlashProgramming_ReturnBufferToPool(message.p_buffer);
 			}
 		}
 		else
@@ -1013,6 +1015,7 @@ void RoutineControlRoutineEraseMemory( uint8_t * data, uint16_t* Msg_Size  )
 	} else {
 		// couldn't queue message
 		NegativeResponseMessage(RoutineControl,BusyRepeatRequest);
+		UdsFlashProgramming_ReturnBufferToPool(message.p_buffer);
 	}
 #else
 	// FLASH-137 serviceNotSupportedInActiceSession ECU is not in
@@ -1100,23 +1103,27 @@ void RoutineControlRoutineCheckMemory( uint8_t * data, uint16_t* Msg_Size  )
 	// Basic check memory + 2 for size of CRC + 2 for size of sig. + numCrcBytes + numSignatureBytes
 	if (*Msg_Size != computedMsgSize) {
 		NegativeResponseMessage(RoutineControl, IncorrectMessageLengthOrInvalidFormat);
+		UdsFlashProgramming_ReturnBufferToPool(message.p_buffer);
 		return;
 	}
 	// FLASH 132 - Subfunctions StopRoutine and RequestRoutineResult not supported
 	// Table 10.1-1 only lists StartRoutinePPR,  StartRoutineNPPR is treated as a StartRoutinePPR
 	if ((subFunction != StartRoutinePPR) && (subFunction != StartRoutineNPPR)) {
 		NegativeResponseMessage(RoutineControl,SubFunctionNotSupported);
+		UdsFlashProgramming_ReturnBufferToPool(message.p_buffer);
 	}
 
 	//  FLASH 140 - No valid security access sequence was executed in the past. Security access is not granted.
 	if (BootloaderSeedKey_isLocked() ) {
 		NegativeResponseMessage(RoutineControl,SecurityAccessDenied);
+		UdsFlashProgramming_ReturnBufferToPool(message.p_buffer);
 		return;
 	}
 
 	// FLASH - 140  sequenceError - No diagnostic service request “RequestTransferExit” was received in the past.
 	if (UdsFlashProgramming_DownloadActive()) {
 		NegativeResponseMessage(RoutineControl, RequestSequenceError);
+		UdsFlashProgramming_ReturnBufferToPool(message.p_buffer);
 	}
 
 	message.payload.checkMemory.routineIdentifier = routineIdentifier;
@@ -1134,6 +1141,7 @@ void RoutineControlRoutineCheckMemory( uint8_t * data, uint16_t* Msg_Size  )
 	} else {
 		// couldn't queue message
 		NegativeResponseMessage(RoutineControl,BusyRepeatRequest);
+		UdsFlashProgramming_ReturnBufferToPool(message.p_buffer);
 	}
 #else
 	// FLASH-140 serviceNotSupportedInActiceSession ECU is not in

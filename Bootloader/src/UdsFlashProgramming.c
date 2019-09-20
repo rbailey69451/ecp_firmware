@@ -224,6 +224,7 @@ void UdsFlashProgramming_main(void * argument)
 				{
 					isMessageConsumed=true;
 					memcpy(FingerPrint,&messageIn.p_buffer[3], sizeof(FingerPrint_t));
+					UdsFlashProgramming_ReturnBufferToPool(messageIn.p_buffer);
 					currentState = FL_STATE_READY_FOR_ERASE;
 				}
 			break;
@@ -267,6 +268,8 @@ void UdsFlashProgramming_main(void * argument)
 					{
 						NegativeResponseMessage(RoutineControl, GeneralPromgrammingFailure);
 					}
+					//Return the buffer
+					UdsFlashProgramming_ReturnBufferToPool(messageIn.p_buffer);
 				}
 			}
 			break;
