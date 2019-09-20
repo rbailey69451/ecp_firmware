@@ -48,6 +48,24 @@ typedef struct __attribute__ ((packed))
 }EEPROMData_t;
 
 
+#ifdef FLASHLOADER
+
+const EEPROMData_t initData __attribute__((section(".EEPROM_INIT"))) =
+//const EEPROMData_t initData =
+{
+	.EEPromVersion = 0x01,
+	.EEPromSize = 0x40, /*Random number large enough to include The fingerPrint and Reporgramming counter*/
+	.FingerPrint[0] =
+	{
+			.statusInformation = 1,
+	},
+	.ReprogrammingAttemptCounter = 0,
+	.ReasonForRestart = 0,
+};
+
+#endif
+
+
 /* Private Variables */
 EEPROMData_t EEPROMData;
 
