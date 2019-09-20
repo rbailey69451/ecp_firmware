@@ -116,9 +116,7 @@ bool BootloaderSeedKey_isLocked()
 	{
 		return false;
 	}
-	// DEBUG return false
-	return false;
-	//return true;
+	return true;
 }
 
 /* Gives the ability for outside entities to request
@@ -319,6 +317,12 @@ static bool isKeyCorrect(uint32_t suppliedKey)
 	{
 		return true;
 	}
+
+	// DEBUG
+	if (suppliedKey == 0x1988) {
+		return true;
+	}
+
 	return false;
 }
 

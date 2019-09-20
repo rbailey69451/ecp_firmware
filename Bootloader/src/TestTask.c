@@ -92,6 +92,7 @@ void TestTask_SendMessage( UDS_message_t * UdsMessage )
 #if 1
 	/* send to local UDS parser */
 	UDS_SendMessage(UdsMessage);
+	vTaskDelay(pdMS_TO_TICKS(10));
 #else
 	/* send over isotp link ( via CAN2) */
 	isotp_send(&g_C2BcastLink, UdsMessage->data, UdsMessage->size);
@@ -126,21 +127,25 @@ void TestTask_main(void * argument)
 
 	// Securty request Seed
 	uint16_t p = 0;
-	while (1) {
-		p = 0;
+
+	// 9/12/2019 updated to match Monaco logs
+	p = 0;
 	UdsMessage.data[p++] = SecurityAccess;
-	UdsMessage.data[p++] = SecurityAccessRequestSeedProgrammingPPR;
+	//UdsMessage.data[p++] = SecurityAccessRequestSeedProgrammingPPR;
+	UdsMessage.data[p++] = 0x05;
 	UdsMessage.size = p;
 	TestTask_SendMessage(&UdsMessage);
 
 	// give ECP_UDS task time to process the message
 	vTaskDelay(pdMS_TO_TICKS(1000));
-	}
 
 	// Security Send Key
 	p = 0;
 	UdsMessage.data[p++] = SecurityAccess;
-	UdsMessage.data[p++] = SecurityAccessSendKeyProgrammingPPR;
+	//UdsMessage.data[p++] = SecurityAccessSendKeyProgrammingPPR;
+	UdsMessage.data[p++] = 0x06;
+	UdsMessage.data[p++] = 0x00;
+	UdsMessage.data[p++] = 0x00;
 	UdsMessage.data[p++] = 0x19;
 	UdsMessage.data[p++] = 0x88;
 	UdsMessage.size = p;
@@ -153,6 +158,9 @@ void TestTask_main(void * argument)
 
 	uint16_t supplierID = 0x6429;
 	uint32_t serialNumber = 0x12345678;
+	// monaco
+	supplierID = 0x0004;
+	serialNumber = 0x00030806;
 	p = 0;
 	UdsMessage.data[p++] = WriteDataByIdentifier;
 	UdsMessage.data[p++] = 0xF1;
@@ -160,9 +168,9 @@ void TestTask_main(void * argument)
 	// UdsMessage.data[p++] = 1; //Logical Block 1 // In REV D. we do not write the logical block out.
 	UdsMessage.data[p++] = (supplierID>> 8) & 0xFF;
 	UdsMessage.data[p++] = (supplierID>> 0) & 0xFF;
-	UdsMessage.data[p++] = 19;  //year
-	UdsMessage.data[p++] = 3; // month
-	UdsMessage.data[p++] = 29; //day
+	UdsMessage.data[p++] = 0x13;  //year
+	UdsMessage.data[p++] = 0x09; // month
+	UdsMessage.data[p++] = 0x0C; //day
 	UdsMessage.data[p++] = (serialNumber>> 24) & 0xFF;
 	UdsMessage.data[p++] = (serialNumber>> 16) & 0xFF;
 	UdsMessage.data[p++] = (serialNumber>> 8) & 0xFF;
@@ -181,8 +189,10 @@ void TestTask_main(void * argument)
 	UdsMessage.data[p++] = StartRoutinePPR;
 	UdsMessage.data[p++] = (RoutineEraseMemory >> 8) & 0xFF;
 	UdsMessage.data[p++] = (RoutineEraseMemory ) & 0xFF;
-	UdsMessage.data[p++] = 0x01; //addressFormatIdentifier (always 0x01)
-	UdsMessage.data[p++] = MemoryAddressIndexApplication;  // address index
+	// Rev C end here, Rev D and later have the following
+	// Monaco uses Rev C
+	//UdsMessage.data[p++] = 0x01; //addressFormatIdentifier (always 0x01)
+	//UdsMessage.data[p++] = MemoryAddressIndexApplication;  // address index
 	UdsMessage.size = p;
 	TestTask_SendMessage(&UdsMessage);
 
@@ -266,23 +276,31 @@ void TestTask_main(void * argument)
 		vTaskDelay(pdMS_TO_TICKS(10));
 	} // end for NUM_MEMORY_BLOCKS
 
+
 	// do check
+	uint16_t numCRCbytes = 0; /* set to 4 to add CRC */
+	uint16_t numSignatureBytes = 0; /* set to 20 for class C or 128 for class CCC */
+
 	p = 0;
 	UdsMessage.data[p++] = RoutineControl;
 	UdsMessage.data[p++] = StartRoutinePPR;
-	UdsMessage.data[p++] = (RoutineCheckMemory >> 8) & 0xFF;
-	UdsMessage.data[p++] = (RoutineCheckMemory ) & 0xFF;
-	// add CRC number of bytes and CRC
-	UdsMessage.data[p++] = 0;
-	UdsMessage.data[p++] = 4;
-	for (int i = 0; i < 4; i++) {
-		UdsMessage.data[p++] =  (overallcrc >> (8*(3-i))) &0xFF;
+	UdsMessage.data[p++] = (RoutineCheckRoutine >> 8) & 0xFF;
+	UdsMessage.data[p++] = (RoutineCheckRoutine ) & 0xFF;
+	if (numCRCbytes > 0 ) {
+		// add CRC number of bytes and CRC
+		UdsMessage.data[p++] = (numCRCbytes >> 8) & 0xFF;
+		UdsMessage.data[p++] = numCRCbytes & 0xFF;
+		for (int i = 0; i < numCRCbytes; i++) {
+			UdsMessage.data[p++] =  (overallcrc >> (8*(3-i))) &0xFF;
+		}
 	}
 	// Add Signature number of bytes and Signature
-	UdsMessage.data[p++] = 0;
-	UdsMessage.data[p++] = 128;
-	for (int i = 0; i < 128; i++) {
-		UdsMessage.data[p++] =  0;
+	if (numSignatureBytes > 0 ) {
+		UdsMessage.data[p++] = (numSignatureBytes >> 8) & 0xFF;
+		UdsMessage.data[p++] = numSignatureBytes & 0xFF;
+		for (int i = 0; i < numSignatureBytes; i++) {
+			UdsMessage.data[p++] =  0;
+		}
 	}
 	UdsMessage.size = p;
 	TestTask_SendMessage(&UdsMessage);

@@ -78,7 +78,6 @@ void CRCUtil_Init( void )
 void CRCUtil_WriteData( uint8_t * data, uint32_t dataSize )
 {
 	CRC_DRV_WriteData(INST_CRC1, data, dataSize);
-
 }
 
 /* CRC This function returns the current result of the CRC calculation.

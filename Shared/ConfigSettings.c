@@ -17,7 +17,7 @@
 typedef struct __attribute__ ((packed))
 {
 	uint8_t EEPromVersion;
-	uint8_t EEPromSize;
+	uint16_t EEPromSize;
 	uint8_t solenoidMap[SOLENOID_MAP_SIZE];
 	uint8_t uds_nmTiming[TIMING_SIZE];
 	uint8_t Security_FalseAccessAttempt; //DPRS 1352
@@ -186,9 +186,9 @@ void ConfigSettings_SetSessionControl(DiagnosticSessionTypes value)
  *
  * @return The extra seed value
  */
-uint8_t ConfigSettings_GetLogicalBlock1_StatusInformation()
+uint8_t ConfigSettings_StatusInformation(uint32_t logicalBlk)
 {
-	return EEPROMData.FingerPrint[1].statusInformation;
+	return EEPROMData.FingerPrint[logicalBlk].statusInformation;
 }
 
 

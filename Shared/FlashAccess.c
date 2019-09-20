@@ -21,6 +21,7 @@ int FlashAccess_Init()
 	/* Config FlexRAM as EEPROM if it is currently used as traditional RAM */
 	if (flashSSDConfig.EEESize == 0u)
 	{
+#if 0 /* disable erasing all PFlash
 	        /* First, erase all Flash blocks if code is placed in RAM to ensure
 	         * the IFR region is blank before partitioning FLexNVM and FlexRAM */
 	        ret = FLASH_DRV_EraseAllBlock(&flashSSDConfig);
@@ -29,7 +30,7 @@ int FlashAccess_Init()
 	        /* Verify the erase operation at margin level value of 1 */
 	        ret = FLASH_DRV_VerifyAllBlock(&flashSSDConfig, 1u);
 	        DEV_ASSERT(STATUS_SUCCESS == ret);
-
+#endif
 	        /* Configure FlexRAM as EEPROM and FlexNVM as EEPROM backup region,
 	         * DEFlashPartition will be failed if the IFR region isn't blank.
 	         * Refer to the device document for valid EEPROM Data Size Code
