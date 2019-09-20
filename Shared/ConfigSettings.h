@@ -85,7 +85,7 @@ void ConfigSettings_GetSolenoidMap(uint8_t* solenoidMap);
 void ConfigSettings_SetSolenoidMap(uint8_t* solenoidMap);
 DiagnosticSessionTypes ConfigSettings_GetSessionControl();
 void ConfigSettings_SetSessionControl(DiagnosticSessionTypes value);
-uint8_t ConfigSettings_GetLogicalBlock1_StatusInformation();
+uint8_t ConfigSettings_StatusInformation(uint32_t logicalBlk);
 
 int ConfigSettings_SetFingerPrint(uint8_t logicalBlock, uint8_t * fingerPrint);
 void ConfigSettings_GetFingerPrints(uint8_t * fingerPrintsOut);

@@ -186,9 +186,9 @@ void ConfigSettings_SetSessionControl(DiagnosticSessionTypes value)
  *
  * @return The extra seed value
  */
-uint8_t ConfigSettings_GetLogicalBlock1_StatusInformation()
+uint8_t ConfigSettings_StatusInformation(uint32_t logicalBlk)
 {
-	return EEPROMData.FingerPrint[1].statusInformation;
+	return EEPROMData.FingerPrint[logicalBlk].statusInformation;
 }
 
 
