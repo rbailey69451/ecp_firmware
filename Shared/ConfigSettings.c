@@ -13,6 +13,9 @@
 #include "flash1.h"
 #include "ECP_UDS.h" // DiagnosticSessionTypes
 
+/* #Defines */
+#define MAX_EEPROM_SIZE 4096
+
 /* Private Structure */
 typedef struct __attribute__ ((packed))
 {
@@ -308,7 +311,7 @@ uint16_t ConfigSettings_GetReprogrammingAttemptCounter()
 void readEEPROM()
 {
 	int address = FlashAccess_GetEmulatedEEPROMStartAddress();
-	if(EEPROMData.EEPromSize != 0xFFFF)
+	if(EEPROMData.EEPromSize != 0xFFFF && EEPROMData.EEPromSize < MAX_EEPROM_SIZE)
 	{
 		memcpy(&EEPROMData,(void *)address,EEPROMData.EEPromSize);
 	}
