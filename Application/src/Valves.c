@@ -324,7 +324,7 @@ void setPWMModulation(uint32_t modulation)
 AppStatusTypeDef startValveTransition(ValveIdTypeDef Valve, ValveStateTypeDef ValveDir)
 {
 	AppStatusTypeDef AppStatus = APP_ERROR;
-	if(Valve != 0) //make sure we are given a valid valve index
+	if(Valve != 0xff) //make sure we are given a valid valve index
 	{
 		AppStatus = APP_OK;
 		uint32_t valveIndex = (uint32_t)Valve;
