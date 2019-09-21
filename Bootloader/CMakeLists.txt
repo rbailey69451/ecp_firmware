@@ -268,7 +268,7 @@ ADD_CUSTOM_COMMAND(TARGET ${APPLICATION_BIN}
        )
 
 ADD_CUSTOM_COMMAND(TARGET ${APPLICATION_BIN} 
-       COMMAND ../../tools/Srecord/srec_cat ECP_C_sample_CRC.srec EEPROM_Init.srec ../../Application/debug/ECP_C_sample_CRC.srec -output ECP_C_AllInOne.sr.ec -line-length=46
+       COMMAND ../../tools/Srecord/srec_cat ECP_C_sample_CRC.srec ../../Application/debug/ECP_C_sample_CRC.srec -output ECP_C_AllInOne.srec -line-length=46
        COMMENT "Extract the EEprom init data"
        VERBATIM
        )
