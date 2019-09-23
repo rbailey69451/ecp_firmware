@@ -72,8 +72,12 @@ TimerHandle_t SecurityTimer = NULL;
 /* Public functions */
 void securityAccess_Init()
 {
+	/*Get the devices Unique ID.*/
+	SIM_MemMapPtr temp;
+	temp = (void *)SIM_BASE;
+
 	/* Set the Random number seed */
-	srand(xTaskGetTickCount() + ConfigSettings_GetExtraSeedValueForRand());
+	srand((xTaskGetTickCount() + ConfigSettings_GetExtraSeedValueForRand()) ^ temp->UIDH ^ temp->UIDL ^ temp->UIDMH ^ temp->UIDML );
 
 	/* For future randomness add the first rand() to the EEPROM */
 	ConfigSettings_SetExtraSeedValueForRand(rand());

@@ -13,6 +13,11 @@
 #include "flash1.h"
 #include "ECP_UDS.h" // DiagnosticSessionTypes
 
+#ifdef FLASHLOADER
+#include "UdsFlashProgramming.h"
+#include "crc_util.h"
+#endif
+
 /* #Defines */
 #define MAX_EEPROM_SIZE 4096
 
@@ -47,44 +52,46 @@ typedef struct __attribute__ ((packed))
 	 */
 }EEPROMData_t;
 
-
-#ifdef FLASHLOADER
-
-const EEPROMData_t initData __attribute__((section(".EEPROM_INIT"))) =
-//const EEPROMData_t initData =
-{
-	.EEPromVersion = 0x01,
-	.EEPromSize = 0x40, /*Random number large enough to include The fingerPrint and Reporgramming counter*/
-	.FingerPrint[0] =
-	{
-			.statusInformation = 1,
-	},
-	.ReprogrammingAttemptCounter = 0,
-	.ReasonForRestart = 0,
-};
-
-#endif
-
-
 /* Private Variables */
 EEPROMData_t EEPROMData;
 
 /* Function declarations */
-void readEEPROM();
+bool readEEPROM();
 void writeEEPROM();
 void setDefaults();
 void readOnlyVersionAndSize();
+void manageBlankBoardEEPROM();
 
 /* Function implementations */
 
 int ConfigSettings_init()
 {
 	setDefaults();
-	readOnlyVersionAndSize();
 
-	readEEPROM();
+	bool isEEPROMValid = readEEPROM();
+
+#ifdef FLASHLOADER
+	/* the EEPROM is Blank or bad --> Update defaults based on presence of Application*/
+	if(isEEPROMValid == false)
+	{
+		//Check the CRC
+		if (CRCUtil_ValidateApplicationCRC() ) {
+			//If the CRC is good we should assume the application is present
+			// and set the bits such that we will boot into the application
+			EEPROMData.FingerPrint[MemoryAddressIndexApplication].statusInformation = isSoftwareValid;
+
+			/* TODO: We should set a finger print that makes sense here! */
+		}
+	}
+#endif
+
+	/* Update size and version of the EEPROM */
 	EEPROMData.EEPromSize = sizeof(EEPROMData_t);
 	EEPROMData.EEPromVersion = EEPROM_VERSION;
+
+	//Write the EEPROM so our structure and
+	//EEPROM match.
+	writeEEPROM();
 
 	return STATUS_SUCCESS;
 }
@@ -325,14 +332,22 @@ uint16_t ConfigSettings_GetReprogrammingAttemptCounter()
  * Read the structure of the EEPROM at the location.
  *
  * Private function, stores the data in private variable
+ *
+ * Return: isEEPROMValid
  */
-void readEEPROM()
+bool readEEPROM()
 {
+	bool isEEPROMValid = false;
 	int address = FlashAccess_GetEmulatedEEPROMStartAddress();
+
+	readOnlyVersionAndSize();
+
 	if(EEPROMData.EEPromSize != 0xFFFF && EEPROMData.EEPromSize < MAX_EEPROM_SIZE)
 	{
 		memcpy(&EEPROMData,(void *)address,EEPROMData.EEPromSize);
+		isEEPROMValid = true;
 	}
+	return isEEPROMValid;
 }
 
 /**
