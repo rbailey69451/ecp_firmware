@@ -168,8 +168,8 @@ AppStatusTypeDef CAN2_Init(void)
 
     MCALstatus = FLEXCAN_DRV_ConfigTxMb(CAN_INST_2, STATUS1_TX_MB, &CstatData1, IMI_ID_04);
     MCALstatus = FLEXCAN_DRV_ConfigTxMb(CAN_INST_2, STATUS2_TX_MB, &CstatData2, IMI_ID_05);
-    MCALstatus = FLEXCAN_DRV_ConfigTxMb(CAN_INST_2, STATUS3_TX_MB, &CstatData3, VAN_ID_04);
-    MCALstatus = FLEXCAN_DRV_ConfigTxMb(CAN_INST_2, STATUS4_TX_MB, &CstatData4, VAN_ID_05);
+    MCALstatus = FLEXCAN_DRV_ConfigTxMb(CAN_INST_2, STATUS3_TX_MB, &CstatData3, PARENT_CHILD1_ID);
+    MCALstatus = FLEXCAN_DRV_ConfigTxMb(CAN_INST_2, STATUS4_TX_MB, &CstatData4, PARENT_CHILD2_ID);
 
 	/*init using NXP libraries*/
 	MCALstatus = FLEXCAN_DRV_Init(CAN_INST_2, &canCom2_State, &canCom2_InitConfig0);
@@ -292,30 +292,31 @@ void CAN2_RecieveMessage(void * parameters)
 		memcpy (&messageStruct.data,&recievedData.data,8);
 
 
-		if(messageStruct.messageID == PARENT_BROADCAST_ID)
+		if(messageStruct.messageID == PARENT_CHILD1_ID)
 		{
-			if (getECPRole() == ECP_CHILD_1) {
+			if (WhoAmI == child1 ) {
 				isotp_on_can_message(&g_Can2PtoC1Link, (uint8_t*)&recievedData.data, 8);
 			}
 		}
 		if(messageStruct.messageID == PARENT_CHILD2_ID)
 		{
-			if (getECPRole() == ECP_CHILD_2) {
+			if (WhoAmI == child2 ) {
 				isotp_on_can_message(&g_Can2PtoC2Link, (uint8_t*)&recievedData.data, 8);
 			}
 		}
 		else if(messageStruct.messageID == CHILD1_PARENT_ID)
 		{
 
-			if (getECPRole() == ECP_PARENT) {
+			if (WhoAmI == main_ecp) {
 				isotp_on_can_message(&g_Can2PtoC1Link, (uint8_t*)&recievedData.data, 8);
 			}
 		}
 		else if(messageStruct.messageID == CHILD2_PARENT_ID)
 		{
-			if (getECPRole() == ECP_PARENT) {
+			if (WhoAmI == main_ecp) {
 				isotp_on_can_message(&g_Can2PtoC2Link, (uint8_t*)&recievedData.data, 8);
 			}
+		}
 		else if(messageStruct.messageID == IMI_ID_04 && WhoAmI == child1 )	//child 1
 		{
 			checkForValve_Child1(recievedData.data[0], recievedData.data[1]);
@@ -334,6 +335,7 @@ void CAN2_RecieveMessage(void * parameters)
 		}
 		//A value of zero allows another task to run, but will come back to this one the others are done.
 		vTaskDelay(2);
+	}
 
 }
 /*send child 1 message*/
@@ -407,7 +409,7 @@ int SendUdsMessageCAN2(const uint32_t arbitration_id,
 	return FLEXCAN_DRV_Send(
 					CAN_INST_2,
 					STATUS3_TX_MB,
-					&statData3,
+					&CstatData3,
 					arbitration_id,
 					data);
 }

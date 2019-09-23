@@ -66,13 +66,13 @@
 
 /* Link arbitration IDs for CAN2 */
 // IMI CAN messages from children
-#define IMI_ID_00	0x10ffff00
-#define IMI_ID_01	0x10ffff01
-#define IMI_ID_02	0x10ffff02
-#define IMI_ID_03	0x10ffff03
+#define IMI_ID_00	0x10ffff00	//child 1
+#define IMI_ID_01	0x10ffff01	//child 2
+
 // IMI CAN messages to children
-#define IMI_ID_04	0x10ffff04
-#define IMI_ID_05	0x10ffff05
+#define IMI_ID_04	0x10ffff04	//child 1
+#define IMI_ID_05	0x10ffff05	//child 2
+
 
 // Bootloader CAN messages from children
 #define CHILD1_PARENT_ID	0x1affff00
@@ -80,6 +80,8 @@
 // Bootloader CAN messages to children
 #define PARENT_CHILD1_ID	0x1affff04
 #define PARENT_CHILD2_ID	0x1affff05
+
+/*Function List*/
 
 typedef enum {
 	ECP_PARENT = 0,

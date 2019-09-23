@@ -42,7 +42,7 @@ WhatAmI_states	utillities_GetEcpBankId ()
 	}
 	else if (inputStates.input_6==FLOAT)
 	{
-		whoami = main;
+		whoami = main_ecp;
 	}
 
 
