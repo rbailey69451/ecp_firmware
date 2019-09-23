@@ -58,6 +58,8 @@ MEMORY
   /* SRAM_U */
 /*  m_data_2              (RW)  : ORIGIN = 0x20000000, LENGTH = 0x00007000*/
 	m_data_2              (RW)  : ORIGIN = 0x1FFFE000, LENGTH = 0x00009000
+	
+	m_eeprom_init          (R)  : ORIGIN = 0x14000000, LENGTH = 0x00000100
 }
 
 /* Define output sections */
@@ -170,6 +172,11 @@ SECTIONS
   } > m_data_2
   __CUSTOM_END = __CUSTOM_ROM + (__customSection_end__ - __customSection_start__);
   __CRC_END = __CUSTOM_END;
+  
+  .eepromInitBlock :
+  {
+    KEEP(*(.EEPROM_INIT))
+  } > m_eeprom_init
   
   /* RAM reserved for buffers */
   .buffers (NOLOAD):

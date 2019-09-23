@@ -21,7 +21,7 @@
 
 #define		ALLOWABLE_VALVE_LEAKAGE		10		/*Allowable current when all valve stations are deselcted during electronics check. mA units*/
 
-#define 	TOT_NUM_SOLINOIDS			6
+#define 	TOT_NUM_SOLINOIDS			18
 #define		ADC_TOLERANCE               20
 #define     NUM_SOLINOIDS_CHIP			6
 
@@ -39,13 +39,13 @@ typedef struct
 pinDef valveIndexPinDefs[6]; //six total valves on an ecp
 
 typedef enum ValveId{
-	VALVE_NONE = 0x00U,
-	VALVE1 = 0x01U,
-	VALVE2 = 0x02U,
-	VALVE3 = 0x03U,
-	VALVE4 = 0x04U,
-	VALVE5 = 0x05U,
-	VALVE6 = 0x06U
+	VALVE1 = 0x00U,
+	VALVE2 = 0x01U,
+	VALVE3 = 0x02U,
+	VALVE4 = 0x03U,
+	VALVE5 = 0x04U,
+	VALVE6 = 0x05U,
+	VALVE_NONE = 0xff
 }ValveIdTypeDef;
 
 typedef enum ValveState{

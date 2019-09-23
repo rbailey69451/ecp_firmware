@@ -25,10 +25,12 @@
 #include "pwm_pal1.h"
 #include "ftm_hw_access.h"
 #include "ADC.h"
+#include "CAN2.h"
 #include "FreeRTOS.h"
 #include "pin_mux.h"
 #include "SEGGER_RTT.h"
 #include "ConfigSettings.h"
+#include "utilities.h"
 
 
 /*--Variables--*/
@@ -82,7 +84,7 @@ AppStatusTypeDef valveInit(void)
 	for(uint32_t i = 0; i < TOT_NUM_SOLINOIDS; i++)
 	{
 		//for each in the VEPSING table check if this valve exists in the ECP
-			valveCurrentStates[i].valveState = VALVE_UNKNOWN;
+			valveCurrentStates[i].valveState = VALVE_CLOSED;
 			valveCurrentStates[i].valveTransitionState = VALVE_IDLE;
 			valveCurrentStates[i].controlName = solenoidMap[i];
 	}
@@ -322,10 +324,10 @@ void setPWMModulation(uint32_t modulation)
 AppStatusTypeDef startValveTransition(ValveIdTypeDef Valve, ValveStateTypeDef ValveDir)
 {
 	AppStatusTypeDef AppStatus = APP_ERROR;
-	if(Valve != 0) //make sure we are given a valid valve index
+	if(Valve != 0xff) //make sure we are given a valid valve index
 	{
 		AppStatus = APP_OK;
-		uint32_t valveIndex = (uint32_t)Valve - 1;
+		uint32_t valveIndex = (uint32_t)Valve;
 
 		selectGPIOValve(valveIndex); //select the valve to transition
 
@@ -465,7 +467,15 @@ void endValveTransition(bool isEarlyEnd)
 
 	valveCurrentStates[valveIndex].valveTransitionState = VALVE_IDLE;
 
-
+// Am I a Child.....
+	WhoAmI = utillities_GetEcpBankId();
+	if (WhoAmI == child1){
+		CAN2_SendParentFromChild1Message(valveIndex , valveCurrentStates[valveIndex].valveState);
+	}
+	else if (WhoAmI == child2)
+	{
+		CAN2_SendParentFromChild2Message(valveIndex , valveCurrentStates[valveIndex].valveState);
+	}
 }
 
 /* RTOS task that constantly checks to see if a valve that is in transition

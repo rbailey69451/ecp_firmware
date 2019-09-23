@@ -13,6 +13,9 @@
 #include "flash1.h"
 #include "ECP_UDS.h" // DiagnosticSessionTypes
 
+/* #Defines */
+#define MAX_EEPROM_SIZE 4096
+
 /* Private Structure */
 typedef struct __attribute__ ((packed))
 {
@@ -43,6 +46,24 @@ typedef struct __attribute__ ((packed))
 	 * avoid any and all failures of data being misaligned
 	 */
 }EEPROMData_t;
+
+
+#ifdef FLASHLOADER
+
+const EEPROMData_t initData __attribute__((section(".EEPROM_INIT"))) =
+//const EEPROMData_t initData =
+{
+	.EEPromVersion = 0x01,
+	.EEPromSize = 0x40, /*Random number large enough to include The fingerPrint and Reporgramming counter*/
+	.FingerPrint[0] =
+	{
+			.statusInformation = 1,
+	},
+	.ReprogrammingAttemptCounter = 0,
+	.ReasonForRestart = 0,
+};
+
+#endif
 
 
 /* Private Variables */
@@ -308,7 +329,7 @@ uint16_t ConfigSettings_GetReprogrammingAttemptCounter()
 void readEEPROM()
 {
 	int address = FlashAccess_GetEmulatedEEPROMStartAddress();
-	if(EEPROMData.EEPromSize != 0xFFFF)
+	if(EEPROMData.EEPromSize != 0xFFFF && EEPROMData.EEPromSize < MAX_EEPROM_SIZE)
 	{
 		memcpy(&EEPROMData,(void *)address,EEPROMData.EEPromSize);
 	}

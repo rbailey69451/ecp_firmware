@@ -319,9 +319,11 @@ static bool isKeyCorrect(uint32_t suppliedKey)
 	}
 
 	// DEBUG
+#ifdef DEBUG
 	if (suppliedKey == 0x1988) {
 		return true;
 	}
+#endif
 
 	return false;
 }

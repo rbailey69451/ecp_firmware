@@ -16,6 +16,8 @@
 #include "FreeRTOS.h"
 #include "flexcan_driver.h"
 #include "CAN1.h"
+#include "ADC.h"
+#include "utilities.h"
 #include "ECP_MASTER_DEFS.h"
 #include "canCom1.h"
 #include "pins_driver.h"
@@ -188,6 +190,7 @@ static void prvOneShotTimerCallback2( TimerHandle_t xTimer )
 		vTaskSuspend(valve_tran);
 		vTaskSuspend(valve_state);
 		vTaskSuspend(can1_rec);
+		vTaskSuspend(can2_rec);
 		vTaskSuspend(ECP_UDS1);
 	}
 	//xTimerStop(xOneShotTimer2,0);
@@ -212,6 +215,7 @@ static void prvOneShotTimerCallback( TimerHandle_t xTimer )
 		vTaskSuspend(valve_tran);
 		vTaskSuspend(valve_state);
 		vTaskSuspend(can1_rec);
+		vTaskSuspend(can2_rec);
 		vTaskSuspend(ECP_UDS1);
 		//xTimerStop(xOneShotTimer,0);
 	}
@@ -511,9 +515,7 @@ void CAN1_Rec_Init(void)
 
 
 	FLEXCAN_DRV_ConfigRxFifo(CAN_INST_1, FLEXCAN_RX_FIFO_ID_FORMAT_A, IDTable);
-	//We would like to use a mask for ALL NM messages, but need t oknow the range
-	//And how the masking works on this chip before we use it...
-//	FLEXCAN_DRV_SetRxFifoGlobalMask ( CAN_INST_1, FLEXCAN_MSG_ID_EXT, 0x1fffffff);
+
 	FLEXCAN_DRV_SetRxMaskType(CAN_INST_1,FLEXCAN_RX_MASK_INDIVIDUAL );
 	ret = FLEXCAN_DRV_SetRxIndividualMask(CAN_INST_1, FLEXCAN_MSG_ID_EXT , 6 , 0x1FFFFF00);
 
@@ -543,9 +545,9 @@ void CAN1_RecieveMessage(void * parameters)
 
 	CAN1_Rec_Init();
 
-	//Setup the on boot sleep time out
-	sleep_flag=GO_TO_SLEEP;
-	xTimerStart(xOneShotTimer2,1);
+//Setup the on boot sleep time out
+//	sleep_flag=GO_TO_SLEEP;
+//	xTimerStart(xOneShotTimer2,1);
 
 	for( ;; )
 	{
@@ -557,7 +559,7 @@ void CAN1_RecieveMessage(void * parameters)
 			sleep_flag = WAKEING;
 		}
 
-
+		WhoAmI = utillities_GetEcpBankId();
 
 /* Start receive data after a Rx FIFO interrupt occurs */
 		FLEXCAN_DRV_RxFifo(CAN_INST_1, &recievedData);
@@ -749,14 +751,14 @@ void checkForValve(uint8_t bitFieldValue, controlTypeNames commandName)
 	uint8_t solenoidMap[SOLENOID_MAP_SIZE];
 	ConfigSettings_GetSolenoidMap(solenoidMap);
 
-	for(uint32_t i = 0; i < NUM_SOLENOIDS_BOARD; i++)
+	for(uint32_t i = 0; i < NUM_SOLENOIDS; i++)
 	{
 		if(solenoidMap[i] != NONE )
 		{
 			if(solenoidMap[i] == commandName
 					&& ( bitFieldValue == DISENGG || bitFieldValue == ENGG)) //control name matches the valve
 			{
-				controlMessage.Valve = i+1;	// loop counter+1 represents the valve number
+				controlMessage.Valve = i;	// loop counter+1 represents the valve number
 
 				if(bitFieldValue == DISENGG)
 				{
@@ -767,18 +769,71 @@ void checkForValve(uint8_t bitFieldValue, controlTypeNames commandName)
 					controlMessage.ValveDir = VALVE_OPEN;
 				}
 
-				// Check to see if the valve is in the correct commanded state
-				if (valveCurrentStates[i].valveState != controlMessage.ValveDir)
+				if (i<6)
+				{
+					// Check to see if the valve is in the correct commanded state
+					if (valveCurrentStates[i].valveState != controlMessage.ValveDir)
+					{
+						beenhere2++;
+						UBaseType_t number = uxQueueMessagesWaiting( xQueue1 );
+						sent = xQueueSend( xQueue1, &controlMessage, 0 );	// valve states are different so send the command to valves.c
+					}
+				} else if (i>5 && i<12)
+				{
+					// Check to see if the valve is in the correct commanded state
+					if (valveCurrentStates[i].valveState != controlMessage.ValveDir)
+					{
+						beenhere2++;
+						CAN2_SendChild1Message(controlMessage.Valve ,controlMessage.ValveDir);
+					}
+				} else
 				{
 					beenhere2++;
-					UBaseType_t number = uxQueueMessagesWaiting( xQueue1 );
-					sent = xQueueSend( xQueue1, &controlMessage, 0 );	// valve states are different so send the command to valves.c
+					CAN2_SendChild2Message(controlMessage.Valve ,controlMessage.ValveDir);
 				}
+
+
 			}
 		}
 	}
 
 }
+
+
+/***************************************************************************
+ *
+ *
+ ******************************************************************************/
+void checkForValve_Child1(uint8_t ValveNum, uint8_t ValveDir)
+{
+	valveStartParam controlMessage;
+	BaseType_t sent;
+
+	controlMessage.Valve = ValveNum-6;	// loop counter+1 represents the valve number
+	controlMessage.ValveDir = ValveDir;
+
+	UBaseType_t number = uxQueueMessagesWaiting( xQueue1 );
+	sent = xQueueSend( xQueue1, &controlMessage, 0 );	// valve states are different so send the command to valves.c
+}
+
+/***************************************************************************
+ *
+ *
+ ******************************************************************************/
+void checkForValve_Child2(uint8_t ValveNum, uint8_t ValveDir)
+{
+	valveStartParam controlMessage;
+	BaseType_t sent;
+
+	controlMessage.Valve = ValveNum-12;	// loop counter+1 represents the valve number
+	controlMessage.ValveDir = ValveDir;
+
+	beenhere2++;
+	UBaseType_t number = uxQueueMessagesWaiting( xQueue1 );
+	sent = xQueueSend( xQueue1, &controlMessage, 0 );	// valve states are different so send the command to valves.c
+}
+
+
 
 void initVEPS()
 {
@@ -884,6 +939,8 @@ void CAN1_SendStatus(void * argument)
 		epc_c02.data.data0_32bits.ecpcan2.values.TGB_HiRngPrtSol_Stat_ECP = get_status(TGB_HiRngPrtSol_Stat_ECP);
 		epc_c02.data.data0_32bits.ecpcan2.values.TGB_NeuRngPrtSol_Stat_ECP = get_status(TGB_NeuRngPrtSol_Stat_ECP);
 		epc_c02.data.data0_32bits.ecpcan2.values.TwoSpdAxleSol_Stat_ECP = get_status(TwoSpdAxleSol_Stat_ECP);
+		epc_c02.data.data0_32bits.ecpcan2.values.OptAirSol1_Stat_ECP = get_status(OptAirSol1_Stat_ECP);
+		epc_c02.data.data0_32bits.ecpcan2.values.OptAirSol2_Stat_ECP = get_status(OptAirSol2_Stat_ECP );
 
 
 		/*send ECP_C01 message*/

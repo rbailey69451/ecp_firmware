@@ -11,8 +11,10 @@
 #include "FreeRTOS.h"
 #include "flexcan_driver.h"
 #include "CAN1.h"
-#include "ECP_MASTER_DEFS.h"
 #include "canCom1.h"
+#include "CAN2.h"
+#include "canCom2.h"
+#include "ECP_MASTER_DEFS.h"
 #include "pins_driver.h"
 #include "CANMapping.h"
 #include "Valves.h"
@@ -167,6 +169,7 @@ void IMI_NM_can( canMessageType* message)
 		// its a wake-up command. resume all scheduler tasks and set the sleep flag to awake
 			taskENTER_CRITICAL();
 			vTaskResume(can1_send);
+			vTaskResume(can2_rec);
 			vTaskResume(convert_acd);
 			vTaskResume(valve_tran);
 			vTaskResume(valve_state);
