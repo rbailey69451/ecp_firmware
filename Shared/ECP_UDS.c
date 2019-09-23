@@ -22,7 +22,7 @@
 #include "isotp.h"
 #include "ECP_UDS.h"
 #include "securityAccess.h"
-
+#include "IMI_NM.h"
 #include "ConfigSettings.h"
 #include "semphr.h"
 #include "pFlashStorage.h"
@@ -283,6 +283,7 @@ void IMI_UDS(void * argument)
 	 * we may need to send a positive response.
 	 */
 	checkAndSendRestartMessage();
+	IMI_NM_Init();
 	for( ;; )
 	{
 		/* Poll link to handle multiple frame transmission */
