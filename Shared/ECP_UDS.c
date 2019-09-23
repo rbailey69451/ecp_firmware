@@ -283,7 +283,13 @@ void IMI_UDS(void * argument)
 	 * we may need to send a positive response.
 	 */
 	checkAndSendRestartMessage();
+
+
+#ifndef FLASHLOADER
+	//If in the application, Start the NM items. This sends a hello message
 	IMI_NM_Init();
+#endif
+
 	for( ;; )
 	{
 		/* Poll link to handle multiple frame transmission */
