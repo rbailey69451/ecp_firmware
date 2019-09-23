@@ -56,51 +56,43 @@ typedef struct __attribute__ ((packed))
 EEPROMData_t EEPROMData;
 
 /* Function declarations */
-void readEEPROM();
+bool readEEPROM();
 void writeEEPROM();
 void setDefaults();
 void readOnlyVersionAndSize();
+void manageBlankBoardEEPROM();
 
 /* Function implementations */
 
 int ConfigSettings_init()
 {
-	bool setValidConfig = false;
-
 	setDefaults();
-	readOnlyVersionAndSize();
+
+	bool isEEPROMValid = readEEPROM();
 
 #ifdef FLASHLOADER
-	//Is the EEPROM Blank?
-	if(EEPROMData.EEPromSize == 0xFFFF && EEPROMData.EEPromVersion == 0xFF)
+	/* the EEPROM is Blank or bad --> Update defaults based on presence of Application*/
+	if(isEEPROMValid == false)
 	{
 		//Check the CRC
 		if (CRCUtil_ValidateApplicationCRC() ) {
 			//If the CRC is good we should assume the application is present
 			// and set the bits such that we will boot into the application
-			setValidConfig = true;
+			EEPROMData.FingerPrint[MemoryAddressIndexApplication].statusInformation = isSoftwareValid;
+
+			/* TODO: We should set a finger print that makes sense here! */
 		}
 	}
-	else
 #endif
-	{
-		readEEPROM();
-	}
+
+	/* Update size and version of the EEPROM */
 	EEPROMData.EEPromSize = sizeof(EEPROMData_t);
 	EEPROMData.EEPromVersion = EEPROM_VERSION;
 
+	//Write the EEPROM so our structure and
+	//EEPROM match.
+	writeEEPROM();
 
-#ifdef FLASHLOADER
-	if(setValidConfig == true)
-	{
-		ConfigSettings_SetStatusInformation(MemoryAddressIndexApplication, LogicalBlk_SetSoftwareValid);
-		ConfigSettings_SetStatusInformation(MemoryAddressIndexApplication, LogicalBlk_SetMemeoryProgrammed);
-		ConfigSettings_SetStatusInformation(MemoryAddressIndexApplication, LogicalBlk_SetHardwareNoMismatch);
-		ConfigSettings_SetStatusInformation(MemoryAddressIndexApplication, LogicalBlk_SetSoftwareNoMismatch);
-
-		/* TODO: We should set a fingerprint that makes sense here! */
-	}
-#endif
 	return STATUS_SUCCESS;
 }
 
@@ -340,14 +332,22 @@ uint16_t ConfigSettings_GetReprogrammingAttemptCounter()
  * Read the structure of the EEPROM at the location.
  *
  * Private function, stores the data in private variable
+ *
+ * Return: isEEPROMValid
  */
-void readEEPROM()
+bool readEEPROM()
 {
+	bool isEEPROMValid = false;
 	int address = FlashAccess_GetEmulatedEEPROMStartAddress();
+
+	readOnlyVersionAndSize();
+
 	if(EEPROMData.EEPromSize != 0xFFFF && EEPROMData.EEPromSize < MAX_EEPROM_SIZE)
 	{
 		memcpy(&EEPROMData,(void *)address,EEPROMData.EEPromSize);
+		isEEPROMValid = true;
 	}
+	return isEEPROMValid;
 }
 
 /**
