@@ -13,6 +13,11 @@
 #include "flash1.h"
 #include "ECP_UDS.h" // DiagnosticSessionTypes
 
+#ifdef FLASHLOADER
+#include "UdsFlashProgramming.h"
+#include "crc_util.h"
+#endif
+
 /* #Defines */
 #define MAX_EEPROM_SIZE 4096
 
@@ -79,13 +84,42 @@ void readOnlyVersionAndSize();
 
 int ConfigSettings_init()
 {
+	bool setValidConfig = false;
+
 	setDefaults();
 	readOnlyVersionAndSize();
 
-	readEEPROM();
+#ifdef FLASHLOADER
+	//Is the EEPROM Blank?
+	if(EEPROMData.EEPromSize == 0xFFFF && EEPROMData.EEPromVersion == 0xFF)
+	{
+		//Check the CRC
+		if (CRCUtil_ValidateApplicationCRC() ) {
+			//If the CRC is good we should assume the application is present
+			// and set the bits such that we will boot into the application
+			setValidConfig = true;
+		}
+	}
+	else
+#endif
+	{
+		readEEPROM();
+	}
 	EEPROMData.EEPromSize = sizeof(EEPROMData_t);
 	EEPROMData.EEPromVersion = EEPROM_VERSION;
 
+
+#ifdef FLASHLOADER
+	if(setValidConfig == true)
+	{
+		ConfigSettings_SetStatusInformation(MemoryAddressIndexApplication, LogicalBlk_SetSoftwareValid);
+		ConfigSettings_SetStatusInformation(MemoryAddressIndexApplication, LogicalBlk_SetMemeoryProgrammed);
+		ConfigSettings_SetStatusInformation(MemoryAddressIndexApplication, LogicalBlk_SetHardwareNoMismatch);
+		ConfigSettings_SetStatusInformation(MemoryAddressIndexApplication, LogicalBlk_SetSoftwareNoMismatch);
+
+		/* TODO: We should set a fingerprint that makes sense here! */
+	}
+#endif
 	return STATUS_SUCCESS;
 }
 
