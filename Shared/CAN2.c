@@ -403,7 +403,7 @@ void CAN2_SendStatus(void * argument)
 }
 
 
-int SendUdsMessageCAN2(const uint32_t arbitration_id,
+int CAN2_SendUdsMessage(const uint32_t arbitration_id,
 		 const uint8_t* data, const uint8_t size)
 {
 	return FLEXCAN_DRV_Send(

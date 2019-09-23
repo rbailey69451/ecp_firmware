@@ -8,6 +8,7 @@
 #ifndef SRC_UDSFLASHPROGRAMMING_H_
 #define SRC_UDSFLASHPROGRAMMING_H_
 #include <stdbool.h>
+#include "isotp_link.h"
 
 #include "../../Shared/ConfigSettings.h"
 
@@ -19,10 +20,19 @@ typedef enum  {
 }MemoryAddressIndex;
 
 /* Data buffer pool */
+/* use large buffers to copy UDS requests
+ * use small buffers to copy UDS responses
+ */
+typedef enum DATA_BUFFER_TYPE {
+	FLASH_BUFFER_LARGE,
+	FLASH_BUFFER_SMALL,
+}data_buffer_type_t;
+
 typedef struct data_buffer {
 	uint16_t buffer_size;	/* size of actual buffer in bytes */
 	uint16_t data_size;		/* size of actual data in buffer in bytes */
 	uint16_t status;    	/* status of buffer */
+	data_buffer_type_t type;/* type of byffer */
 	uint8_t * data;			/* pointer to actual data buffer */
 }data_buffer_t;
 
@@ -38,6 +48,17 @@ typedef enum FL_MESSAGE_ID {
 	FL_MESS_CHECK,
 	FL_MESS_COMPATIBILITY,
 	FL_MESS_TRANSFER_EXIT,
+	/* response messages from child */
+	FL_MESS_RSI_WRITE_FINGERPRINT,
+	FL_MESS_RSI_REQUEST_DOWNLOAD,
+	FL_MESS_RSI_TRANSFER_DATA,
+	FL_MESS_RSI_ERASE,
+	FL_MESS_RSI_ABORT,
+	FL_MESS_RSI_CHECK,
+	FL_MESS_RSI_COMPATIBILITY,
+	FL_MESS_RSI_TRANSFER_EXIT,
+	FL_MESS_RSI_NEGATIVE_RESPONSE,
+
 
 } eFL_MESSAGE_ID_t;
 
@@ -65,6 +86,7 @@ typedef struct {
 
 typedef struct  {
 	eFL_MESSAGE_ID_t ID;
+	IsoTpLink * srcLink;
 	data_buffer_t* p_buffer;
 	union {
 		fl_mess_data_t data;
@@ -93,6 +115,6 @@ bool UdsFlashProgramming_MemoryCheckComplete( void );
 bool UdsFlashProgramming_EraseComplete( void );
 
 void UdsFlashProgramming_ReturnBufferToPool ( data_buffer_t * buffer );
-data_buffer_t * UdsFlashProgramming_GetBufferFromPool ( void );
+data_buffer_t * UdsFlashProgramming_GetBufferFromPool ( data_buffer_type_t type );
 
 #endif /* SRC_UDSFLASHPROGRAMMING_H_ */

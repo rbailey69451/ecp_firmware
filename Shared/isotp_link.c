@@ -193,7 +193,7 @@ int  isotp_user_send_can(const uint32_t arbitration_id,
 	if ((arbitration_id == FunCanID) || ( arbitration_id == PhyCanRspID)) {
 		return SendUdsMessageCAN1(arbitration_id, data, size);
 	} else {
-		return SendUdsMessageCAN2(arbitration_id, data, size);
+		return CAN2_SendUdsMessage(arbitration_id, data, size);
 	}
 }
 

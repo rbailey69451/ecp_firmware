@@ -45,12 +45,16 @@ MemoryIndexMap fl_MemoryIndexMap[MEMORY_INDEX_MAP_SIZE] = {
 /* Data buffer pool */
 // TODO: Determine correct size for each buffer
 // Flash-1028: The Flashloader shall provide a diagnostic communication input buffer size of at least 4094 Byte.
-#define BUFFER_SIZE 4096
-#define BUFFERS_IN_POOL	1
-#define BUFFER_FREE   1
-#define BUFFER_INUSE  0
+#define BUFFER_LARGE_SIZE 4096
+#define BUFFER_SMALL_SIZE 128
+#define BUFFERS_IN_LARGE_POOL	1
+#define BUFFERS_IN_SMALL_POOL	2
+#define BUFFERS_IN_POOL	BUFFERS_IN_LARGE_POOL + BUFFERS_IN_SMALL_POOL
+#define BUFFER_STATUS_FREE   1
+#define BUFFER_STATUS_INUSE  0
 static data_buffer_t bufferPool[BUFFERS_IN_POOL];
-static uint8_t bufferPoolData[ BUFFER_SIZE * BUFFERS_IN_POOL ] __attribute__((section(".buffer_ram")));
+static uint8_t bufferPoolDataLarge[ BUFFER_LARGE_SIZE * BUFFERS_IN_LARGE_POOL ] __attribute__((section(".buffer_ram")));
+static uint8_t bufferPoolDataSmall[ BUFFER_SMALL_SIZE * BUFFERS_IN_SMALL_POOL ] __attribute__((section(".buffer_ram")));
 static uint8_t bufferPoolFree[BUFFERS_IN_POOL];
 static uint8_t bufferPoolInitialized = 0;
 SemaphoreHandle_t bufferMutex = NULL;
@@ -714,12 +718,22 @@ static void UdsFlashProgramming_BufferPoolInit ( void )
 {
 	bufferMutex = xSemaphoreCreateMutex();
 	if (bufferMutex != NULL ) {
-		for (int i=0; i <BUFFERS_IN_POOL; i++) {
-			bufferPoolFree[i] = BUFFER_FREE;
-			bufferPool[i].buffer_size = BUFFER_SIZE;
-			bufferPool[i].data_size = 0;
-			bufferPool[i].status = 0;
-			bufferPool[i].data = &(bufferPoolData[i*BUFFER_SIZE]);
+		int p = 0;
+		for (int i=0; i <BUFFERS_IN_LARGE_POOL; i++) {
+			bufferPoolFree[p] = BUFFER_STATUS_FREE;
+			bufferPool[p].buffer_size = BUFFER_LARGE_SIZE;
+			bufferPool[p].data_size = 0;
+			bufferPool[p].status = BUFFER_STATUS_FREE;
+			bufferPool[p].data = &(bufferPoolDataLarge[i*BUFFER_LARGE_SIZE]);
+			p++;
+		}
+		for (int i=0; i <BUFFERS_IN_SMALL_POOL; i++) {
+			bufferPoolFree[p] = BUFFER_STATUS_FREE;
+			bufferPool[p].buffer_size = BUFFER_SMALL_SIZE;
+			bufferPool[p].data_size = 0;
+			bufferPool[p].status = BUFFER_STATUS_FREE;
+			bufferPool[p].data = &(bufferPoolDataSmall[i*BUFFER_SMALL_SIZE]);
+			p++;
 		}
 
 		bufferPoolInitialized = 1;
@@ -733,17 +747,23 @@ static void UdsFlashProgramming_BufferPoolInit ( void )
  * Return: 	pointer to buffer or NULL if none
  * Notes:
  */
-data_buffer_t * UdsFlashProgramming_GetBufferFromPool ( void )
+data_buffer_t * UdsFlashProgramming_GetBufferFromPool ( data_buffer_type_t type )
 {
 	data_buffer_t * buffer = NULL;
+	uint16_t buffer_size = BUFFER_LARGE_SIZE; /* assume large buffer */
+
+	if (type == FLASH_BUFFER_SMALL) {
+		buffer_size = BUFFER_SMALL_SIZE;
+	}
+
 	if (bufferPoolInitialized) {
 		if (xSemaphoreTake(bufferMutex, 1000) == pdTRUE ) {
 			for (int i=0; i <BUFFERS_IN_POOL; i++) {
-				if ( bufferPoolFree[i] == BUFFER_FREE ) {
-					bufferPoolFree[i] = BUFFER_INUSE;
+				if ( (bufferPoolFree[i] == BUFFER_STATUS_FREE ) && (bufferPool[i].data_size = buffer_size)){
+					bufferPoolFree[i] = BUFFER_STATUS_INUSE;
+					bufferPool[i].status = BUFFER_STATUS_INUSE;
 					buffer = &bufferPool[i];
 					bufferPool[i].data_size = 0;
-					bufferPool[i].status = 0;
 				}
 			}
 			xSemaphoreGive(bufferMutex);
@@ -766,7 +786,8 @@ void UdsFlashProgramming_ReturnBufferToPool ( data_buffer_t * buffer )
 		if (xSemaphoreTake(bufferMutex, 1000) == pdTRUE ) {
 			for (int i=0; i <BUFFERS_IN_POOL; i++) {
 				if ( &bufferPool[i] == buffer ) {
-					bufferPoolFree[i] = BUFFER_FREE;
+					bufferPool[i].status = BUFFER_STATUS_FREE;
+					bufferPoolFree[i] = BUFFER_STATUS_FREE;
 				}
 			}
 			xSemaphoreGive(bufferMutex);

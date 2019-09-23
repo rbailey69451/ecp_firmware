@@ -136,6 +136,25 @@ typedef enum {
 	ControlDtcSetting = 0x85,
 } UdsSidCodes;
 
+/* UDS Response Service IDs */
+typedef enum {
+	DiagnosticSessionControlRSI = 0x50,
+	EcuResetRSI = 0x51,
+	ClearDiagnosticInformationRSI = 0x54,
+	ReadDTCInformationRSI = 0x59,
+	ReadDataByIdentifierRSI = 0x62,
+	SecurityAccessRSI = 0x67,
+	CommunicationControlRSI = 0x68,
+	WriteDataByIdentifierRSI = 0x6E,
+	RoutineControlRSI = 0x71,
+	RequestDownloadRSI = 0x74,
+	TransferDataRSI = 0x76,
+	RequestTransferExitRSI = 0x77,
+	TesterPresentRSI = 0x7E,
+	ControlDtcSettingRSI = 0xC5,
+	NegativeResponseSerivceID = 0x7F,
+}UdsRsiCodes;
+
 /*
  * 	UDS Sub Functions
  * 	note: 	PPR = Positive Response Required

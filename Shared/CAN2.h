@@ -36,8 +36,11 @@ void CAN2_RecieveMessage(void * argument);
 void CAN2_SendChild1Message(uint8_t , uint8_t);
 void CAN2_SendParentFromChild1Message(uint8_t ,uint8_t);
 // sends UDS message to CAN2
-int SendUdsMessageCAN2(const uint32_t arbitration_id, const uint8_t* data, const uint8_t size);
-
+int CAN2_SendUdsMessage(const uint32_t arbitration_id, const uint8_t* data, const uint8_t size);
+// Send message to Child2
+void CAN2_SendChild2Message(uint8_t ValveID , uint8_t ValveDirection);
+// Send message to parent from Child2
+void CAN2_SendParentFromChild2Message(uint8_t ValveID , uint8_t ValveState);
 
 TaskHandle_t	can1_send;
 TaskHandle_t	can1_rec;

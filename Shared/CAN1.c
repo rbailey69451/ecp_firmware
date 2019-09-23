@@ -16,6 +16,7 @@
 #include "FreeRTOS.h"
 #include "flexcan_driver.h"
 #include "CAN1.h"
+#include "CAN2.h"
 #include "ADC.h"
 #include "utilities.h"
 #include "ECP_MASTER_DEFS.h"

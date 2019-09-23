@@ -486,6 +486,7 @@ void CAN1_SendStatus(void * argument);
 // sends UDS message to CAN1
 int SendUdsMessageCAN1(const uint32_t arbitration_id, const uint8_t* data, const uint8_t size);
 
+
 void CAN1_RecieveMessage(void * argument);
 
 TaskHandle_t	can1_send;
