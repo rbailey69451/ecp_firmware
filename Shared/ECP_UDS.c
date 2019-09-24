@@ -287,7 +287,7 @@ void IMI_UDS(void * argument)
 
 #ifndef FLASHLOADER
 	//If in the application, Start the NM items. This sends a hello message
-	IMI_NM_Init();
+//	IMI_NM_Init();
 #endif
 
 	for( ;; )
