@@ -56,8 +56,6 @@ static uint8_t  ExpectedTransferDataSequenceNumber = 0;
 static uint8_t  LastTransferDataSequenceNumber = 0;
 static uint8_t  SameSequenceNumberCounter = 0;
 
-WhatAmI_states WhoAmI = DontKnow;
-
 #endif
 
 // link for sending,
@@ -346,7 +344,10 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 			{
 				case TesterPresentPPR:
 					// debug
-					if (WhoAmI == main_ecp) isotp_send(&g_Can2PtoC1Link, data, *Msg_Size);
+					if (WhoAmI == main_ecp){
+						isotp_send(&g_Can2PtoC2Link, data, *Msg_Size);
+						isotp_send(&g_Can2PtoC1Link, data, *Msg_Size);
+					}
 					TesterPresentStat = true;
 					PositiveResponseMessageSimple(0x7E, TesterPresentPPR);
 					break;
@@ -1681,6 +1682,18 @@ void	UDS_parse_response (uint8_t * data, uint16_t *Msg_Size, IsoTpLink * isotp_L
 #endif
 		break;
 	case TesterPresentRSI:
+	{
+		static TesterPresent1 = 0;
+		static TesterPresent2 = 0;
+		if (child == child1)
+		{
+			TesterPresent1++;
+		}
+		if (child == child2)
+		{
+			TesterPresent2++;
+		}
+	}
 		break;
 	case ControlDtcSettingRSI:
 		break;

@@ -406,10 +406,25 @@ void CAN2_SendStatus(void * argument)
 int CAN2_SendUdsMessage(const uint32_t arbitration_id,
 		 const uint8_t* data, const uint8_t size)
 {
-	return FLEXCAN_DRV_Send(
+	status_t result= STATUS_BUSY;
+	uint8_t send_mb_idx = STATUS3_TX_MB;  // child 1 MB
+	flexcan_data_info_t * send_mb_status = &CstatData3;
+	int ret_val = ISOTP_RET_OK;
+
+	if ((arbitration_id == CHILD2_PARENT_ID) ||(arbitration_id == PARENT_CHILD2_ID)) {
+		send_mb_idx = STATUS4_TX_MB; // child 2 MB
+		send_mb_status = &CstatData4;
+	}
+
+	while(result == STATUS_BUSY)
+	{
+		result = FLEXCAN_DRV_Send(
 					CAN_INST_2,
-					STATUS3_TX_MB,
-					&CstatData3,
+					send_mb_idx,
+					send_mb_status,
 					arbitration_id,
 					data);
+	}
+
+	return ret_val;
 }
