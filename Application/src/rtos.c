@@ -258,6 +258,7 @@ void vApplicationIdleHook( void )
 		MCALstatus = FLEXCAN_DRV_Init(CAN_INST_1, &canCom1_State, &canCom1_InitConfig0);
 		CAN1_Rec_Init();
 
+
 // and finally resume the receive CAN task
 		taskENTER_CRITICAL();
 //		vTaskResume(can1_send);
