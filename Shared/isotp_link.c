@@ -65,22 +65,13 @@ void prvMsTimerCallback( TimerHandle_t mstimer )
 }
 
 
-ECP_Role_t getECPRole(void)
-{
-	// until we know just make sure correct one is returned
-	return ECP_PARENT;
-	//return ECP_CHILD_1;
-	//return ECP_CHILD_2;
-
-}
-
 /*
  *
  */
 
 void	isotpInit() {
 
-	ECP_Role_t myRole = getECPRole();
+	WhatAmI_states myRole = utillities_GetEcpBankId();
 
 	// create semaphore, null check on use
 	xIsotpPhySendBufSemaphore = xSemaphoreCreateMutex();
@@ -98,7 +89,7 @@ void	isotpInit() {
 
 	uint8_t *sendBuf;
 	uint8_t *recvBuf;
-	if (myRole == ECP_PARENT) {
+	if (myRole == main_ecp) {
 		// Physical link
 		sendBuf = UDS_GetIsotpLinkSendBuf(&g_phylink);
 		recvBuf = UDS_GetIsotpLinkRecvBuf(&g_phylink);
@@ -135,7 +126,7 @@ void	isotpInit() {
 		UDS_ReturnIsotpLinkRecvBuf(&g_Can2PtoC2Link);
 }
 
-	if (myRole == ECP_CHILD_1) {
+	if (myRole == child1) {
 		// Can2 parent to child1 link
 		sendBuf = UDS_GetIsotpLinkSendBuf(&g_Can2PtoC1Link);
 		recvBuf = UDS_GetIsotpLinkRecvBuf(&g_Can2PtoC1Link);
@@ -146,7 +137,7 @@ void	isotpInit() {
 		UDS_ReturnIsotpLinkRecvBuf(&g_Can2PtoC1Link);
 	}
 
-	if (myRole == ECP_CHILD_2) {
+	if (myRole == child2) {
 		// Can2 parent to child2 link
 		sendBuf = UDS_GetIsotpLinkSendBuf(&g_Can2PtoC2Link);
 		recvBuf = UDS_GetIsotpLinkRecvBuf(&g_Can2PtoC2Link);
@@ -226,7 +217,7 @@ int UDS_GetIsotpLinkSendBufSize(IsoTpLink * link)
 	} else if (link == &g_funclink) {
 		size = sizeof(isotpFuncSendBuf);
 	} else if (( link == &g_Can2PtoC1Link)|| ( link == &g_Can2PtoC2Link)) {
-		if (getECPRole() == ECP_PARENT) {
+		if (utillities_GetEcpBankId() == main_ecp) {
 			size = sizeof(isotpCan2LargeBuf);
 		} else {
 			size = sizeof(isotpCan2SmallBuf1);
@@ -256,7 +247,7 @@ uint8_t * UDS_GetIsotpLinkSendBuf(IsoTpLink * link)
 		buf = isotpFuncSendBuf;
 	} else if ( (link == &g_Can2PtoC1Link) || (link == &g_Can2PtoC2Link)) {
 		// If parent the send buffer is large while for child it is small
-		if (getECPRole() == ECP_PARENT) {
+		if (utillities_GetEcpBankId() == main_ecp) {
 			buf = isotpCan2LargeBuf;
 		} else {
 			buf = isotpCan2SmallBuf1;
@@ -298,14 +289,14 @@ int UDS_GetIsotpLinkRecvBufSize(IsoTpLink * link)
 		size = sizeof(isotpFuncRecvBuf);
 	} else if (link == &g_Can2PtoC1Link) {
 		// If parent the receive buffer is small while for child it is large
-		if (getECPRole() == ECP_PARENT) {
+		if (utillities_GetEcpBankId() == main_ecp) {
 			size = sizeof(isotpCan2SmallBuf1);
 		} else {
 			size = sizeof(isotpCan2LargeBuf);
 		}
 	} else if (link == &g_Can2PtoC2Link) {
 		// If parent the receive buffer is small while for child it is large
-		if (getECPRole() == ECP_PARENT) {
+		if (utillities_GetEcpBankId() == main_ecp) {
 			size = sizeof(isotpCan2SmallBuf2);
 		} else {
 			size = sizeof(isotpCan2LargeBuf);
@@ -331,14 +322,14 @@ uint8_t * UDS_GetIsotpLinkRecvBuf(IsoTpLink * link)
 		buf = isotpFuncRecvBuf;
 	} else if (link == &g_Can2PtoC1Link) {
 		// If parent the receive buffer is small while for child it is large
-		if (getECPRole() == ECP_PARENT) {
+		if (utillities_GetEcpBankId() == main_ecp) {
 			buf = isotpCan2SmallBuf1;
 		} else {
 			buf = isotpCan2LargeBuf;
 		}
 	} else if (link == &g_Can2PtoC2Link) {
 		// If parent the receive buffer is small while for child it is large
-		if (getECPRole() == ECP_PARENT) {
+		if (utillities_GetEcpBankId() == main_ecp) {
 			buf = isotpCan2SmallBuf2;
 		} else {
 			buf = isotpCan2LargeBuf;

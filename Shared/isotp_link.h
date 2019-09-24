@@ -11,6 +11,7 @@
 #include <stdint.h>
 #include "isotp_user.h"
 #include "isotp.h"
+#include "utilities.h"
 
 
 /*
@@ -83,18 +84,11 @@
 
 /*Function List*/
 
-typedef enum {
-	ECP_PARENT = 0,
-	ECP_CHILD_1 = 1,
-	ECP_CHILD_2 = 2,
-} ECP_Role_t;
-
 /*--Global Variables--*/
 extern IsoTpLink g_phylink, g_funclink;
 extern IsoTpLink g_Can2PtoC1Link, g_Can2PtoC2Link;
 
 void isotpInit(void);
-ECP_Role_t getECPRole(void);
 // exported buffer access fucntions
 int UDS_GetIsotpLinkSendBufSize(IsoTpLink * link);
 uint8_t * UDS_GetIsotpLinkSendBuf(IsoTpLink * link);

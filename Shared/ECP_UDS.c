@@ -56,6 +56,8 @@ static uint8_t  ExpectedTransferDataSequenceNumber = 0;
 static uint8_t  LastTransferDataSequenceNumber = 0;
 static uint8_t  SameSequenceNumberCounter = 0;
 
+WhatAmI_states WhoAmI = DontKnow;
+
 #endif
 
 // link for sending,
@@ -100,12 +102,18 @@ void IMI_UDS(void * argument)
 	TesterPresentStat = false;
 	DTCSetting = On;
 
-	switch (getECPRole())
+	WhoAmI = utillities_GetEcpBankId ();
+	if ( WhoAmI == DontKnow) {
+		// if we can not determine who we are assume main_ecp
+		WhoAmI = main_ecp;
+	}
+
+	switch (WhoAmI)
 	{
 		default:
-		case ECP_PARENT:	mySendLink = &g_phylink;			break;
-		case ECP_CHILD_1:	mySendLink = &g_Can2PtoC1Link;	break;
-		case ECP_CHILD_2:	mySendLink = &g_Can2PtoC2Link;	break;
+		case main_ecp:	mySendLink = &g_phylink;		break;
+		case child1:	mySendLink = &g_Can2PtoC1Link;	break;
+		case child2:	mySendLink = &g_Can2PtoC2Link;	break;
 	}
 
 #ifdef FLASHLOADER
@@ -135,10 +143,10 @@ void IMI_UDS(void * argument)
 
 	for( ;; )
 	{
-		switch (getECPRole())
+		switch (WhoAmI)
 		{
 		default:
-		case ECP_PARENT:
+		case main_ecp:
 			/* Poll link to handle multiple frame transmission */
 			isotp_poll(&g_phylink);
 			isotp_poll(&g_funclink);
@@ -186,7 +194,7 @@ void IMI_UDS(void * argument)
 				 payload_size = 0;
 			}
 			break;
-		case ECP_CHILD_1:
+		case child1:
 			/* Poll link to handle multiple frame transmission */
 			isotp_poll(&g_Can2PtoC1Link);
 
@@ -202,7 +210,7 @@ void IMI_UDS(void * argument)
 
 			break;
 
-		case ECP_CHILD_2:
+		case child2:
 			/* Poll link to handle multiple frame transmission */
 			isotp_poll(&g_Can2PtoC2Link);
 
@@ -336,6 +344,8 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 			switch (data[1])
 			{
 				case TesterPresentPPR:
+					// debug
+					if (WhoAmI == main_ecp) isotp_send(&g_Can2PtoC1Link, data, *Msg_Size);
 					TesterPresentStat = true;
 					PositiveResponseMessageSimple(0x7E, TesterPresentPPR);
 					break;
@@ -386,7 +396,7 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 #ifdef FLASHLOADER
 					seed64 = BootloaderSeedKey_RequestSeed(&outputResponse);
 					// TODO - temp this should be in flash programming
-					isotp_send(&g_Can2PtoC1Link, data, *Msg_Size);
+					if (WhoAmI == main_ecp) isotp_send(&g_Can2PtoC1Link, data, *Msg_Size);
 
 #else
 					outputResponse = SA_DENIED;

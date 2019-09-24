@@ -155,6 +155,8 @@ set(SRC
 	${DRIVERS}/interrupt/interrupt_manager.c
 	${DRIVERS}/mpu/mpu_driver.c
 	${DRIVERS}/mpu/mpu_hw_access.c
+	${DRIVERS}/pdb/pdb_driver.c
+	${DRIVERS}/pdb/pdb_hw_access.c
 	${DRIVERS}/pins/pins_driver.c
 	${DRIVERS}/pins/pins_port_hw_access.c
 	${DRIVERS}/power/power_manager.c

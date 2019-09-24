@@ -89,7 +89,7 @@ static UDS_message_t UdsMessage;
 
 void TestTask_SendMessage( UDS_message_t * UdsMessage )
 {
-#if 0
+#if 1
 	/* send to local UDS parser */
 	UDS_SendMessage(UdsMessage);
 	vTaskDelay(pdMS_TO_TICKS(10));

@@ -71,6 +71,15 @@ void ADC_init(void)
 
 	ADC_config_init();
 	PDB_config_init();
+
+	/* do first conversion and read */
+	convertAdcChan();
+    //check if the ADC's are currently running (conversion is progress)
+	uint32_t count = 0;
+	while(check_is_adc_running() && (count++ < 10000));
+
+	//read the current adc registers into the channel structure
+	read_adc_chx();
 }
 
 
