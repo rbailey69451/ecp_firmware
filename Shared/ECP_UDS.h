@@ -260,6 +260,10 @@ void PositiveResponseMessageRoutineControl( uint8_t SubFunction, uint16_t Routin
 void PositiveResponseMessageTransferData( uint8_t SequenceNumber, uint8_t * data, uint32_t DataSize);
 void NegativeResponseMessage( uint8_t SubFunction, uint8_t ResponseCode);
 
+// child tracking
+bool isChild1Present( void );
+bool isChild2Present( void );
+
 
 #ifdef FLASHLOADER
 int UDS_SendMessage(UDS_message_t* message);

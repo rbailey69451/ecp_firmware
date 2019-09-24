@@ -56,9 +56,13 @@ static uint8_t  ExpectedTransferDataSequenceNumber = 0;
 static uint8_t  LastTransferDataSequenceNumber = 0;
 static uint8_t  SameSequenceNumberCounter = 0;
 
+// child tracking
+static bool Child1Present = false;
+static bool Child2Present = false;
+
 #endif
 
-// link for sending,
+// link for sending UDS Responses
 static IsoTpLink *mySendLink = NULL;
 
 /*--Prototypes--*/
@@ -80,6 +84,7 @@ bool security_isAccessTypeRequestSeed(uint8_t accessType);
 SecurityAccessTypes_t security_AccessToSecurityAccessType(uint8_t accessType);
 void checkAndSendRestartMessage();
 void sendKeyToChild(uint8_t subFunction, uint32_t key, WhatAmI_states child);
+void sendTesterPresentToChild (WhatAmI_states child);
 
 
 /*--CODE--*/
@@ -138,6 +143,11 @@ void IMI_UDS(void * argument)
 #ifndef FLASHLOADER
 	//If in the application, Start the NM items. This sends a hello message
 	IMI_NM_Init();
+#else
+	if (WhoAmI == main_ecp) {
+		sendTesterPresentToChild(child1);
+		sendTesterPresentToChild(child2);
+	}
 #endif
 
 	for( ;; )
@@ -181,7 +191,6 @@ void IMI_UDS(void * argument)
 			{
 				 payload_size = 0;
 			}
-			break;
 
 			payload_size = UDS_GetIsotpLinkRecvBufSize(&g_Can2PtoC2Link);
 			ret = isotp_receive(&g_Can2PtoC2Link, UDS_GetIsotpLinkRecvBuf(&g_Can2PtoC2Link), payload_size, &out_size);
@@ -343,7 +352,7 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 			switch (data[1])
 			{
 				case TesterPresentPPR:
-					// debug
+					// send to children
 					if (WhoAmI == main_ecp){
 						isotp_send(&g_Can2PtoC2Link, data, *Msg_Size);
 						isotp_send(&g_Can2PtoC1Link, data, *Msg_Size);
@@ -1683,15 +1692,13 @@ void	UDS_parse_response (uint8_t * data, uint16_t *Msg_Size, IsoTpLink * isotp_L
 		break;
 	case TesterPresentRSI:
 	{
-		static TesterPresent1 = 0;
-		static TesterPresent2 = 0;
 		if (child == child1)
 		{
-			TesterPresent1++;
+			Child1Present = true;
 		}
 		if (child == child2)
 		{
-			TesterPresent2++;
+			Child2Present = true;
 		}
 	}
 		break;
@@ -1729,7 +1736,19 @@ void	UDS_parse_response (uint8_t * data, uint16_t *Msg_Size, IsoTpLink * isotp_L
 
 void sendKeyToChild(uint8_t subFunction, uint32_t key, WhatAmI_states child)
 {
-	uint8_t *buf = UDS_GetIsotpLinkSendBuf( mySendLink);
+	uint8_t *buf = NULL;
+	IsoTpLink * childLink = NULL;
+
+	if(child == child1) {
+		childLink = &g_Can2PtoC1Link;
+
+	} else {
+
+		childLink = &g_Can2PtoC2Link;
+	}
+
+
+	buf = UDS_GetIsotpLinkSendBuf( childLink);
 	buf[0]= SecurityAccess;
 	buf[1]= subFunction+1; //Note the plus 1 is to say the same access level, but here is the key
 	buf[2]= (uint8_t)((key&0xFF000000) >> 24);
@@ -1738,13 +1757,41 @@ void sendKeyToChild(uint8_t subFunction, uint32_t key, WhatAmI_states child)
 	buf[5]= (uint8_t)((key&0x000000FF) >>  0);
 	payload_size = 6;
 
-	if(child == child1)
-	{
-		isotp_send(&g_Can2PtoC1Link, buf, payload_size);
+	isotp_send(childLink, buf, payload_size);
+	UDS_ReturnIsotpLinkSendBuf( childLink);
+}
+
+void sendTesterPresentToChild(WhatAmI_states child)
+{
+	uint8_t *buf = NULL;
+	IsoTpLink * childLink = NULL;
+
+	if(child == child1) {
+		childLink = &g_Can2PtoC1Link;
+
+	} else {
+
+		childLink = &g_Can2PtoC2Link;
 	}
-	else
-	{
-		isotp_send(&g_Can2PtoC2Link, buf, payload_size);
-	}
-	UDS_ReturnIsotpLinkSendBuf( mySendLink);
+
+
+	buf = UDS_GetIsotpLinkSendBuf( childLink);
+	buf[0]= TesterPresent;
+	buf[1]= 0;
+	payload_size = 2;
+
+	isotp_send(childLink, buf, payload_size);
+	UDS_ReturnIsotpLinkSendBuf( childLink);
+}
+
+bool isChild1Present( void )
+{
+	return Child1Present;
+
+}
+
+bool isChild2Present( void )
+{
+	return Child2Present;
+
 }
