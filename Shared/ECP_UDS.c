@@ -40,7 +40,7 @@
 
 /* Function declarations */
 void	UDS_parse (uint8_t *, uint16_t *);
-void	UDS_parse_response (uint8_t * data, uint16_t *Msg_Size, IsoTpLink * isotp_Link);
+void	UDS_parse_response (uint8_t * data, uint16_t *Msg_Size, IsoTpLink * isotp_Link, WhatAmI_states child);
 
 int	ret;
 uint16_t payload_size, out_size, tempp;
@@ -81,6 +81,7 @@ void PositiveResponseMessageSimple(uint8_t ServiceID, uint8_t SubFunction);
 bool security_isAccessTypeRequestSeed(uint8_t accessType);
 SecurityAccessTypes_t security_AccessToSecurityAccessType(uint8_t accessType);
 void checkAndSendRestartMessage();
+void sendKeyToChild(uint8_t subFunction, uint32_t key, WhatAmI_states child);
 
 
 /*--CODE--*/
@@ -177,7 +178,7 @@ void IMI_UDS(void * argument)
 			ret = isotp_receive(&g_Can2PtoC1Link, UDS_GetIsotpLinkRecvBuf(&g_Can2PtoC1Link), payload_size, &out_size);
 			if (ISOTP_RET_OK == ret) {
 				/* Handle child1 response messages */
-				UDS_parse_response(UDS_GetIsotpLinkRecvBuf(&g_Can2PtoC1Link),&out_size, &g_Can2PtoC1Link);
+				UDS_parse_response(UDS_GetIsotpLinkRecvBuf(&g_Can2PtoC1Link),&out_size, &g_Can2PtoC1Link, child1);
 			} else
 			{
 				 payload_size = 0;
@@ -188,7 +189,7 @@ void IMI_UDS(void * argument)
 			ret = isotp_receive(&g_Can2PtoC2Link, UDS_GetIsotpLinkRecvBuf(&g_Can2PtoC2Link), payload_size, &out_size);
 			if (ISOTP_RET_OK == ret) {
 				/* Handle child2 response messages */
-				UDS_parse_response(UDS_GetIsotpLinkRecvBuf(&g_Can2PtoC2Link),&out_size, &g_Can2PtoC2Link);
+				UDS_parse_response(UDS_GetIsotpLinkRecvBuf(&g_Can2PtoC2Link),&out_size, &g_Can2PtoC2Link, child2);
 			} else
 			{
 				 payload_size = 0;
@@ -409,6 +410,16 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 				switch(outputResponse)
 				{
 					case SA_SEED_GENERATED:
+						/* Our ECP is in a good position to generate a SEED
+						 * If we are ECP 1 we should send the same command to the Children ECP
+						 */
+						if (WhoAmI == main_ecp)
+						{
+							isotp_send(&g_Can2PtoC1Link, data, *Msg_Size);
+							isotp_send(&g_Can2PtoC2Link, data, *Msg_Size);
+						}
+
+						/* Send the correct positive response depending on the type of access requested */
 						if(securityTypeEnum == SA_ECU_FLASH_MEMORY_REPROGRAMMING_FOR_SLP9)
 						{
 							PositiveResponseMessageBootloaderSecurityAccessWithSeed(accessType, seed64);
@@ -461,7 +472,13 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 				}
 				switch(response)
 				{
-				case SA_POSITIVE_RESPONSE: 		PositiveResponseMessageSimple(0x67, accessType); 				break;
+				case SA_POSITIVE_RESPONSE:
+				{
+					//TODO: Before we return this response, we need to confirm that the children are
+					// also unlocked
+					PositiveResponseMessageSimple(0x67, accessType);
+				}
+					break;
 				case SA_INVALID_KEY: 			NegativeResponseMessage(SecurityAccess,InvalidKey); 			break;
 				//case SA_INVALID_KEY: 			PositiveResponseMessageSimple(0x67, accessType); 				break;
 				case SA_REQUEST_SEQUENCE_ERROR: NegativeResponseMessage(SecurityAccess,RequestSequenceError); 	break;
@@ -1571,7 +1588,7 @@ void checkAndSendRestartMessage()
  * Return: 	none
  * Notes: 	Execute ISO-TP polling and check for received messages
  */
-void	UDS_parse_response (uint8_t * data, uint16_t *Msg_Size, IsoTpLink * isotp_Link)
+void	UDS_parse_response (uint8_t * data, uint16_t *Msg_Size, IsoTpLink * isotp_Link, WhatAmI_states child)
 {
 	uint16_t	ResponseServiceIdentifier;
 
@@ -1594,6 +1611,30 @@ void	UDS_parse_response (uint8_t * data, uint16_t *Msg_Size, IsoTpLink * isotp_L
 	case ReadDataByIdentifierRSI:
 		break;
 	case SecurityAccessRSI:
+		/* This is either a returned seed, or it is a response about if the key we gave was correct. */
+	{
+		uint8_t accessType = data[1];
+		// Security Access sub-functions described in table found in 10746 section 11.2
+		if(true == security_isAccessTypeRequestSeed(accessType))
+		{
+			SecurityAccessTypes_t securityTypeEnum = security_AccessToSecurityAccessType(accessType);
+			//Is the seed 64 bits or 16 bits?
+			if(securityTypeEnum == SA_ECU_FLASH_MEMORY_REPROGRAMMING_FOR_SLP9)
+			{
+				uint32_t key = BootloaderSeedKey_GetKeyForChild(&data[2], child);
+				sendKeyToChild(accessType, key, child);
+
+			}
+			else
+			{
+
+			}
+		}
+		else /* Does the child think we unlocked the system? */
+		{
+
+		}
+	}
 		break;
 	case CommunicationControlRSI:
 		break;
@@ -1671,4 +1712,26 @@ void	UDS_parse_response (uint8_t * data, uint16_t *Msg_Size, IsoTpLink * isotp_L
 		UdsFlashProgramming_SendMessage(&message);
 	}
 #endif
+}
+
+void sendKeyToChild(uint8_t subFunction, uint32_t key, WhatAmI_states child)
+{
+	uint8_t *buf = UDS_GetIsotpLinkSendBuf( mySendLink);
+	buf[0]= SecurityAccess;
+	buf[1]= subFunction+1; //Note the plus 1 is to say the same access level, but here is the key
+	buf[2]= (uint8_t)((key&0xFF000000) >> 24);
+	buf[3]= (uint8_t)((key&0x00FF0000) >> 16);
+	buf[4]= (uint8_t)((key&0x0000FF00) >>  8);
+	buf[5]= (uint8_t)((key&0x000000FF) >>  0);
+	payload_size = 6;
+
+	if(child == child1)
+	{
+		isotp_send(&g_Can2PtoC1Link, buf, payload_size);
+	}
+	else
+	{
+		isotp_send(&g_Can2PtoC2Link, buf, payload_size);
+	}
+	UDS_ReturnIsotpLinkSendBuf( mySendLink);
 }
