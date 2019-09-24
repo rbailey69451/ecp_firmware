@@ -936,7 +936,7 @@ void initVEPS()
 	}
 	else
 	{
-		temp1 = pdMS_TO_TICKS( 10 );
+		temp1 = pdMS_TO_TICKS( 1000 );
 
 	}
 
