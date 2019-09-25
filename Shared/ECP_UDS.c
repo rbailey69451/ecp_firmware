@@ -145,6 +145,10 @@ void IMI_UDS(void * argument)
 	IMI_NM_Init();
 #else
 	if (WhoAmI == main_ecp) {
+		/* NOTE: Do not use the UDS_sendToChildren() function
+		 * that relies on BOOLEANS that are set ONLY after
+		 * we receive a response from tester present.
+		 */
 		sendTesterPresentToChild(child1);
 		sendTesterPresentToChild(child2);
 	}
@@ -354,8 +358,7 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 				case TesterPresentPPR:
 					// send to children
 					if (WhoAmI == main_ecp){
-						isotp_send(&g_Can2PtoC2Link, data, *Msg_Size);
-						isotp_send(&g_Can2PtoC1Link, data, *Msg_Size);
+						UDS_sendToChildren(data,*Msg_Size);
 					}
 					TesterPresentStat = true;
 					PositiveResponseMessageSimple(0x7E, TesterPresentPPR);
@@ -425,8 +428,7 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 						 */
 						if (WhoAmI == main_ecp)
 						{
-							isotp_send(&g_Can2PtoC1Link, data, *Msg_Size);
-							isotp_send(&g_Can2PtoC2Link, data, *Msg_Size);
+							UDS_sendToChildren(data, *Msg_Size);
 						}
 
 						/* Send the correct positive response depending on the type of access requested */
@@ -964,6 +966,37 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 		default:
 			NegativeResponseMessage(TesterPresent,SubFunctionNotSupported);
 			break;
+	}
+}
+
+bool UDS_isChild1Present( void )
+{
+	return Child1Present;
+
+}
+
+bool UDS_isChild2Present( void )
+{
+	return Child2Present;
+}
+
+int UDS_numberOfChildrenPresent( void )
+{
+	int numPresent = 0;
+	if(Child1Present == true) numPresent++;
+	if(Child2Present == true) numPresent++;
+	return numPresent;
+}
+
+void UDS_sendToChildren(const uint8_t payload[], uint16_t size)
+{
+	if(UDS_isChild1Present())
+	{
+		isotp_send(&g_Can2PtoC1Link, payload, size);
+	}
+	if(UDS_isChild2Present())
+	{
+		isotp_send(&g_Can2PtoC2Link, payload, size);
 	}
 }
 
@@ -1784,14 +1817,4 @@ void sendTesterPresentToChild(WhatAmI_states child)
 	UDS_ReturnIsotpLinkSendBuf( childLink);
 }
 
-bool isChild1Present( void )
-{
-	return Child1Present;
 
-}
-
-bool isChild2Present( void )
-{
-	return Child2Present;
-
-}

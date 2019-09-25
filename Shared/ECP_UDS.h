@@ -261,9 +261,10 @@ void PositiveResponseMessageTransferData( uint8_t SequenceNumber, uint8_t * data
 void NegativeResponseMessage( uint8_t SubFunction, uint8_t ResponseCode);
 
 // child tracking
-bool isChild1Present( void );
-bool isChild2Present( void );
-
+bool UDS_isChild1Present( void );
+bool UDS_isChild2Present( void );
+int UDS_numberOfChildrenPresent( void );
+void UDS_sendToChildren(const uint8_t payload[], uint16_t size);
 
 #ifdef FLASHLOADER
 int UDS_SendMessage(UDS_message_t* message);
