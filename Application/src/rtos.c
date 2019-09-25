@@ -95,7 +95,7 @@ void rtos_start( void )
     pFlashStorage_init();
     CAN1_Init();
     CAN2_Init();
-    IMI_NM_Init();
+    //IMI_NM_Init();
     ADC_init();
     initVEPS();
     valveInit();
@@ -257,6 +257,7 @@ void vApplicationIdleHook( void )
 // enable and initialize the CAN interface
 		MCALstatus = FLEXCAN_DRV_Init(CAN_INST_1, &canCom1_State, &canCom1_InitConfig0);
 		CAN1_Rec_Init();
+
 
 // and finally resume the receive CAN task
 		taskENTER_CRITICAL();

@@ -179,6 +179,8 @@ AppStatusTypeDef CAN2_Init(void)
 	{
 		AppStatus = APP_ERROR;
 	}
+	CAN2_Rec_Init();
+
 	return AppStatus;
 }
 
@@ -265,7 +267,7 @@ void CAN2_RecieveMessage(void * parameters)
 *
 **************************************************/
 
-	CAN2_Rec_Init();
+
 
 	for( ;; )
 	{
@@ -324,7 +326,8 @@ void CAN2_SendChild1Message(uint8_t ValveID , uint8_t ValveDirection)
 	status_t result= STATUS_BUSY;
 	payloadChild[0] = ValveID;
 	payloadChild[1] = ValveDirection;
-		while(result == STATUS_BUSY)
+		i=0;
+		while((result == STATUS_BUSY) && (i < 200))
 		{
 				result = FLEXCAN_DRV_Send(CAN_INST_2,STATUS1_TX_MB,&CstatData1,IMI_ID_04,payloadChild);
 				i=i+1;
@@ -337,7 +340,8 @@ void CAN2_SendChild2Message(uint8_t ValveID , uint8_t ValveDirection)
 	status_t result= STATUS_BUSY;
 	payloadChild[0] = ValveID;
 	payloadChild[1] = ValveDirection;
-		while(result == STATUS_BUSY)
+		i=0;
+		while((result == STATUS_BUSY) && (i < 200))
 		{
 				result = FLEXCAN_DRV_Send(CAN_INST_2,STATUS1_TX_MB,&CstatData1,IMI_ID_05,payloadChild);
 				i=i+1;
