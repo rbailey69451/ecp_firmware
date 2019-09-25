@@ -56,11 +56,12 @@ static uint8_t  ExpectedTransferDataSequenceNumber = 0;
 static uint8_t  LastTransferDataSequenceNumber = 0;
 static uint8_t  SameSequenceNumberCounter = 0;
 
+#endif
+
 // child tracking
 static bool Child1Present = false;
 static bool Child2Present = false;
 
-#endif
 
 // link for sending UDS Responses
 static IsoTpLink *mySendLink = NULL;
@@ -143,7 +144,8 @@ void IMI_UDS(void * argument)
 #ifndef FLASHLOADER
 	//If in the application, Start the NM items. This sends a hello message
 	IMI_NM_Init();
-#else
+#endif
+
 	if (WhoAmI == main_ecp) {
 		/* NOTE: Do not use the UDS_sendToChildren() function
 		 * that relies on BOOLEANS that are set ONLY after
@@ -152,7 +154,7 @@ void IMI_UDS(void * argument)
 		sendTesterPresentToChild(child1);
 		sendTesterPresentToChild(child2);
 	}
-#endif
+
 
 	for( ;; )
 	{
@@ -1654,6 +1656,7 @@ void	UDS_parse_response (uint8_t * data, uint16_t *Msg_Size, IsoTpLink * isotp_L
 	case ReadDataByIdentifierRSI:
 		break;
 	case SecurityAccessRSI:
+#ifdef FLASHLOADER
 		/* This is either a returned seed, or it is a response about if the key we gave was correct. */
 	{
 		uint8_t accessType = data[1];
@@ -1678,6 +1681,7 @@ void	UDS_parse_response (uint8_t * data, uint16_t *Msg_Size, IsoTpLink * isotp_L
 
 		}
 	}
+#endif
 		break;
 	case CommunicationControlRSI:
 		break;
