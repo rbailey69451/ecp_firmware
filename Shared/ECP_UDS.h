@@ -38,13 +38,12 @@ typedef enum {
 	ExtendedDiagnosticSession,
 } DiagnosticSessionTypes;
 
-/* Negative Response Message Definition - Diagnostic Session Control types */
+/* Negative Response Message Definition - Diagnostic Session Control types table 122 in 10747*/
 typedef enum {
 	SubFunctionNotSupported = 0x12,
 	IncorrectMessageLengthOrInvalidFormat = 0x13,
 	ConditionsNotCorrect = 0x22,
 	RequestOutOfRange = 0x31,
-	// VANTEON ADDED
 	BusyRepeatRequest = 0x21,
 	RequestSequenceError =0x24,
 	SecurityAccessDenied = 0x33,
@@ -56,7 +55,6 @@ typedef enum {
 	WrongBlockSequenceNumber = 0x73,
 	RequestCorrectRecievedResponsePending = 0x78,
 	ServiceNotSupportedInActiveSession = 0x7F,
-	// end VANTEON ADDED
 } DiagnosticSessionControlNegativeResponseTroubleCode;
 
 
@@ -258,6 +256,8 @@ void IMI_UDS(void * argument);
 // exported Response functions
 void PositiveResponseMessageRoutineControl( uint8_t SubFunction, uint16_t RoutineIdentifier, uint8_t * status, uint8_t statusLen);
 void PositiveResponseMessageTransferData( uint8_t SequenceNumber, uint8_t * data, uint32_t DataSize);
+void PositiveResponseMessageWriteDataByIdentifier( uint16_t dataIdentifier);
+void PositiveResponseMessageDownloadRequest(void);
 void NegativeResponseMessage( uint8_t SubFunction, uint8_t ResponseCode);
 
 // child tracking

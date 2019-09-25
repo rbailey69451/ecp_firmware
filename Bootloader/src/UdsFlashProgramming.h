@@ -63,12 +63,6 @@ typedef enum FL_MESSAGE_ID {
 } eFL_MESSAGE_ID_t;
 
 typedef struct  {
-	uint32_t start_address;
-	uint32_t size;
-	uint16_t format;
-} fl_mess_req_download_t;
-
-typedef struct  {
 	uint8_t  sequenceNumber;
 	data_buffer_t * data_buffer;
 } fl_mess_data_t;
@@ -86,11 +80,10 @@ typedef struct {
 
 typedef struct  {
 	eFL_MESSAGE_ID_t ID;
-	IsoTpLink * srcLink;
+	WhatAmI_states child;  // only valid for responses from children
 	data_buffer_t* p_buffer;
 	union {
 		fl_mess_data_t data;
-		fl_mess_req_download_t reqDownload;
 		fl_mess_check_memory_t checkMemory;
 	}payload;
 } fl_message_t;

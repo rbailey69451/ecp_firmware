@@ -40,7 +40,7 @@
 
 /* Function declarations */
 void	UDS_parse (uint8_t *, uint16_t *);
-void	UDS_parse_response (uint8_t * data, uint16_t *Msg_Size, IsoTpLink * isotp_Link, WhatAmI_states child);
+void	UDS_parse_response (uint8_t * data, uint16_t *Msg_Size, WhatAmI_states child);
 
 int	ret;
 uint16_t payload_size, out_size, tempp;
@@ -70,7 +70,6 @@ static IsoTpLink *mySendLink = NULL;
 void PositiveResponseMessageDiagnosticSessionControl(uint8_t);
 void PositiveResponseMessageSecurityAccessWithSeed(uint8_t, uint16_t);
 void PositiveResponseMessageBootloaderSecurityAccessWithSeed(uint8_t SubFunction, uint64_t Seed);
-void PositiveResponseMessageWriteDataByIdentifier( uint16_t dataIdentifier);
 void PositiveResponseMessageReadDataByIdentifier( uint16_t dataIdentifier, uint8_t *data, int dataSize);
 
 void WriteDataByIdentifierWriteSWFingerPrint(  uint8_t * data, uint16_t * Msg_Size  );
@@ -78,7 +77,6 @@ void RoutineControlRoutineEraseMemory( uint8_t * data, uint16_t* Msg_Size  );
 void RoutineControlRoutineCheckMemory( uint8_t * data,uint16_t* Msg_Size  );
 void RoutineControlRoutineControlFailSafeReaction( uint8_t * data, uint16_t* Msg_Size  );
 void RoutineControlRoutineCheckCompatibilityDependencies( uint8_t * data, uint16_t* Msg_Size  );
-void PositiveResponseMessageDownloadRequest( uint8_t LengthFormat, uint32_t MaxBlockLength);
 void PositiveResponseMessageTransferExit( void );
 void PositiveResponseMessageSimple(uint8_t ServiceID, uint8_t SubFunction);
 bool security_isAccessTypeRequestSeed(uint8_t accessType);
@@ -192,7 +190,7 @@ void IMI_UDS(void * argument)
 			ret = isotp_receive(&g_Can2PtoC1Link, UDS_GetIsotpLinkRecvBuf(&g_Can2PtoC1Link), payload_size, &out_size);
 			if (ISOTP_RET_OK == ret) {
 				/* Handle child1 response messages */
-				UDS_parse_response(UDS_GetIsotpLinkRecvBuf(&g_Can2PtoC1Link),&out_size, &g_Can2PtoC1Link, child1);
+				UDS_parse_response(UDS_GetIsotpLinkRecvBuf(&g_Can2PtoC1Link),&out_size, child1);
 			} else
 			{
 				 payload_size = 0;
@@ -202,7 +200,7 @@ void IMI_UDS(void * argument)
 			ret = isotp_receive(&g_Can2PtoC2Link, UDS_GetIsotpLinkRecvBuf(&g_Can2PtoC2Link), payload_size, &out_size);
 			if (ISOTP_RET_OK == ret) {
 				/* Handle child2 response messages */
-				UDS_parse_response(UDS_GetIsotpLinkRecvBuf(&g_Can2PtoC2Link),&out_size, &g_Can2PtoC2Link, child2);
+				UDS_parse_response(UDS_GetIsotpLinkRecvBuf(&g_Can2PtoC2Link),&out_size, child2);
 			} else
 			{
 				 payload_size = 0;
@@ -812,15 +810,24 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 
 				fl_message_t message;
 				message.ID = FL_MESS_REQUEST_DOWNLOAD;
-				message.payload.reqDownload.start_address = MemoryAddess;
-				message.payload.reqDownload.size = MemorySize;
-				message.payload.reqDownload.format = DataFormatIdentifier;
+				/* Get a new buffer, and copy data to it */
+				message.p_buffer = UdsFlashProgramming_GetBufferFromPool(FLASH_BUFFER_LARGE);
+				if(message.p_buffer != NULL)
+				{
+					memcpy(message.p_buffer->data, data, *Msg_Size);
+					message.p_buffer->data_size = *Msg_Size;
+				}
+				else
+				{
+					//Couldn't get a buffer from the pool
+					NegativeResponseMessage(RoutineControl,BusyRepeatRequest);
+					break;
+				}
+
+
 				if (UdsFlashProgramming_SendMessage(&message) == STATUS_SUCCESS) {
-					// MaxBlockLength is the MAX length of the TransferData message that can be received
-					// MaxBlockLength the size of the whole message including header and data
-					// Format identifier is 0xn0 where n = number bytes used for MaxBlockLength
-					// Format Identifier 0x20 indicates 2 bytes for MaxBlockLength, NOTE: tester doens't seem to like more than 2 bytes
-					PositiveResponseMessageDownloadRequest((uint8_t)0x20, (uint32_t)UDS_GetIsotpLinkSendBufSize( mySendLink));
+					// send negative Response with positive response pending, flash task will send postive response
+					NegativeResponseMessage(RequestDownload, RequestCorrectRecievedResponsePending);
 					// ExpectedTransferDataSequenceNumber starts at 1  UDS 978, uDS 979
 					ExpectedTransferDataSequenceNumber = 1;
 					SameSequenceNumberCounter = 0;
@@ -885,22 +892,22 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 
 			if ( SequenceNumber == ExpectedTransferDataSequenceNumber) {
 				// process data block UDS 985
-				data_buffer_t * dataBuffer = NULL;
-				if ((dataBuffer = UdsFlashProgramming_GetBufferFromPool(FLASH_BUFFER_LARGE)) != NULL) {
-					dataBuffer->data_size = *Msg_Size - 2;
-					if (dataBuffer->data_size > dataBuffer->buffer_size) {
+				fl_message_t message;
+				/* Get a new buffer, and copy data to it */
+				message.p_buffer = UdsFlashProgramming_GetBufferFromPool(FLASH_BUFFER_LARGE);
+				if(message.p_buffer != NULL)
+				{
+					message.p_buffer->data_size = *Msg_Size;
+					if (message.p_buffer->data_size > message.p_buffer->buffer_size) {
 						/* There may be a better error handling than just trimming data
 						 * But the message size is check above so there shouldn't be buffer overrun here
 						 * This check is just a sanity check before actual copy.
 						 * If the data is actually trimmed then the CRC will fail protecting the process.
 						 */
-						dataBuffer->data_size = dataBuffer->buffer_size;
+						message.p_buffer->data_size = message.p_buffer->buffer_size;
 					}
-					fl_message_t message;
+					memcpy(message.p_buffer->data, data, message.p_buffer->data_size);
 					message.ID = FL_MESS_TRANSFER_DATA;
-					message.payload.data.data_buffer = dataBuffer;
-					message.payload.data.sequenceNumber = SequenceNumber;
-					memcpy(dataBuffer->data, &data[2],dataBuffer->data_size);
 					if (UdsFlashProgramming_SendMessage(&message) == STATUS_SUCCESS ) {
 						// Sequence number wrap to 0 from 0xFF
 						if ( ExpectedTransferDataSequenceNumber == 0xFF) {
@@ -915,7 +922,7 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 					} else {
 						// Unable to post message UDS 1013
 						NegativeResponseMessage(TransferData, BusyRepeatRequest);
-						UdsFlashProgramming_ReturnBufferToPool(dataBuffer);
+						UdsFlashProgramming_ReturnBufferToPool(message.p_buffer);
 					}
 				} else {
 					// Unable get data buffer UDS 1013
@@ -1011,10 +1018,6 @@ void WriteDataByIdentifierWriteSWFingerPrint( uint8_t * data, uint16_t * Msg_Siz
 	 * data[3-22] - FingerPrint
 	 */
 
-
-	uint16_t dataIdentifier;
-
-	dataIdentifier = ((uint16_t)data[1]) << 8 | ((uint16_t)data[2]);
 #ifdef FLASHLOADER
 
 	if (BootloaderSeedKey_isLocked())
@@ -1048,7 +1051,8 @@ void WriteDataByIdentifierWriteSWFingerPrint( uint8_t * data, uint16_t * Msg_Siz
 				message.p_buffer->data_size = *Msg_Size;
 
 				if (UdsFlashProgramming_SendMessage(&message) == STATUS_SUCCESS) {
-					PositiveResponseMessageWriteDataByIdentifier(dataIdentifier);
+					// send negative response with positive response pending and let flash task handle response
+					NegativeResponseMessage(WriteDataByIdentifier,RequestCorrectRecievedResponsePending);
 				} else {
 					// couldn't queue message
 					NegativeResponseMessage(RoutineControl,BusyRepeatRequest);
@@ -1447,13 +1451,20 @@ void PositiveResponseMessageRoutineControl( uint8_t subFunction, uint16_t routin
 	UDS_ReturnIsotpLinkSendBuf( mySendLink);
 }
 
-void PositiveResponseMessageDownloadRequest( uint8_t LengthFormat, uint32_t MaxBlockLength)
+void PositiveResponseMessageDownloadRequest( void )
 {
+	// MaxBlockLength is the MAX length of the TransferData message that can be received
+	// MaxBlockLength the size of the whole message including header and data
+	// Format identifier is 0xn0 where n = number bytes used for MaxBlockLength
+	// Format Identifier 0x20 indicates 2 bytes for MaxBlockLength,
+	// NOTE: tester doens't seem to like more than 2 bytes for MaxBlockLength
+
+	uint8_t LengthFormat = 0x20;
 	uint8_t MaxBlockLengthSize = LengthFormat >> 4;
 	uint8_t shift;
 
 	uint8_t *buf = UDS_GetIsotpLinkSendBuf( mySendLink);
-
+	uint32_t MaxBlockLength = UDS_GetIsotpLinkSendBufSize( &g_phylink);
 	/* it seems tester like to keep it below 4090 */
 	if (MaxBlockLength > 4090) {
 		MaxBlockLength = 4090;
@@ -1623,17 +1634,21 @@ void checkAndSendRestartMessage()
 }
 // END VANTEON ADDED
 
+// DEBUG
+static volatile bool child1Response = false;
+static volatile bool child2Response = false;
+static volatile int  missedMessages = 0;
 
 /* UDS Parser for UDS response coming from children
 *
  * Function: UDS_parse_response
- * Input: 	data - pointer to teh UDS message
+ * Input: 	data - pointer to the UDS message
  * 			Msg_Size - pointer to size of data
- * 			isotp_Link - pointer to link message arrived on
+ * 			child - Child response came from
  * Return: 	none
- * Notes: 	Execute ISO-TP polling and check for received messages
+ * Notes:
  */
-void	UDS_parse_response (uint8_t * data, uint16_t *Msg_Size, IsoTpLink * isotp_Link, WhatAmI_states child)
+void	UDS_parse_response (uint8_t * data, uint16_t *Msg_Size, WhatAmI_states child)
 {
 	uint16_t	ResponseServiceIdentifier;
 
@@ -1699,11 +1714,16 @@ void	UDS_parse_response (uint8_t * data, uint16_t *Msg_Size, IsoTpLink * isotp_L
 
 	case RoutineControlRSI:
 		{
-			uint16_t RoutineIdentifier = ((uint16_t)data[1]) << 8 | ((uint16_t)data[2]);
+			uint16_t RoutineIdentifier = ((uint16_t)data[2]) << 8 | ((uint16_t)data[3]);
 			switch (RoutineIdentifier)
 			{
 #ifdef FLASHLOADER
-				case RoutineEraseMemory: message.ID = FL_MESS_RSI_ERASE; break;
+				case RoutineEraseMemory:
+					message.ID = FL_MESS_RSI_ERASE;
+					//DEBUG
+					if (child == child1) child1Response = true;
+					if (child == child2) child2Response = true;
+					break;
 				case RoutineCheckRoutine: message.ID = FL_MESS_RSI_CHECK; break;
 				case RoutineCheckMemory: message.ID = FL_MESS_RSI_CHECK; break;
 				case RoutineCheckCompatibilityDependencies: message.ID = FL_MESS_RSI_COMPATIBILITY; break;
@@ -1757,16 +1777,17 @@ void	UDS_parse_response (uint8_t * data, uint16_t *Msg_Size, IsoTpLink * isotp_L
 
 #ifdef FLASHLOADER
 	if ( message.ID != FL_MESS_NO_MESS) {
-		message.srcLink = isotp_Link;
+		message.child = child;
 		message.p_buffer = UdsFlashProgramming_GetBufferFromPool(FLASH_BUFFER_SMALL);
 		if(message.p_buffer != NULL)
 		{
 			memcpy(message.p_buffer->data, data, *Msg_Size);
 			message.p_buffer->data_size = *Msg_Size;
+			UdsFlashProgramming_SendMessage(&message);
 		} else {
 			/* buffer wasn't available */
+			missedMessages++;
 		}
-		UdsFlashProgramming_SendMessage(&message);
 	}
 #endif
 }

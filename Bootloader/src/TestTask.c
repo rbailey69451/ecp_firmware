@@ -125,7 +125,7 @@ void TestTask_main(void * argument)
 
 	// UDS_PARSE test code
 
-	uint16_t tp_count = 2;
+	uint16_t tp_count = 0;
 	uint16_t p = 0;
 
 	while (tp_count > 0) {
@@ -149,7 +149,7 @@ void TestTask_main(void * argument)
 	TestTask_SendMessage(&UdsMessage);
 
 	// give ECP_UDS task time to process the message
-	vTaskDelay(pdMS_TO_TICKS(1000));
+	vTaskDelay(pdMS_TO_TICKS(100));
 
 	// Security Send Key
 	p = 0;
@@ -164,7 +164,7 @@ void TestTask_main(void * argument)
 	TestTask_SendMessage(&UdsMessage);
 
 	// give ECP_UDS task time to process the message
-	vTaskDelay(pdMS_TO_TICKS(10));
+	vTaskDelay(pdMS_TO_TICKS(100));
 
 	/* SEND FINGER PRINT */
 
@@ -190,11 +190,9 @@ void TestTask_main(void * argument)
 	UdsMessage.size = p;
 	TestTask_SendMessage(&UdsMessage);
 
-
-
-
 	// give ECP_UDS task time to process the message
 	vTaskDelay(pdMS_TO_TICKS(100));
+
 	// erase memory
 	p = 0;
 	UdsMessage.data[p++] = RoutineControl;
@@ -209,7 +207,7 @@ void TestTask_main(void * argument)
 	TestTask_SendMessage(&UdsMessage);
 
 	// give ECP_UDS task time to process the message
-	vTaskDelay(pdMS_TO_TICKS(10));
+	vTaskDelay(pdMS_TO_TICKS(1000));
 
 	while ( !UdsFlashProgramming_EraseComplete())
 	{
