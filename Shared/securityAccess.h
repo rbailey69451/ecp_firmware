@@ -48,6 +48,7 @@ typedef enum
 	SA_POSITIVE_RESPONSE,
 	SA_INVALID_KEY,
 	SA_ACCESS_ALLOWED,
+	SA_INCORRECT_MSG_LENGTH,
 }SecurityAccessResponse_t;
 
 void securityAccess_Init();

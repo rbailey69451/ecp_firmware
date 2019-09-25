@@ -84,7 +84,17 @@ SecurityAccessTypes_t security_AccessToSecurityAccessType(uint8_t accessType);
 void checkAndSendRestartMessage();
 void sendKeyToChild(uint8_t subFunction, uint32_t key, WhatAmI_states child);
 void sendTesterPresentToChild (WhatAmI_states child);
+void aggregateAndSendSecurityResponse(uint8_t *data);
+void manageSecurityAccessRSI(uint8_t * data, uint16_t *Msg_Size, WhatAmI_states child);
 
+
+/*--Private Structures--*/
+struct
+{
+	uint8_t requiredNumberOfPositiveResponses; //How many security accesses are needed (ex. 1 for main and 2 children = 3)
+	uint8_t numberOfPositiveResponses;
+	uint8_t numberOfNegativeResponses;
+}securityAccessAgregator;
 
 /*--CODE--*/
 
@@ -428,7 +438,13 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 						 */
 						if (WhoAmI == main_ecp)
 						{
+							/* reset the securityAccessAgregator structure */
+							securityAccessAgregator.requiredNumberOfPositiveResponses = UDS_numberOfChildrenPresent()+1; //Plus one for master and number of children
+							securityAccessAgregator.numberOfNegativeResponses = 0;
+							securityAccessAgregator.numberOfPositiveResponses = 0;
+							/* Send the request for seed to the children */
 							UDS_sendToChildren(data, *Msg_Size);
+
 						}
 
 						/* Send the correct positive response depending on the type of access requested */
@@ -455,47 +471,50 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 			else
 			{
 
+				uint8_t responseBuffer[3];
+
 				SecurityAccessTypes_t securityTypeEnum = security_AccessToSecurityAccessType(accessType);
 
 				SecurityAccessResponse_t response;
 				if(securityTypeEnum == SA_ECU_FLASH_MEMORY_REPROGRAMMING_FOR_SLP9)
 				{
 #ifdef FLASHLOADER
-					if(*Msg_Size != 6)
+					if(*Msg_Size != 6){ response = SA_INCORRECT_MSG_LENGTH; }
+					else
 					{
-						NegativeResponseMessage(SecurityAccess,IncorrectMessageLengthOrInvalidFormat);
-						break;
+						uint32_t key = (uint64_t)data[2]<<24 | (uint64_t)data[3]<<16 | (uint64_t)data[4]<<8 | (uint64_t)data[5];
+						response = BootloaderSeedKey_SendKey(key);
 					}
-					uint32_t key = (uint64_t)data[2]<<24 | (uint64_t)data[3]<<16 | (uint64_t)data[4]<<8 | (uint64_t)data[5];
-					response = BootloaderSeedKey_SendKey(key);
 #else
 					response = SA_REQUEST_SEQUENCE_ERROR;
+
 #endif
 				}
 				else
 				{
-					if(*Msg_Size != 4)
+					if(*Msg_Size != 4){ response = SA_INCORRECT_MSG_LENGTH; }
+					else
 					{
-						NegativeResponseMessage(SecurityAccess,IncorrectMessageLengthOrInvalidFormat);
-						break;
+						uint16_t key = (uint16_t)data[2]<<8 | data[3];
+						response = securityAccess_SendKey(securityTypeEnum, key);
 					}
-					uint16_t key = (uint16_t)data[2]<<8 | data[3];
-					response = securityAccess_SendKey(securityTypeEnum, key);
 				}
 				switch(response)
 				{
-				case SA_POSITIVE_RESPONSE:
-				{
-					//TODO: Before we return this response, we need to confirm that the children are
-					// also unlocked
-					PositiveResponseMessageSimple(0x67, accessType);
+//				case SA_POSITIVE_RESPONSE: 		PositiveResponseMessageSimple(0x67, accessType); 																	break;
+				case SA_POSITIVE_RESPONSE: 		responseBuffer[0]=0x67; responseBuffer[1]=accessType; 																break;
+//				case SA_INVALID_KEY: 			NegativeResponseMessage(SecurityAccess,InvalidKey); 																break;
+				case SA_INVALID_KEY: 			responseBuffer[0]=0x7F; responseBuffer[1]=SecurityAccess; responseBuffer[2]=InvalidKey;								break;
+//				case SA_REQUEST_SEQUENCE_ERROR: NegativeResponseMessage(SecurityAccess,RequestSequenceError); 														break;
+				case SA_REQUEST_SEQUENCE_ERROR: responseBuffer[0]=0x7F; responseBuffer[1]=SecurityAccess; responseBuffer[2]=RequestSequenceError;					break;
+//				case SA_INCORRECT_MSG_LENGTH:   NegativeResponseMessage(SecurityAccess,IncorrectMessageLengthOrInvalidFormat); 										break;
+				case SA_INCORRECT_MSG_LENGTH:   responseBuffer[0]=0x7F; responseBuffer[1]=SecurityAccess; responseBuffer[2]=IncorrectMessageLengthOrInvalidFormat; 	break;
+//				default: 						NegativeResponseMessage(SecurityAccess,ConditionsNotCorrect); 														break;
+				default: 						responseBuffer[0]=0x7F; responseBuffer[1]=SecurityAccess; responseBuffer[2]=ConditionsNotCorrect; 					break;
 				}
-					break;
-				case SA_INVALID_KEY: 			NegativeResponseMessage(SecurityAccess,InvalidKey); 			break;
-				//case SA_INVALID_KEY: 			PositiveResponseMessageSimple(0x67, accessType); 				break;
-				case SA_REQUEST_SEQUENCE_ERROR: NegativeResponseMessage(SecurityAccess,RequestSequenceError); 	break;
-				default: 						NegativeResponseMessage(SecurityAccess,ConditionsNotCorrect); 	break;
-				}
+
+				/* Add the response to the Key to the aggregated responses */
+				aggregateAndSendSecurityResponse(responseBuffer);
 			}
 
 			break;
@@ -1670,33 +1689,7 @@ void	UDS_parse_response (uint8_t * data, uint16_t *Msg_Size, WhatAmI_states chil
 		break;
 	case ReadDataByIdentifierRSI:
 		break;
-	case SecurityAccessRSI:
-#ifdef FLASHLOADER
-		/* This is either a returned seed, or it is a response about if the key we gave was correct. */
-	{
-		uint8_t accessType = data[1];
-		// Security Access sub-functions described in table found in 10746 section 11.2
-		if(true == security_isAccessTypeRequestSeed(accessType))
-		{
-			SecurityAccessTypes_t securityTypeEnum = security_AccessToSecurityAccessType(accessType);
-			//Is the seed 64 bits or 16 bits?
-			if(securityTypeEnum == SA_ECU_FLASH_MEMORY_REPROGRAMMING_FOR_SLP9)
-			{
-				uint32_t key = BootloaderSeedKey_GetKeyForChild(&data[2], child);
-				sendKeyToChild(accessType, key, child);
-
-			}
-			else
-			{
-
-			}
-		}
-		else /* Does the child think we unlocked the system? */
-		{
-
-		}
-	}
-#endif
+	case SecurityAccessRSI: manageSecurityAccessRSI(data, Msg_Size, child); break;
 		break;
 	case CommunicationControlRSI:
 		break;
@@ -1792,6 +1785,53 @@ void	UDS_parse_response (uint8_t * data, uint16_t *Msg_Size, WhatAmI_states chil
 #endif
 }
 
+void manageSecurityAccessRSI(uint8_t * data, uint16_t *Msg_Size, WhatAmI_states child)
+{
+	/* This is either a returned seed, or it is a response about if the key we gave was correct. */
+	uint8_t accessType = data[1];
+	// Security Access sub-functions described in table found in 10746 section 11.2
+	if(true == security_isAccessTypeRequestSeed(accessType))
+	{
+		SecurityAccessTypes_t securityTypeEnum = security_AccessToSecurityAccessType(accessType);
+		//Is the seed 64 bits or 16 bits?
+		if(securityTypeEnum == SA_ECU_FLASH_MEMORY_REPROGRAMMING_FOR_SLP9)
+		{
+#ifdef FLASHLOADER
+			/*If the generated SEED is 0's that means the system is already
+			 * unlocked and a message doesn't need to be sent
+			 */
+			static uint8_t zeros[8] = {0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00};
+			if(strncmp((char *)zeros,(char *)&data[2],8) == 0)
+			{
+				/* Instead of sending a key to the child we will just set
+				 * the aggregate messages saying that this child has
+				 * been successfully unlocked.
+				 */
+				uint8_t tempGoodResponse[3] = {0x67, 0x06, 0x00};
+				tempGoodResponse[1] = data[1]+1; //Set the access Type in the positive response
+				aggregateAndSendSecurityResponse(tempGoodResponse);
+			}
+			else
+			{
+				uint32_t key = BootloaderSeedKey_GetKeyForChild(&data[2], child);
+				sendKeyToChild(accessType, key, child);
+			}
+/* No need for an ELSE here -- we should never get a SA_ECU_FLASH_MEMEORY request
+ * it should respond with a negative the moment it is requested above.
+ */
+#endif
+		}
+		else
+		{
+// TODO: Implement the other security accesses for non FlashLoader functions
+		}
+	}
+	else /* Is this a response to sending a key? */
+	{
+		aggregateAndSendSecurityResponse(data);
+	}
+}
+
 void sendKeyToChild(uint8_t subFunction, uint32_t key, WhatAmI_states child)
 {
 	uint8_t *buf = NULL;
@@ -1840,6 +1880,36 @@ void sendTesterPresentToChild(WhatAmI_states child)
 
 	isotp_send(childLink, buf, payload_size);
 	UDS_ReturnIsotpLinkSendBuf( childLink);
+}
+
+void aggregateAndSendSecurityResponse(uint8_t *data)
+{
+	//Either we get a positive or negative response.
+	if(data[0] == 0x67) /*Is positive response? */
+	{
+		securityAccessAgregator.numberOfPositiveResponses++;
+	}
+	/*We received a bad security message, we should
+	 * send this bad response to the tester, via CAN1
+	 */
+	else
+	{
+		securityAccessAgregator.numberOfNegativeResponses++;
+		/* Send the negative response only if this is the first negative response*/
+		if(securityAccessAgregator.numberOfNegativeResponses == 1)
+		{
+			NegativeResponseMessage(SecurityAccess,data[2]);
+		}
+	}
+
+	/*If this is the last positive response we need to send
+	 * a message back to the tester.
+	 */
+	if(securityAccessAgregator.numberOfPositiveResponses == securityAccessAgregator.requiredNumberOfPositiveResponses)
+	{
+		//SEND positive response to tester over CAN 1
+		PositiveResponseMessageSimple(0x67, data[1]);
+	}
 }
 
 
