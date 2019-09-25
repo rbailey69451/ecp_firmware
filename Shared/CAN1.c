@@ -245,6 +245,7 @@ void GoToSleep(void)
 
 	// kill the CAN interface
 	MCALstatus = FLEXCAN_DRV_Deinit(CAN_INST_1);
+	MCALstatus = FLEXCAN_DRV_Deinit(CAN_INST_2);
 
 	//Put the CAN Transceivers into standby mode before enabling the IRQ
 	//If it is on, noise on the line fires the RX pin IRQ
@@ -870,7 +871,7 @@ void initVEPS()
 	}
 	else
 	{
-		temp1 = pdMS_TO_TICKS( 10 );
+		temp1 = pdMS_TO_TICKS( 1000 );
 
 	}
 
