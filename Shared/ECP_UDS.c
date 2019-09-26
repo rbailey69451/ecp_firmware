@@ -438,14 +438,14 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 						 */
 						if (WhoAmI == main_ecp)
 						{
-							/* reset the securityAccessAgregator structure */
-							securityAccessAgregator.requiredNumberOfPositiveResponses = UDS_numberOfChildrenPresent()+1; //Plus one for master and number of children
-							securityAccessAgregator.numberOfNegativeResponses = 0;
-							securityAccessAgregator.numberOfPositiveResponses = 0;
 							/* Send the request for seed to the children */
 							UDS_sendToChildren(data, *Msg_Size);
-
 						}
+
+						/* reset the securityAccessAgregator structure */
+						securityAccessAgregator.requiredNumberOfPositiveResponses = UDS_numberOfChildrenPresent()+1; //Plus one for master and number of children
+						securityAccessAgregator.numberOfNegativeResponses = 0;
+						securityAccessAgregator.numberOfPositiveResponses = 0;
 
 						/* Send the correct positive response depending on the type of access requested */
 						if(securityTypeEnum == SA_ECU_FLASH_MEMORY_REPROGRAMMING_FOR_SLP9)
