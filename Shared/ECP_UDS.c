@@ -430,20 +430,6 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 				switch(outputResponse)
 				{
 					case SA_SEED_GENERATED:
-						/* Our ECP is in a good position to generate a SEED
-						 * If we are ECP 1 we should send the same command to the Children ECP
-						 */
-						if (WhoAmI == main_ecp)
-						{
-							/* Send the request for seed to the children */
-							UDS_sendToChildren(data, *Msg_Size);
-						}
-
-						/* reset the securityAccessAgregator structure */
-						securityAccessAgregator.requiredNumberOfPositiveResponses = UDS_numberOfChildrenPresent()+1; //Plus one for master and number of children
-						securityAccessAgregator.numberOfNegativeResponses = 0;
-						securityAccessAgregator.numberOfPositiveResponses = 0;
-
 						/* Send the correct positive response depending on the type of access requested */
 						if(securityTypeEnum == SA_ECU_FLASH_MEMORY_REPROGRAMMING_FOR_SLP9)
 						{
@@ -467,6 +453,24 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 			}
 			else
 			{
+
+				/* We received a request to check the KEY.
+				 * Respond to that request, and send it to any
+				 * children ECP's
+				 */
+				if (WhoAmI == main_ecp)
+				{
+					uint8_t tempBuf[3];
+					tempBuf[0] = SecurityAccess;
+					tempBuf[1] = accessType-1; //Currently sending the key, so -1 is the request for seed.
+					/* Send a request for seed to the children */
+					UDS_sendToChildren(tempBuf, 2);
+				}
+
+				/* reset the securityAccessAgregator structure */
+				securityAccessAgregator.requiredNumberOfPositiveResponses = UDS_numberOfChildrenPresent()+1; //Plus one for master and number of children
+				securityAccessAgregator.numberOfNegativeResponses = 0;
+				securityAccessAgregator.numberOfPositiveResponses = 0;
 
 				uint8_t responseBuffer[3];
 
