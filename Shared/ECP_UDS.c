@@ -419,9 +419,6 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 				{
 #ifdef FLASHLOADER
 					seed64 = BootloaderSeedKey_RequestSeed(&outputResponse);
-					// TODO - temp this should be in flash programming
-					if (WhoAmI == main_ecp) isotp_send(&g_Can2PtoC1Link, data, *Msg_Size);
-
 #else
 					outputResponse = SA_DENIED;
 #endif
