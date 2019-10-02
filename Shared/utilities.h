@@ -21,8 +21,21 @@ typedef enum
 	DontKnow,
 } WhatAmI_states;
 
+
 WhatAmI_states	WhoAmI;
 WhatAmI_states	utillities_GetEcpBankId (void);
+
+
+typedef enum
+{
+	application,
+	boot,
+} ActiveDiagnosticStatusOfECU_states;
+
+ActiveDiagnosticStatusOfECU_states	ActiveDiagnosticStatusOfECU;
+
+ActiveDiagnosticStatusOfECU_states	utillities_Get_StatusOfECU_states (void);
+void	utillities_Set_StatusOfECU_states (ActiveDiagnosticStatusOfECU_states);
 
 
 

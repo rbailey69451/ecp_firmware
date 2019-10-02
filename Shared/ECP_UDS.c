@@ -26,6 +26,7 @@
 #include "ConfigSettings.h"
 #include "semphr.h"
 #include "pFlashStorage.h"
+#include "utilities.h"
 // VANTEON ADDED
 #ifdef FLASHLOADER
 #include "bootloaderSeedKey.h"
@@ -633,6 +634,29 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 						PositiveResponseMessageReadDataByIdentifier(DataIdentifier, ECUAnalog, 1);
 						break;
 					}
+					case ActiveDiagnosticInformation:
+					{
+						uint8_t ECUDSI[4];
+						ECUDSI[0] = utillities_Get_StatusOfECU_states();
+						ECUDSI[1] = 0x00;
+						ECUDSI[2] = 0x00;
+						ECUDSI[2] = ConfigSettings_GetSessionControl();
+						PositiveResponseMessageReadDataByIdentifier(DataIdentifier, ECUDSI, 4);
+						break;
+					}
+					case FreightlinerECUIdentificationHWPartNumber:
+					{
+						//0004480078001
+						uint8_t ECUDSI[13] = {'0','0','0','4','4','8','0','0','7','8','0','0','1'};
+						PositiveResponseMessageReadDataByIdentifier(DataIdentifier, ECUDSI, 13);
+						break;
+					}
+					case FreightlinerECUIdentificationSWPartNumber:
+					{
+						uint8_t ECUDSI[13] = {'0', '6', '-', '9', '6', '3', '6', '3', '-', '0', '0', '0', ' '};
+						PositiveResponseMessageReadDataByIdentifier(DataIdentifier, ECUDSI, 13);
+						break;
+					}
 					case HardwareVersionInformation:
 					{
 						HardwareVersion_t hardwareVersion;
@@ -766,26 +790,21 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 					}
 					case HardwareSupplierIdentification:
 					{
-						uint8_t ECUDVer[2];
-						ECUDVer[0] = 0xA5;	//IMI supplier TODO update
-						ECUDVer[1] = 0x1b;	//
+						uint8_t ECUDVer[2];	//Supplier code 0x0102 is assigned to IMI: email 8/7
+						ECUDVer[0] = 0x01;
+						ECUDVer[1] = 0x02;
 						PositiveResponseMessageReadDataByIdentifier(DataIdentifier, ECUDVer, 2);
 						break;
 					}
 					case SoftwareSupplierIdentification:
 					{
-						uint8_t ECUDVer[2];
-						ECUDVer[0] = 0xA5;	//IMI supplier TODO update
-						ECUDVer[1] = 0x1b;	//
+						uint8_t ECUDVer[2]; //Supplier code 0x0102 is assigned to IMI: email 8/7
+						ECUDVer[0] = 0x01;
+						ECUDVer[1] = 0x02;
 						PositiveResponseMessageReadDataByIdentifier(DataIdentifier, ECUDVer, 2);
 						break;
 					}
-					case ActiveDiagnosticInformation:
-					{
-						uint8_t version = pFlashStorage_getMyVersionNumber();
-						PositiveResponseMessageReadDataByIdentifier(DataIdentifier, &version, 1);
-						break;
-					}
+
 
 					case ReadSoftwareFingerprint:	break;
 					default:
