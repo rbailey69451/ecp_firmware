@@ -270,7 +270,7 @@ int getKeyForumula2_DPRS2174(uint16_t seed, uint16_t a, uint16_t b, uint16_t c)
 int getKeyForumula3_DPRS2175(uint16_t seed, uint16_t a, uint16_t b, uint16_t c)
 {
 	uint16_t key;
-	key = (((seed<<a)+c)*b)%(0x10000);
+	key = (((seed<<a)+c)>>b)%(0x10000);
 	return key;
 }
 
