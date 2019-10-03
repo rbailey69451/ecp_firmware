@@ -6,6 +6,9 @@
  */
 
 #include "isotp_link.h"
+#include "FreeRtos.h"
+#include "task.h"
+#include "queue.h"
 #include "ECP_UDS.h"
 #include "CAN1.h"
 #include "CAN2.h"
@@ -51,9 +54,17 @@ static uint8_t isotpCan2SmallBuf2[PHYSICAL_SEND_BUFFER_SIZE] __attribute__((sect
 /* buffer semaphore to serialize access to buffers that need it */
 SemaphoreHandle_t xIsotpPhySendBufSemaphore = NULL;
 
+/* send to Child */
+typedef struct {
+	WhatAmI_states child;
+	const uint8_t * buf;
+	uint16_t size;
+	bool NoChildCheck;		// send to child even if not present
+} SendToChildMessage_t;
 
-
-
+void isotpSendToChildrenTask(void * argument);
+TaskHandle_t istopSendChildTask = NULL;
+static QueueHandle_t isotpSendToChild_queue = 0;
 
 /* mSec timer for isotp */
 #define mainmMtimerPeriod pdMS_TO_TICKS( 1 )
@@ -166,6 +177,8 @@ void	isotpInit() {
 		/* The callback function to be used by the software timer being created. */
 		prvMsTimerCallback );
 	xTimerStart(mstimer,0);
+
+	xTaskCreate(isotpSendToChildrenTask, "ISTOP SEND to Child", 256, NULL, 2, &istopSendChildTask);
 
 }
 
@@ -354,4 +367,109 @@ void UDS_ReturnIsotpLinkRecvBuf(IsoTpLink * link)
 
 // End Buffer access functions
 
+
+// send to children
+/*
+ *  UDS Send to Children
+ *
+ *   Since CAN2 is a shared resource sending needs to be handle serially
+ *
+ */
+
+
+/* send UDS message to child over ISO-TP
+*
+ * Function: UDS_ReturnIsotpLinkRecvBuf
+ * Input: 	child  - child to send to
+ *          buf - pointer to UDS message
+ *          size - size of UDS message
+ * Return: 	0 if success, 1 if failed to send message
+ * Notes:
+ */
+int isotpSendToChild(WhatAmI_states child, const uint8_t * buf, uint16_t size)
+{
+	int ret_val = 1; // assume failure
+	SendToChildMessage_t messageToSend;
+
+	if ( isotpSendToChild_queue != 0)
+	{
+		messageToSend.child = child;
+		messageToSend.buf = buf;
+		messageToSend.size = size;
+		if (buf[0] == TesterPresent)
+		{
+			// send to child without checking to see if they are already present.
+			// WARNING: DO not send any UDS message longer than 6 bytes without checking for child present
+			messageToSend.NoChildCheck = true;
+		} else {
+			messageToSend.NoChildCheck = false;
+		}
+		if (xQueueSend( isotpSendToChild_queue, &messageToSend, 0 ) == pdTRUE) {
+			ret_val = 0;
+			// use task delay to give UdsFlashProgram task chance to run and process message
+			vTaskDelay(1);
+		}
+	}
+	return ret_val;
+}
+
+
+/* task for sending UDS message to child over ISO-TP
+*
+ * Function: isotpSendToChildrenTask
+ * Input: 	argument  - not used
+ *
+ * Return: 	none
+ * Notes:
+ */
+void isotpSendToChildrenTask(void * argument)
+{
+	SendToChildMessage_t messageIn;
+
+	isotpSendToChild_queue = xQueueCreate( 10, sizeof( SendToChildMessage_t ) );
+	if( isotpSendToChild_queue == 0 )
+	{
+		/* Queue was not created and must not be used.
+		 * Without a queue no messages will be posted.
+		 * It is up to the routines posting a message to do error checking
+		 */
+		while(1) {
+			vTaskDelay(1000);
+
+		}
+	}
+	while (1) {
+		if (xQueueReceive(isotpSendToChild_queue, &messageIn, 1000 ) == pdTRUE) {
+
+			/* wait if either child is busy sending */
+			while (g_Can2PtoC1Link.send_status == ISOTP_SEND_STATUS_INPROGRESS )
+				{
+				vTaskDelay(pdMS_TO_TICKS(5));
+				}
+			while (g_Can2PtoC2Link.send_status == ISOTP_SEND_STATUS_INPROGRESS )
+				{
+				vTaskDelay(pdMS_TO_TICKS(5));
+				}
+
+			if ( (messageIn.child == child1) &&
+				 (UDS_isChild1Present() || (messageIn.NoChildCheck == true)) )
+			{
+				isotp_send(&g_Can2PtoC1Link, messageIn.buf, messageIn.size);
+			}
+			if ( (messageIn.child == child2) &&
+				 (UDS_isChild2Present() || (messageIn.NoChildCheck == true)) )
+			{
+				isotp_send(&g_Can2PtoC2Link, messageIn.buf, messageIn.size);
+				vTaskDelay(1);
+			}
+
+			if ((messageIn.buf[0] == 0x1F) && (messageIn.buf[1] == 0xFA) && (messageIn.buf[2] == 0x36))
+			{
+				// transfer data
+				vTaskDelay(pdMS_TO_TICKS(200));
+			}
+		}
+
+	}
+}
 

@@ -62,10 +62,6 @@ typedef enum FL_MESSAGE_ID {
 
 } eFL_MESSAGE_ID_t;
 
-typedef struct  {
-	uint8_t  sequenceNumber;
-	data_buffer_t * data_buffer;
-} fl_mess_data_t;
 
 // A0010023099  section 6.2.5.4 page 87 Table 76 defines Check Memory record and sizes
 #define MAX_CRC_BYTES  4
@@ -83,7 +79,6 @@ typedef struct  {
 	WhatAmI_states child;  // only valid for responses from children
 	data_buffer_t* p_buffer;
 	union {
-		fl_mess_data_t data;
 		fl_mess_check_memory_t checkMemory;
 	}payload;
 } fl_message_t;

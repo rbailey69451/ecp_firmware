@@ -254,10 +254,11 @@ void IMI_UDS(void * argument);
 
 
 // exported Response functions
-void PositiveResponseMessageRoutineControl( uint8_t SubFunction, uint16_t RoutineIdentifier, uint8_t * status, uint8_t statusLen);
-void PositiveResponseMessageTransferData( uint8_t SequenceNumber, uint8_t * data, uint32_t DataSize);
 void PositiveResponseMessageWriteDataByIdentifier( uint16_t dataIdentifier);
 void PositiveResponseMessageDownloadRequest(void);
+void PositiveResponseMessageRoutineControl( uint8_t SubFunction, uint16_t RoutineIdentifier, uint8_t * status, uint8_t statusLen);
+void PositiveResponseMessageTransferData( uint8_t SequenceNumber, uint8_t * data, uint32_t DataSize);
+void PositiveResponseMessageTransferExit( void );
 void NegativeResponseMessage( uint8_t SubFunction, uint8_t ResponseCode);
 
 // child tracking

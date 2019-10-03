@@ -96,6 +96,7 @@ void UDS_ReturnIsotpLinkSendBuf(IsoTpLink * link);
 int UDS_GetIsotpLinkRecvBufSize(IsoTpLink * link);
 uint8_t * UDS_GetIsotpLinkRecvBuf(IsoTpLink * link);
 void UDS_ReturnIsotpLinkRecvBuf(IsoTpLink * link);
+int isotpSendToChild(WhatAmI_states child, const uint8_t * buf, uint16_t size);
 
 
 #endif /* SHARED_ISOTP_LINK_H_ */

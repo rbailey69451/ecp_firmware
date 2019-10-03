@@ -240,7 +240,7 @@ void CAN2_Rec_Init(void)
 
 
 	FLEXCAN_DRV_ConfigRxFifo(CAN_INST_2, FLEXCAN_RX_FIFO_ID_FORMAT_A, IDTable2);
-	//We would like to use a mask for ALL NM messages, but need t oknow the range
+	//We would like to use a mask for ALL NM messages, but need to know the range
 	//And how the masking works on this chip before we use it...
 	//FLEXCAN_DRV_SetRxIndividualMask(CAN_INST_1,FLEXCAN_MSG_ID_EXT , );
 

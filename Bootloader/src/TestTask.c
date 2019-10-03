@@ -56,7 +56,7 @@ MemoryBlocks_t memoryBlocks[] = {
   recordData1,
   128,
   0x24650D57},
-{ 0x40200,
+/*{ 0x40200,
   512,
   NULL,
   0,
@@ -71,11 +71,12 @@ MemoryBlocks_t memoryBlocks[] = {
   NULL,
   0,
   0xA0292F1},
+  */
 };
 
 uint32_t overallcrc = 0x2F764F27;
 
-#define NUM_MEMORY_BLOCKS 4
+#define NUM_MEMORY_BLOCKS 1
 
 /******* END CODE GENERATE BY OCTAVE SCRIPT *********/
 
@@ -87,6 +88,9 @@ uint8_t crcTestData[] = "123456789";
 
 static UDS_message_t UdsMessage;
 
+volatile bool StartTest = false;
+volatile bool StartChild = false;
+
 void TestTask_SendMessage( UDS_message_t * UdsMessage )
 {
 #if 1
@@ -95,7 +99,7 @@ void TestTask_SendMessage( UDS_message_t * UdsMessage )
 	vTaskDelay(pdMS_TO_TICKS(10));
 #else
 	/* send over isotp link ( via CAN2) */
-	isotp_send(&g_Can2PtoC1Link, UdsMessage->data, UdsMessage->size);
+	isotpSendToChild(child1, UdsMessage->data, UdsMessage->size);
 #endif
 }
 
@@ -108,9 +112,6 @@ void TestTask_SendMessage( UDS_message_t * UdsMessage )
  */
 void TestTask_main(void * argument)
 {
-	// wait a bit for other tasks to start
-	vTaskDelay(pdMS_TO_TICKS(1000));
-	//SEGGER_RTT_printf(0,"test task start\n");
 
 	// TEST code
 	uint32_t testCurrentAddress = 0x0000;
@@ -123,10 +124,53 @@ void TestTask_main(void * argument)
 	uint8_t transferSequenceNumber = 0;
 	uint32_t testBufferSize = DEFAULT_TRANSFER_BUFFER_SIZE;
 
+	uint16_t p = 0;
+
+
+	// if a child send a tester present to kick off test
+
+	// delay to give other tasks a chance to start
+	vTaskDelay(pdMS_TO_TICKS(1000));
+
+
+	WhoAmI = utillities_GetEcpBankId();
+#if 1
+	if (WhoAmI == child1) {
+		p = 0;
+		UdsMessage.data[p++] = TesterPresentRSI;
+		UdsMessage.data[p++] = 0x0;
+		UdsMessage.size = p;
+		isotp_send(&g_Can2PtoC1Link, UdsMessage.data, UdsMessage.size);
+	}
+	if (WhoAmI == child2) {
+		// Let Main_ecp know child is present
+		p = 0;
+		UdsMessage.data[p++] = TesterPresentRSI;
+		UdsMessage.data[p++] = 0x0;
+		UdsMessage.size = p;
+		isotp_send(&g_Can2PtoC2Link, UdsMessage.data, UdsMessage.size);
+
+		while (StartChild == false);
+		// tell Main_ecp to start test
+		p = 0;
+		UdsMessage.data[p++] = TesterPresent;
+		UdsMessage.data[p++] = 0x0;
+		UdsMessage.size = p;
+		isotp_send(&g_Can2PtoC2Link, UdsMessage.data, UdsMessage.size);
+	}
+#endif
+
+	if (WhoAmI == main_ecp) {
+		vTaskDelay(pdMS_TO_TICKS(3000));
+	}
+
+	// wait for a start flag from a child
+	while (StartTest == false);
+
+
 	// UDS_PARSE test code
 
 	uint16_t tp_count = 0;
-	uint16_t p = 0;
 
 	while (tp_count > 0) {
 
@@ -149,7 +193,7 @@ void TestTask_main(void * argument)
 	TestTask_SendMessage(&UdsMessage);
 
 	// give ECP_UDS task time to process the message
-	vTaskDelay(pdMS_TO_TICKS(100));
+	vTaskDelay(pdMS_TO_TICKS(300));
 
 	// Security Send Key
 	p = 0;
@@ -164,7 +208,7 @@ void TestTask_main(void * argument)
 	TestTask_SendMessage(&UdsMessage);
 
 	// give ECP_UDS task time to process the message
-	vTaskDelay(pdMS_TO_TICKS(100));
+	vTaskDelay(pdMS_TO_TICKS(1000));
 
 	/* SEND FINGER PRINT */
 
@@ -191,7 +235,7 @@ void TestTask_main(void * argument)
 	TestTask_SendMessage(&UdsMessage);
 
 	// give ECP_UDS task time to process the message
-	vTaskDelay(pdMS_TO_TICKS(100));
+	vTaskDelay(pdMS_TO_TICKS(500));
 
 	// erase memory
 	p = 0;
@@ -240,7 +284,7 @@ void TestTask_main(void * argument)
 		TestTask_SendMessage(&UdsMessage);
 
 		// give ECP_UDS task time to process the message
-		vTaskDelay(pdMS_TO_TICKS(10));
+		vTaskDelay(pdMS_TO_TICKS(500));
 
 		transferSequenceNumber = 1; // Start at 1 per spec
 		while (testCurrentAddress < testCurrentEndAddress) {
@@ -265,7 +309,7 @@ void TestTask_main(void * argument)
 			TestTask_SendMessage(&UdsMessage);
 
 			// give ECP_UDS task time to process the message
-			vTaskDelay(pdMS_TO_TICKS(100));
+			vTaskDelay(pdMS_TO_TICKS(1000));
 
 			while(!UdsFlashProgramming_TransferComplete()) {
 				//wait until transfer is complete
@@ -283,7 +327,7 @@ void TestTask_main(void * argument)
 		TestTask_SendMessage(&UdsMessage);
 
 		// give ECP_UDS task time to process the message
-		vTaskDelay(pdMS_TO_TICKS(10));
+		vTaskDelay(pdMS_TO_TICKS(200));
 	} // end for NUM_MEMORY_BLOCKS
 
 
@@ -316,7 +360,7 @@ void TestTask_main(void * argument)
 	TestTask_SendMessage(&UdsMessage);
 
 	// give ECP_UDS task time to process the message
-	vTaskDelay(pdMS_TO_TICKS(10));
+	vTaskDelay(pdMS_TO_TICKS(200));
 
 	// do compatibility
 	p = 0;
@@ -333,7 +377,7 @@ void TestTask_main(void * argument)
 	}
 
 
-	vTaskDelay(pdMS_TO_TICKS(10));
+	vTaskDelay(pdMS_TO_TICKS(200));
 
 	/* The session completes with a call for restart */
 //	p = 0;

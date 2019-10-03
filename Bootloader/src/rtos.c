@@ -135,8 +135,7 @@ void rtos_start( void )
 	xTaskCreate(CAN2_RecieveMessage, "CAN2 receive Task", 256, NULL, 2, &can2_rec);
 	xTaskCreate(IMI_UDS, "ECP UDS task", 256, NULL, 2, &ECP_UDS1);
 	//TODO: This task is a vanton debugging task
-	WhoAmI = utillities_GetEcpBankId();
-	//if (WhoAmI == main_ecp) xTaskCreate(TestTask_main, "Test task Task", 256, NULL, 2, NULL);
+	//xTaskCreate(TestTask_main, "Test task Task", 256, NULL, 2, NULL);
 
     /******************************************************
 	 *              Start Freertos & Tasks                *
