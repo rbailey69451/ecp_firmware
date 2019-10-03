@@ -81,7 +81,8 @@ void PositiveResponseMessageSimple(uint8_t ServiceID, uint8_t SubFunction);
 bool security_isAccessTypeRequestSeed(uint8_t accessType);
 SecurityAccessTypes_t security_AccessToSecurityAccessType(uint8_t accessType);
 void checkAndSendRestartMessage();
-void sendKeyToChild(uint8_t subFunction, uint32_t key, WhatAmI_states child);
+void sendKeyToChild_16(uint8_t subFunction, uint32_t key, WhatAmI_states child);
+void sendKeyToChild_32(uint8_t subFunction, uint32_t key, WhatAmI_states child);
 void sendTesterPresentToChild (WhatAmI_states child);
 void aggregateAndSendSecurityResponse(uint8_t *data);
 void manageSecurityAccessRSI(uint8_t * data, uint16_t *Msg_Size, WhatAmI_states child);
@@ -427,20 +428,6 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 				switch(outputResponse)
 				{
 					case SA_SEED_GENERATED:
-						/* Our ECP is in a good position to generate a SEED
-						 * If we are ECP 1 we should send the same command to the Children ECP
-						 */
-						if (WhoAmI == main_ecp)
-						{
-							/* Send the request for seed to the children */
-							UDS_sendToChildren(data, *Msg_Size);
-						}
-
-						/* reset the securityAccessAgregator structure */
-						securityAccessAgregator.requiredNumberOfPositiveResponses = UDS_numberOfChildrenPresent()+1; //Plus one for master and number of children
-						securityAccessAgregator.numberOfNegativeResponses = 0;
-						securityAccessAgregator.numberOfPositiveResponses = 0;
-
 						/* Send the correct positive response depending on the type of access requested */
 						if(securityTypeEnum == SA_ECU_FLASH_MEMORY_REPROGRAMMING_FOR_SLP9)
 						{
@@ -464,6 +451,24 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 			}
 			else
 			{
+
+				/* We received a request to check the KEY.
+				 * Respond to that request, and send it to any
+				 * children ECP's
+				 */
+				if (WhoAmI == main_ecp)
+				{
+					uint8_t tempBuf[3];
+					tempBuf[0] = SecurityAccess;
+					tempBuf[1] = accessType-1; //Currently sending the key, so -1 is the request for seed.
+					/* Send a request for seed to the children */
+					UDS_sendToChildren(tempBuf, 2);
+				}
+
+				/* reset the securityAccessAgregator structure */
+				securityAccessAgregator.requiredNumberOfPositiveResponses = UDS_numberOfChildrenPresent()+1; //Plus one for master and number of children
+				securityAccessAgregator.numberOfNegativeResponses = 0;
+				securityAccessAgregator.numberOfPositiveResponses = 0;
 
 				uint8_t responseBuffer[3];
 
@@ -1834,7 +1839,7 @@ void manageSecurityAccessRSI(uint8_t * data, uint16_t *Msg_Size, WhatAmI_states 
 			else
 			{
 				uint32_t key = BootloaderSeedKey_GetKeyForChild(&data[2], child);
-				sendKeyToChild(accessType, key, child);
+				sendKeyToChild_32(accessType, key, child);
 			}
 /* No need for an ELSE here -- we should never get a SA_ECU_FLASH_MEMEORY request
  * it should respond with a negative the moment it is requested above.
@@ -1843,7 +1848,25 @@ void manageSecurityAccessRSI(uint8_t * data, uint16_t *Msg_Size, WhatAmI_states 
 		}
 		else
 		{
-// TODO: Implement the other security accesses for non FlashLoader functions
+			/*If the generated SEED is 0's that means the system is already
+			 * unlocked and a message doesn't need to be sent
+			 */
+			static uint8_t zeros[4] = {0x00,0x00,0x00,0x00};
+			if(strncmp((char *)zeros,(char *)&data[2],4) == 0)
+			{
+				/* Instead of sending a key to the child we will just set
+				 * the aggregate messages saying that this child has
+				 * been successfully unlocked.
+				 */
+				uint8_t tempGoodResponse[3] = {0x67, 0x01, 0x00};
+				tempGoodResponse[1] = data[1]+1; //Set the access Type in the positive response
+				aggregateAndSendSecurityResponse(tempGoodResponse);
+			}
+			else
+			{
+				uint16_t key = Security_GetKeyForChild(accessType);
+				sendKeyToChild_16(accessType, key, child);
+			}
 		}
 	}
 	else /* Is this a response to sending a key? */
@@ -1852,7 +1875,7 @@ void manageSecurityAccessRSI(uint8_t * data, uint16_t *Msg_Size, WhatAmI_states 
 	}
 }
 
-void sendKeyToChild(uint8_t subFunction, uint32_t key, WhatAmI_states child)
+void sendKeyToChild_32(uint8_t subFunction, uint32_t key, WhatAmI_states child)
 {
 	uint8_t *buf = NULL;
 	IsoTpLink * childLink = NULL;
@@ -1876,6 +1899,31 @@ void sendKeyToChild(uint8_t subFunction, uint32_t key, WhatAmI_states child)
 	payload_size = 6;
 
 	isotpSendToChild(child, buf, payload_size);
+	UDS_ReturnIsotpLinkSendBuf( childLink);
+}
+
+void sendKeyToChild_16(uint8_t subFunction, uint32_t key, WhatAmI_states child)
+{
+	uint8_t *buf = NULL;
+	IsoTpLink * childLink = NULL;
+
+	if(child == child1) {
+		childLink = &g_Can2PtoC1Link;
+
+	} else {
+
+		childLink = &g_Can2PtoC2Link;
+	}
+
+
+	buf = UDS_GetIsotpLinkSendBuf( childLink);
+	buf[0]= SecurityAccess;
+	buf[1]= subFunction+1; //Note the plus 1 is to say the same access level, but here is the key
+	buf[2]= (uint8_t)((key&0xFF00) >>  8);
+	buf[3]= (uint8_t)((key&0x00FF) >>  0);
+	payload_size = 4;
+
+	isotp_send(childLink, buf, payload_size);
 	UDS_ReturnIsotpLinkSendBuf( childLink);
 }
 
