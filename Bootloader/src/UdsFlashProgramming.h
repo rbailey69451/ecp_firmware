@@ -20,19 +20,11 @@ typedef enum  {
 }MemoryAddressIndex;
 
 /* Data buffer pool */
-/* use large buffers to copy UDS requests
- * use small buffers to copy UDS responses
- */
-typedef enum DATA_BUFFER_TYPE {
-	FLASH_BUFFER_LARGE,
-	FLASH_BUFFER_SMALL,
-}data_buffer_type_t;
 
 typedef struct data_buffer {
 	uint16_t buffer_size;	/* size of actual buffer in bytes */
 	uint16_t data_size;		/* size of actual data in buffer in bytes */
-	uint16_t status;    	/* status of buffer */
-	data_buffer_type_t type;/* type of byffer */
+	uint16_t debug;    	/* status of buffer */
 	uint8_t * data;			/* pointer to actual data buffer */
 }data_buffer_t;
 
@@ -103,6 +95,6 @@ bool UdsFlashProgramming_MemoryCheckComplete( void );
 bool UdsFlashProgramming_EraseComplete( void );
 
 void UdsFlashProgramming_ReturnBufferToPool ( data_buffer_t * buffer );
-data_buffer_t * UdsFlashProgramming_GetBufferFromPool ( data_buffer_type_t type );
+data_buffer_t * UdsFlashProgramming_GetBufferFromPool ( uint16_t size );
 
 #endif /* SRC_UDSFLASHPROGRAMMING_H_ */

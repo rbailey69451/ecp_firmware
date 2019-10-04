@@ -31,6 +31,7 @@
 #include "IMI_NM.h"
 #include "ECP_UDS.h"
 #include "SEGGER_SYSVIEW.h"
+#include "isotp_link.h"
 
 
 /*--Defines--*/
@@ -726,11 +727,11 @@ void CAN1_RecieveMessage(void * parameters)
 		}
 		else if(messageStruct.messageID == FunCanID)
 		{
-			isotp_on_can_message(&g_funclink, (uint8_t*)&recievedData.data, 8);
+			isotp_on_can_message_ts(&g_funclink, (uint8_t*)&recievedData.data, 8);
 		}
 		else if(messageStruct.messageID == PhyCanReqID)
 		{
-			isotp_on_can_message(&g_phylink, (uint8_t*)&recievedData.data, 8);
+			isotp_on_can_message_ts(&g_phylink, (uint8_t*)&recievedData.data, 8);
 		}
 
 		//A value of zero allows another task to run, but will come back to this one the others are done.

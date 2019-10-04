@@ -20,6 +20,7 @@
 #include "flash_driver.h"
 #include "isotp_user.h"
 #include "isotp.h"
+#include "isotp_link.h"
 #include "ECP_UDS.h"
 #include "securityAccess.h"
 #include "IMI_NM.h"
@@ -171,13 +172,13 @@ void IMI_UDS(void * argument)
 		default:
 		case main_ecp:
 			/* Poll link to handle multiple frame transmission */
-			isotp_poll(&g_phylink);
-			isotp_poll(&g_funclink);
-			isotp_poll(&g_Can2PtoC1Link);
-			isotp_poll(&g_Can2PtoC2Link);
+			isotp_poll_ts(&g_phylink);
+			isotp_poll_ts(&g_funclink);
+			isotp_poll_ts(&g_Can2PtoC1Link);
+			isotp_poll_ts(&g_Can2PtoC2Link);
 
 			payload_size = UDS_GetIsotpLinkRecvBufSize(&g_phylink);
-			ret = isotp_receive(&g_phylink, UDS_GetIsotpLinkRecvBuf(&g_phylink), payload_size, &out_size);
+			ret = isotp_receive_ts(&g_phylink, UDS_GetIsotpLinkRecvBuf(&g_phylink), payload_size, &out_size);
 			if (ISOTP_RET_OK == ret) {
 				UDS_parse(UDS_GetIsotpLinkRecvBuf(&g_phylink),&out_size);
 				/* Handle physical addressing message */
@@ -187,7 +188,7 @@ void IMI_UDS(void * argument)
 			}
 
 			payload_size = UDS_GetIsotpLinkRecvBufSize(&g_funclink);
-			ret = isotp_receive(&g_funclink, UDS_GetIsotpLinkRecvBuf(&g_funclink), payload_size, &out_size);
+			ret = isotp_receive_ts(&g_funclink, UDS_GetIsotpLinkRecvBuf(&g_funclink), payload_size, &out_size);
 			if (ISOTP_RET_OK == ret) {
 				/* Handle functional addressing message */
 				UDS_parse(UDS_GetIsotpLinkRecvBuf(&g_funclink),&out_size);
@@ -197,7 +198,7 @@ void IMI_UDS(void * argument)
 			}
 
 			payload_size = UDS_GetIsotpLinkRecvBufSize(&g_Can2PtoC1Link);
-			ret = isotp_receive(&g_Can2PtoC1Link, UDS_GetIsotpLinkRecvBuf(&g_Can2PtoC1Link), payload_size, &out_size);
+			ret = isotp_receive_ts(&g_Can2PtoC1Link, UDS_GetIsotpLinkRecvBuf(&g_Can2PtoC1Link), payload_size, &out_size);
 			if (ISOTP_RET_OK == ret) {
 				/* Handle child1 response messages */
 				UDS_parse_response(UDS_GetIsotpLinkRecvBuf(&g_Can2PtoC1Link),&out_size, child1);
@@ -207,7 +208,7 @@ void IMI_UDS(void * argument)
 			}
 
 			payload_size = UDS_GetIsotpLinkRecvBufSize(&g_Can2PtoC2Link);
-			ret = isotp_receive(&g_Can2PtoC2Link, UDS_GetIsotpLinkRecvBuf(&g_Can2PtoC2Link), payload_size, &out_size);
+			ret = isotp_receive_ts(&g_Can2PtoC2Link, UDS_GetIsotpLinkRecvBuf(&g_Can2PtoC2Link), payload_size, &out_size);
 			if (ISOTP_RET_OK == ret) {
 				/* Handle child2 response messages */
 				UDS_parse_response(UDS_GetIsotpLinkRecvBuf(&g_Can2PtoC2Link),&out_size, child2);
@@ -218,10 +219,10 @@ void IMI_UDS(void * argument)
 			break;
 		case child1:
 			/* Poll link to handle multiple frame transmission */
-			isotp_poll(&g_Can2PtoC1Link);
+			isotp_poll_ts(&g_Can2PtoC1Link);
 
 			payload_size = UDS_GetIsotpLinkRecvBufSize(&g_Can2PtoC1Link);
-			ret = isotp_receive(&g_Can2PtoC1Link, UDS_GetIsotpLinkRecvBuf(&g_Can2PtoC1Link), payload_size, &out_size);
+			ret = isotp_receive_ts(&g_Can2PtoC1Link, UDS_GetIsotpLinkRecvBuf(&g_Can2PtoC1Link), payload_size, &out_size);
 			if (ISOTP_RET_OK == ret) {
 				/* Messages are UDS Requests from parent */
 				UDS_parse(UDS_GetIsotpLinkRecvBuf(&g_Can2PtoC1Link),&out_size);
@@ -234,10 +235,10 @@ void IMI_UDS(void * argument)
 
 		case child2:
 			/* Poll link to handle multiple frame transmission */
-			isotp_poll(&g_Can2PtoC2Link);
+			isotp_poll_ts(&g_Can2PtoC2Link);
 
 			payload_size = UDS_GetIsotpLinkRecvBufSize(&g_Can2PtoC2Link);
-			ret = isotp_receive(&g_Can2PtoC2Link, UDS_GetIsotpLinkRecvBuf(&g_Can2PtoC2Link), payload_size, &out_size);
+			ret = isotp_receive_ts(&g_Can2PtoC2Link, UDS_GetIsotpLinkRecvBuf(&g_Can2PtoC2Link), payload_size, &out_size);
 			if (ISOTP_RET_OK == ret) {
 				/* Messages are UDS Requests from parent */
 				UDS_parse(UDS_GetIsotpLinkRecvBuf(&g_Can2PtoC2Link),&out_size);
@@ -829,11 +830,12 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 				fl_message_t message;
 				message.ID = FL_MESS_REQUEST_DOWNLOAD;
 				/* Get a new buffer, and copy data to it */
-				message.p_buffer = UdsFlashProgramming_GetBufferFromPool(FLASH_BUFFER_SMALL);
+				message.p_buffer = UdsFlashProgramming_GetBufferFromPool(*Msg_Size);
 				if(message.p_buffer != NULL)
 				{
 					memcpy(message.p_buffer->data, data, *Msg_Size);
 					message.p_buffer->data_size = *Msg_Size;
+					message.p_buffer->debug = FL_MESS_REQUEST_DOWNLOAD;
 				}
 				else
 				{
@@ -913,7 +915,7 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 				// process data block UDS 985
 				fl_message_t message;
 				/* Get a new buffer, and copy data to it */
-				message.p_buffer = UdsFlashProgramming_GetBufferFromPool(FLASH_BUFFER_LARGE);
+				message.p_buffer = UdsFlashProgramming_GetBufferFromPool(*Msg_Size);
 				if(message.p_buffer != NULL)
 				{
 					message.p_buffer->data_size = *Msg_Size;
@@ -927,6 +929,7 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 					}
 					memcpy(message.p_buffer->data, data, message.p_buffer->data_size);
 					message.ID = FL_MESS_TRANSFER_DATA;
+					message.p_buffer->debug = FL_MESS_TRANSFER_DATA;
 					if (UdsFlashProgramming_SendMessage(&message) == STATUS_SUCCESS ) {
 						// Sequence number wrap to 0 from 0xFF
 						if ( ExpectedTransferDataSequenceNumber == 0xFF) {
@@ -978,12 +981,13 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 
 			fl_message_t message;
 			/* Get a new buffer, and copy data to it */
-			message.p_buffer = UdsFlashProgramming_GetBufferFromPool(FLASH_BUFFER_SMALL);
+			message.p_buffer = UdsFlashProgramming_GetBufferFromPool(*Msg_Size);
 			if(message.p_buffer != NULL)
 			{
 				message.p_buffer->data_size = *Msg_Size;
 				memcpy(message.p_buffer->data, data, message.p_buffer->data_size);
 				message.ID = FL_MESS_TRANSFER_EXIT;
+				message.p_buffer->debug = FL_MESS_TRANSFER_EXIT;
 				if (UdsFlashProgramming_SendMessage(&message) == STATUS_SUCCESS) {
 					NegativeResponseMessage(RequestTransferExit, RequestCorrectRecievedResponsePending);
 				} else {
@@ -1055,7 +1059,7 @@ void WriteDataByIdentifierWriteSWFingerPrint( uint8_t * data, uint16_t * Msg_Siz
 	{
 		fl_message_t message;
 
-		message.p_buffer = UdsFlashProgramming_GetBufferFromPool(FLASH_BUFFER_SMALL);
+		message.p_buffer = UdsFlashProgramming_GetBufferFromPool(*Msg_Size);
 
 		if(message.p_buffer != NULL)
 		{
@@ -1075,6 +1079,7 @@ void WriteDataByIdentifierWriteSWFingerPrint( uint8_t * data, uint16_t * Msg_Siz
 				message.ID = FL_MESS_WRITE_FINGERPRINT;
 				memcpy(message.p_buffer->data, &data[0],*Msg_Size);
 				message.p_buffer->data_size = *Msg_Size;
+				message.p_buffer->debug = FL_MESS_WRITE_FINGERPRINT;
 
 				if (UdsFlashProgramming_SendMessage(&message) == STATUS_SUCCESS) {
 					// send negative response with positive response pending and let flash task handle response
@@ -1154,7 +1159,7 @@ void RoutineControlRoutineEraseMemory( uint8_t * data, uint16_t* Msg_Size  )
 	fl_message_t message;
 
 	/* Get a new buffer, and copy data to it */
-	message.p_buffer = UdsFlashProgramming_GetBufferFromPool(FLASH_BUFFER_SMALL);
+	message.p_buffer = UdsFlashProgramming_GetBufferFromPool(*Msg_Size);
 	message.ID = FL_MESS_CHECK;
 	if(message.p_buffer != NULL)
 	{
@@ -1171,6 +1176,7 @@ void RoutineControlRoutineEraseMemory( uint8_t * data, uint16_t* Msg_Size  )
 
 
 	message.ID = FL_MESS_ERASE;
+	message.p_buffer->debug = FL_MESS_ERASE;
 	if (UdsFlashProgramming_SendMessage(&message) == STATUS_SUCCESS) {
 		//  Negative Response with pending positive response
 		NegativeResponseMessage(RoutineControl,RequestCorrectRecievedResponsePending);
@@ -1223,12 +1229,13 @@ void RoutineControlRoutineCheckMemory( uint8_t * data, uint16_t* Msg_Size  )
 	 * Use large buffer as there may be a signature
 	 */
 	fl_message_t message;
-	message.p_buffer = UdsFlashProgramming_GetBufferFromPool(FLASH_BUFFER_LARGE);
+	message.p_buffer = UdsFlashProgramming_GetBufferFromPool(*Msg_Size);
 	message.ID = FL_MESS_CHECK;
 	if(message.p_buffer != NULL)
 	{
 		memcpy(message.p_buffer->data, data, *Msg_Size);
 		message.p_buffer->data_size = *Msg_Size;
+		message.p_buffer->debug = FL_MESS_CHECK;
 	}
 	else
 	{
@@ -1360,11 +1367,12 @@ void RoutineControlRoutineCheckCompatibilityDependencies( uint8_t * data, uint16
 
 	fl_message_t message;
 	message.ID = FL_MESS_COMPATIBILITY;
-	message.p_buffer = UdsFlashProgramming_GetBufferFromPool(FLASH_BUFFER_SMALL);
+	message.p_buffer = UdsFlashProgramming_GetBufferFromPool(*Msg_Size);
 	if(message.p_buffer != NULL)
 	{
 		memcpy(message.p_buffer->data, data, *Msg_Size);
 		message.p_buffer->data_size = *Msg_Size;
+		message.p_buffer->debug = FL_MESS_COMPATIBILITY;
 		if (UdsFlashProgramming_SendMessage(&message) == STATUS_SUCCESS) {
 			//  Negative Response with pending positive response
 			NegativeResponseMessage(RoutineControl,RequestCorrectRecievedResponsePending);
@@ -1398,7 +1406,7 @@ void PositiveResponseMessageDiagnosticSessionControl(uint8_t SubFunction)
 	buf[4]= 0;
 	buf[5]= 100; // 1000 mSec (lsb = 10mSec)
 	payload_size = 6;
-	ret = isotp_send(mySendLink, buf, payload_size);
+	ret = isotp_send_ts(mySendLink, buf, payload_size);
 	UDS_ReturnIsotpLinkSendBuf( mySendLink);
 }
 
@@ -1412,7 +1420,7 @@ void PositiveResponseMessageSecurityAccessWithSeed(uint8_t SubFunction, uint16_t
 	buf[2] = (uint8_t)((Seed & 0xFF00) >> 8) ;
 	buf[3] = (uint8_t)((Seed & 0x00FF)) ;
 	payload_size = 4;
-	ret = isotp_send(mySendLink, buf, payload_size);
+	ret = isotp_send_ts(mySendLink, buf, payload_size);
 	UDS_ReturnIsotpLinkSendBuf( mySendLink);
 }
 
@@ -1431,7 +1439,7 @@ void PositiveResponseMessageBootloaderSecurityAccessWithSeed(uint8_t SubFunction
 	buf[8] = (uint8_t)((Seed & 0x000000000000FF00) >>  8);
 	buf[9] = (uint8_t)((Seed & 0x00000000000000FF) >>  0);
 	payload_size = 10;
-	ret = isotp_send(mySendLink, buf, payload_size);
+	ret = isotp_send_ts(mySendLink, buf, payload_size);
 	UDS_ReturnIsotpLinkSendBuf( mySendLink);
 }
 
@@ -1444,7 +1452,7 @@ void PositiveResponseMessageWriteDataByIdentifier( uint16_t dataIdentifier)
 	buf[1] = (uint8_t)((dataIdentifier & 0xFF00) >> 8) ;
 	buf[2] = (uint8_t)((dataIdentifier & 0x00FF)) ;
 	payload_size = 3;
-	ret = isotp_send(mySendLink, buf, payload_size);
+	ret = isotp_send_ts(mySendLink, buf, payload_size);
 	UDS_ReturnIsotpLinkSendBuf( mySendLink);
 }
 
@@ -1463,7 +1471,7 @@ void PositiveResponseMessageReadDataByIdentifier( uint16_t dataIdentifier, uint8
 	}
 	memcpy(&buf[3],data,dataSize);
 	payload_size = 3 + dataSize;
-	ret = isotp_send(mySendLink, buf, payload_size);
+	ret = isotp_send_ts(mySendLink, buf, payload_size);
 	UDS_ReturnIsotpLinkSendBuf( mySendLink);
 }
 
@@ -1486,7 +1494,7 @@ void PositiveResponseMessageRoutineControl( uint8_t subFunction, uint16_t routin
 			buf[payload_size++] = status[i];
 		}
 	}
-	ret = isotp_send(mySendLink, buf, payload_size);
+	ret = isotp_send_ts(mySendLink, buf, payload_size);
 	UDS_ReturnIsotpLinkSendBuf( mySendLink);
 }
 
@@ -1520,7 +1528,7 @@ void PositiveResponseMessageDownloadRequest( void )
 		buf[payload_size++] = (uint8_t)((MaxBlockLength >> shift) & 0xFF);
 		shift -= 8;
 	}
-	ret = isotp_send(mySendLink, buf, payload_size);
+	ret = isotp_send_ts(mySendLink, buf, payload_size);
 	UDS_ReturnIsotpLinkSendBuf( mySendLink);
 }
 
@@ -1541,7 +1549,7 @@ void PositiveResponseMessageTransferData( uint8_t SequenceNumber, uint8_t * data
 			buf[payload_size++] = data[i];
 		}
 	}
-	ret = isotp_send(mySendLink, buf, payload_size);
+	ret = isotp_send_ts(mySendLink, buf, payload_size);
 	UDS_ReturnIsotpLinkSendBuf( mySendLink);
 }
 void PositiveResponseMessageTransferExit( void )
@@ -1550,7 +1558,7 @@ void PositiveResponseMessageTransferExit( void )
 	// requirements UDS 1029
 	buf[0]= 0x77;
 	payload_size = 1;
-	ret = isotp_send(mySendLink, buf, payload_size);
+	ret = isotp_send_ts(mySendLink, buf, payload_size);
 	UDS_ReturnIsotpLinkSendBuf( mySendLink);
 }
 
@@ -1562,7 +1570,7 @@ void NegativeResponseMessage( uint8_t SubFunction, uint8_t ResponseCode)
 	buf[1]= SubFunction;
 	buf[2]= ResponseCode;
 	payload_size = 3;
-	ret = isotp_send(mySendLink, buf, payload_size);
+	ret = isotp_send_ts(mySendLink, buf, payload_size);
 	UDS_ReturnIsotpLinkSendBuf( mySendLink);
 }
 
@@ -1572,7 +1580,7 @@ void PositiveResponseMessageSimple(uint8_t ServiceID, uint8_t SubFunction)
 	buf[0]= ServiceID;
 	buf[1]= SubFunction;
 	payload_size = 2;
-	ret = isotp_send(mySendLink, buf, payload_size);
+	ret = isotp_send_ts(mySendLink, buf, payload_size);
 	UDS_ReturnIsotpLinkSendBuf( mySendLink);
 }
 
@@ -1677,7 +1685,9 @@ void checkAndSendRestartMessage()
 static volatile bool child1Response = false;
 static volatile bool child2Response = false;
 static volatile int  missedMessages = 0;
+#ifdef FLASHLOADER
 extern volatile bool StartTest;
+#endif
 
 /* UDS Parser for UDS response coming from children
 *
@@ -1702,7 +1712,9 @@ void	UDS_parse_response (uint8_t * data, uint16_t *Msg_Size, WhatAmI_states chil
 	{
 	// debug use tester present to kick off test task, this is used for debug
 	case TesterPresent:
+#ifdef FLASHLOADER
 		StartTest = true;
+#endif
 		break;
 	case DiagnosticSessionControlRSI:
 		break;
@@ -1796,11 +1808,12 @@ void	UDS_parse_response (uint8_t * data, uint16_t *Msg_Size, WhatAmI_states chil
 #ifdef FLASHLOADER
 	if ( message.ID != FL_MESS_NO_MESS) {
 		message.child = child;
-		message.p_buffer = UdsFlashProgramming_GetBufferFromPool(FLASH_BUFFER_SMALL);
+		message.p_buffer = UdsFlashProgramming_GetBufferFromPool(*Msg_Size);
 		if(message.p_buffer != NULL)
 		{
 			memcpy(message.p_buffer->data, data, *Msg_Size);
 			message.p_buffer->data_size = *Msg_Size;
+			message.p_buffer->debug = message.ID;
 			UdsFlashProgramming_SendMessage(&message);
 		} else {
 			/* buffer wasn't available */
@@ -1923,7 +1936,7 @@ void sendKeyToChild_16(uint8_t subFunction, uint32_t key, WhatAmI_states child)
 	buf[3]= (uint8_t)((key&0x00FF) >>  0);
 	payload_size = 4;
 
-	isotp_send(childLink, buf, payload_size);
+	isotp_send_ts(childLink, buf, payload_size);
 	UDS_ReturnIsotpLinkSendBuf( childLink);
 }
 

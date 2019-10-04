@@ -47,8 +47,8 @@ MemoryIndexMap fl_MemoryIndexMap[MEMORY_INDEX_MAP_SIZE] = {
 // Flash-1028: The Flashloader shall provide a diagnostic communication input buffer size of at least 4094 Byte.
 #define BUFFER_LARGE_SIZE 4096
 #define BUFFER_SMALL_SIZE 128
-#define BUFFERS_IN_LARGE_POOL	1		// 1 needed for receiving UDS messages
-#define BUFFERS_IN_SMALL_POOL	4       // up to for are needed to handle responses from children
+#define BUFFERS_IN_LARGE_POOL	1		// 1 needed for receiving UDS data transfer messages
+#define BUFFERS_IN_SMALL_POOL	8       // used by most others UDS messages and responses
 #define BUFFERS_IN_POOL	BUFFERS_IN_LARGE_POOL + BUFFERS_IN_SMALL_POOL
 #define BUFFER_STATUS_FREE   1
 #define BUFFER_STATUS_INUSE  0
@@ -158,6 +158,7 @@ void checkMemoryCRC(uint16_t numberCRCBytes);
  * Return: 	none
  * Notes: 	Execute check for received messages for flash processing
  */
+volatile static int debug_count_ID = 0;
 void UdsFlashProgramming_main(void * argument)
 {
 	eFL_MESSAGE_ID_t currentMessage = FL_MESS_NO_MESS;
@@ -193,6 +194,10 @@ void UdsFlashProgramming_main(void * argument)
 			numMessages++;
 			currentMessage = messageIn.ID;
 			isMessageConsumed = false;
+			if (messageIn.ID == FL_MESS_RSI_TRANSFER_EXIT)
+			{
+				debug_count_ID++;
+			}
 		}
 		else
 		{
@@ -243,9 +248,11 @@ void UdsFlashProgramming_main(void * argument)
 			case FL_STATE_IDLE:
 			{
 				waitTime = IDLE_WAIT_TIME_MS;
+				bool isMessageWriteFP = false;
 				if(currentMessage == FL_MESS_WRITE_FINGERPRINT)
 				{
 					isMessageConsumed = true;
+					isMessageWriteFP = true;
 					// hold on to buffer until chidren are done
 					dataBufferWriteFP = messageIn.p_buffer;
 					memcpy(FingerPrint,&messageIn.p_buffer->data[3], sizeof(FingerPrint_t));
@@ -266,53 +273,61 @@ void UdsFlashProgramming_main(void * argument)
 					}
 				}
 
-				if (waitForChildResponses)
+				// Handle Child responses
+				if(currentMessage == FL_MESS_RSI_WRITE_FINGERPRINT)
 				{
-					if(currentMessage == FL_MESS_RSI_WRITE_FINGERPRINT)
-					{
-						isMessageConsumed = true;
-						numberPositiveChildResponsesReceived++;
-					}
+					isMessageConsumed = true;
+					isMessageWriteFP = true;
+					numberPositiveChildResponsesReceived++;
+					// release buffer from response
+					UdsFlashProgramming_ReturnBufferToPool(messageIn.p_buffer);
+				}
 
-					if(  (currentMessage == FL_MESS_RSI_NEGATIVE_RESPONSE)
-					  && (messageIn.p_buffer->data[1] == WriteDataByIdentifier) )
+				if(  (currentMessage == FL_MESS_RSI_NEGATIVE_RESPONSE)
+				  && (messageIn.p_buffer->data[1] == WriteDataByIdentifier) )
+				{
+					isMessageConsumed = true;
+					isMessageWriteFP = true;
+					if (messageIn.p_buffer->data[2] != RequestCorrectRecievedResponsePending)
 					{
-						isMessageConsumed = true;
-						if (messageIn.p_buffer->data[2] != RequestCorrectRecievedResponsePending)
+						numberNegativeChildResponsesReceived++;
+						if (messageIn.child == child1)
 						{
-							numberNegativeChildResponsesReceived++;
-							if (messageIn.child == child1)
-							{
-								child1ResponseCode = messageIn.p_buffer->data[2];
-							}
-							if (messageIn.child == child2)
-							{
-								child2ResponseCode = messageIn.p_buffer->data[2];
-							}
+							child1ResponseCode = messageIn.p_buffer->data[2];
 						}
-						// release buffer from response
-						UdsFlashProgramming_ReturnBufferToPool(messageIn.p_buffer);
+						if (messageIn.child == child2)
+						{
+							child2ResponseCode = messageIn.p_buffer->data[2];
+						}
 					}
+					// release buffer from response
+					UdsFlashProgramming_ReturnBufferToPool(messageIn.p_buffer);
+				}
 
-					if((numberPositiveChildResponsesReceived + numberNegativeChildResponsesReceived) >= UDS_numberOfChildrenPresent())
+				if((numberPositiveChildResponsesReceived + numberNegativeChildResponsesReceived) >= UDS_numberOfChildrenPresent())
+				{
+					waitForChildResponses = false;
+				}
+
+				if ((isMessageWriteFP == true) && (waitForChildResponses == false))
+				{
+
+					if (numberPositiveChildResponsesReceived >= UDS_numberOfChildrenPresent())
 					{
-						if (numberPositiveChildResponsesReceived >= UDS_numberOfChildrenPresent())
-						{
-							currentState = FL_STATE_READY_FOR_ERASE;
-							PositiveResponseMessageWriteDataByIdentifier( WriteSWFingerPrint);
-							waitForChildResponses = false;
-						} else {
-							uint8_t errorCode = child1ResponseCode;
-							if (errorCode == RequestCorrectRecievedResponsePending)
-							{
-								errorCode = child2ResponseCode;
-							}
-							NegativeResponseMessage(WriteDataByIdentifier, errorCode);
-						}
-						// Children are done with message release the buffer
+						currentState = FL_STATE_READY_FOR_ERASE;
+						PositiveResponseMessageWriteDataByIdentifier( WriteSWFingerPrint);
 						waitForChildResponses = false;
-						UdsFlashProgramming_ReturnBufferToPool(dataBufferWriteFP );
+					} else {
+						uint8_t errorCode = child1ResponseCode;
+						if (errorCode == RequestCorrectRecievedResponsePending)
+						{
+							errorCode = child2ResponseCode;
+						}
+						NegativeResponseMessage(WriteDataByIdentifier, errorCode);
 					}
+					// Children are done with message release the buffer
+					waitForChildResponses = false;
+					UdsFlashProgramming_ReturnBufferToPool(dataBufferWriteFP );
 
 				}
 			}
@@ -499,9 +514,11 @@ void UdsFlashProgramming_main(void * argument)
 
 			case FL_STATE_READY_FOR_PROGRAMMING:
 			{
+				bool downloadMessage = false;
 				if(currentMessage == FL_MESS_REQUEST_DOWNLOAD)
 				{
 					isMessageConsumed = true;
+					downloadMessage = true;
 					udsProcessDownLoadRequestMessage();
 				}
 
@@ -509,6 +526,7 @@ void UdsFlashProgramming_main(void * argument)
 				if(currentMessage == FL_MESS_RSI_REQUEST_DOWNLOAD)
 				{
 					isMessageConsumed = true;
+					downloadMessage = true;
 					numberPositiveChildResponsesReceived++;
 					// Release buffer for response
 					UdsFlashProgramming_ReturnBufferToPool(messageIn.p_buffer);
@@ -518,6 +536,7 @@ void UdsFlashProgramming_main(void * argument)
 				  && (messageIn.p_buffer->data[1] == RequestDownload) )
 				{
 					isMessageConsumed = true;
+					downloadMessage = true;
 					if (messageIn.p_buffer->data[2] != RequestCorrectRecievedResponsePending)
 					{
 						numberNegativeChildResponsesReceived++;
@@ -539,7 +558,7 @@ void UdsFlashProgramming_main(void * argument)
 					waitForChildResponses = false;
 				}
 
-				if (waitForChildResponses == false)
+				if (( downloadMessage == true) && (waitForChildResponses == false) )
 				{
 					if (numberPositiveChildResponsesReceived >= UDS_numberOfChildrenPresent())
 					{
@@ -1118,8 +1137,6 @@ static void udsProcessDownLoadRequestMessage ( void )
 	} else {
 		// children and main_ecp w/o children don't need to wait
 		waitForChildResponses = false;
-		// Children send positive with out waiting
-		PositiveResponseMessageDownloadRequest();
 		// move on to next state
 		currentState = FL_STATE_WAIT_FOR_TRANSFER_DATA;
 		// no need to hold on to message buffer release it
@@ -1270,6 +1287,7 @@ bool UdsFlashProgramming_EraseComplete( void )
  * Return: 	STATUS_SUCCESS if success, STATUS_ERROR if message couldn't be set
  * Notes: 	The message is copied upon success
  */
+volatile static int udsfl_missedMessages = 0;
 int UdsFlashProgramming_SendMessage(fl_message_t* message)
 {
 	int ret_val = STATUS_ERROR; // assume failure
@@ -1279,7 +1297,11 @@ int UdsFlashProgramming_SendMessage(fl_message_t* message)
 			ret_val = STATUS_SUCCESS;
 			// use task delay to give UdsFlashProgram task chance to run and process message
 			vTaskDelay(1);
+		} else {
+			udsfl_missedMessages++;
 		}
+	} else {
+		udsfl_missedMessages++;
 	}
 	return ret_val;
 }
@@ -1301,7 +1323,6 @@ static void UdsFlashProgramming_BufferPoolInit ( void )
 			bufferPoolFree[p] = BUFFER_STATUS_FREE;
 			bufferPool[p].buffer_size = BUFFER_LARGE_SIZE;
 			bufferPool[p].data_size = 0;
-			bufferPool[p].status = BUFFER_STATUS_FREE;
 			bufferPool[p].data = &(bufferPoolDataLarge[i*BUFFER_LARGE_SIZE]);
 			p++;
 		}
@@ -1309,7 +1330,6 @@ static void UdsFlashProgramming_BufferPoolInit ( void )
 			bufferPoolFree[p] = BUFFER_STATUS_FREE;
 			bufferPool[p].buffer_size = BUFFER_SMALL_SIZE;
 			bufferPool[p].data_size = 0;
-			bufferPool[p].status = BUFFER_STATUS_FREE;
 			bufferPool[p].data = &(bufferPoolDataSmall[i*BUFFER_SMALL_SIZE]);
 			p++;
 		}
@@ -1321,26 +1341,25 @@ static void UdsFlashProgramming_BufferPoolInit ( void )
 /* API call to get buffer from buffer pool
 *
  * Function: UdsFlashProgramming_GetBufferFromPool
- * Input: 	none
+ * Input: 	size - size of data to store in buffer
  * Return: 	pointer to buffer or NULL if none
  * Notes:
  */
 volatile int numberBufferNotFound = 0;
-data_buffer_t * UdsFlashProgramming_GetBufferFromPool ( data_buffer_type_t type )
+data_buffer_t * UdsFlashProgramming_GetBufferFromPool ( uint16_t  size)
 {
 	data_buffer_t * buffer = NULL;
-	uint16_t buffer_size = BUFFER_LARGE_SIZE; /* assume large buffer */
+	uint16_t buffer_size = BUFFER_SMALL_SIZE; /* assume small buffer */
 
-	if (type == FLASH_BUFFER_SMALL) {
-		buffer_size = BUFFER_SMALL_SIZE;
+	if (size > BUFFER_SMALL_SIZE) {
+		buffer_size = BUFFER_LARGE_SIZE;
 	}
 
 	if (bufferPoolInitialized) {
 		if (xSemaphoreTake(bufferMutex, portMAX_DELAY) == pdTRUE ) {
 			for (int i=0; i <BUFFERS_IN_POOL; i++) {
-				if ( (bufferPoolFree[i] == BUFFER_STATUS_FREE ) && (bufferPool[i].buffer_size = buffer_size)){
+				if ( (bufferPoolFree[i] == BUFFER_STATUS_FREE ) && (bufferPool[i].buffer_size == buffer_size)){
 					bufferPoolFree[i] = BUFFER_STATUS_INUSE;
-					bufferPool[i].status = BUFFER_STATUS_INUSE;
 					buffer = &bufferPool[i];
 					bufferPool[i].data_size = 0;
 					break;
@@ -1369,7 +1388,6 @@ void UdsFlashProgramming_ReturnBufferToPool ( data_buffer_t * buffer )
 		if (xSemaphoreTake(bufferMutex, portMAX_DELAY) == pdTRUE ) {
 			for (int i=0; i <BUFFERS_IN_POOL; i++) {
 				if ( &bufferPool[i] == buffer ) {
-					bufferPool[i].status = BUFFER_STATUS_FREE;
 					bufferPoolFree[i] = BUFFER_STATUS_FREE;
 				}
 			}

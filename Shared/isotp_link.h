@@ -98,5 +98,11 @@ uint8_t * UDS_GetIsotpLinkRecvBuf(IsoTpLink * link);
 void UDS_ReturnIsotpLinkRecvBuf(IsoTpLink * link);
 int isotpSendToChild(WhatAmI_states child, const uint8_t * buf, uint16_t size);
 
+// thread safe isotp calls
+void isotp_poll_ts(IsoTpLink *link);
+int isotp_send_ts(IsoTpLink *link, const uint8_t payload[], uint16_t size);
+int isotp_send_with_id_ts(IsoTpLink *link, uint32_t id, const uint8_t payload[], uint16_t size);
+int isotp_receive_ts(IsoTpLink *link, uint8_t *payload, const uint16_t payload_size, uint16_t *out_size);
+void isotp_on_can_message_ts(IsoTpLink *link, uint8_t *data, uint8_t len);
 
 #endif /* SHARED_ISOTP_LINK_H_ */

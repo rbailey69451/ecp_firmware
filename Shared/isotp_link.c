@@ -9,6 +9,7 @@
 #include "FreeRtos.h"
 #include "task.h"
 #include "queue.h"
+#include "semphr.h"
 #include "ECP_UDS.h"
 #include "CAN1.h"
 #include "CAN2.h"
@@ -24,6 +25,12 @@
 /* Alloc IsoTpLink statically in RAM */
 IsoTpLink g_phylink, g_funclink;
 IsoTpLink g_Can2PtoC1Link, g_Can2PtoC2Link;
+
+SemaphoreHandle_t g_phylinkMutex = NULL;
+SemaphoreHandle_t g_funclinkMutex = NULL;
+SemaphoreHandle_t g_Can2PtoC1LinkMutex = NULL;
+SemaphoreHandle_t g_Can2PtoC2LinkMutex = NULL;
+
 
 /* manage buffer space locally and allow access to buffer pointer and size through access functions */
 /* Allocate send and receive buffer statically in RAM */
@@ -159,6 +166,11 @@ void	isotpInit() {
 		UDS_ReturnIsotpLinkRecvBuf(&g_Can2PtoC2Link);
 	}
 
+	// initial mutes for links after links are initialized
+	g_phylinkMutex = xSemaphoreCreateMutex();
+	g_funclinkMutex = xSemaphoreCreateMutex();
+	g_Can2PtoC1LinkMutex = xSemaphoreCreateMutex();
+	g_Can2PtoC2LinkMutex = xSemaphoreCreateMutex();
 
     /*
      * ms timer for ISO-TP
@@ -251,6 +263,11 @@ int UDS_GetIsotpLinkSendBufSize(IsoTpLink * link)
 uint8_t * UDS_GetIsotpLinkSendBuf(IsoTpLink * link)
 {
 	uint8_t * buf = NULL;
+	while ( link->send_status == ISOTP_SEND_STATUS_INPROGRESS)
+	{
+		// if link is busy sending wait
+		vTaskDelay(1);
+	}
 	if (link == &g_phylink) {
 		// use semaphore to serialize access to buffer and hence sending messages
 		// helps make messages thread safe
@@ -384,7 +401,8 @@ void UDS_ReturnIsotpLinkRecvBuf(IsoTpLink * link)
  *          buf - pointer to UDS message
  *          size - size of UDS message
  * Return: 	0 if success, 1 if failed to send message
- * Notes:
+ * Notes:  caller needs to hold on to buffer until child is done.
+ *         this can be done by waiting for child responses.
  */
 int isotpSendToChild(WhatAmI_states child, const uint8_t * buf, uint16_t size)
 {
@@ -444,22 +462,24 @@ void isotpSendToChildrenTask(void * argument)
 			/* wait if either child is busy sending */
 			while (g_Can2PtoC1Link.send_status == ISOTP_SEND_STATUS_INPROGRESS )
 				{
-				vTaskDelay(pdMS_TO_TICKS(5));
+				isotp_poll_ts(&g_Can2PtoC1Link);
+				vTaskDelay(pdMS_TO_TICKS(1));
 				}
 			while (g_Can2PtoC2Link.send_status == ISOTP_SEND_STATUS_INPROGRESS )
 				{
-				vTaskDelay(pdMS_TO_TICKS(5));
+				isotp_poll_ts(&g_Can2PtoC2Link);
+				vTaskDelay(pdMS_TO_TICKS(1));
 				}
 
 			if ( (messageIn.child == child1) &&
 				 (UDS_isChild1Present() || (messageIn.NoChildCheck == true)) )
 			{
-				isotp_send(&g_Can2PtoC1Link, messageIn.buf, messageIn.size);
+				isotp_send_ts(&g_Can2PtoC1Link, messageIn.buf, messageIn.size);
 			}
 			if ( (messageIn.child == child2) &&
 				 (UDS_isChild2Present() || (messageIn.NoChildCheck == true)) )
 			{
-				isotp_send(&g_Can2PtoC2Link, messageIn.buf, messageIn.size);
+				isotp_send_ts(&g_Can2PtoC2Link, messageIn.buf, messageIn.size);
 				vTaskDelay(1);
 			}
 
@@ -471,5 +491,187 @@ void isotpSendToChildrenTask(void * argument)
 		}
 
 	}
+}
+
+/* the ISO-TP stack uses the link structure to handle the link control. Since this link Structure is
+ * passed to every isotp call it makes the isotp call not task safe, since the isotp calls are called
+ * from several tasks.
+ *
+ * To make the calls task safe a mutex is placed around the link structure. Each call to a task safe function
+ * will attempt to get that link's mutex. If successful the isotp function call is made.
+ *
+ * A 100 mSec timeoout is chosen since it is expected that any task blocked will be unblock in a few mSec at best.
+ *
+ */
+
+
+/* private Function to Get Mutex handle for ISO-TP link
+ *
+ * Function: getLinkMutexHandle
+ * Input: 	link - pointer to isotp link
+ *
+ * Return: 	Mutex handle for that link, NULL if not found.
+ *
+ * Notes:
+ */
+static SemaphoreHandle_t getLinkMutexHandle(IsoTpLink *link)
+{
+	if (link == &g_phylink ) return g_phylinkMutex;
+	if (link == &g_funclink ) return g_funclinkMutex;
+	if (link == &g_Can2PtoC1Link ) return g_Can2PtoC1LinkMutex;
+	if (link == &g_Can2PtoC2Link ) return g_Can2PtoC2LinkMutex;
+	return NULL;
+}
+
+
+/* Private function to take Mutex for ISO-TP link
+ *
+ * Function: takeLinkMutex
+ * Input: 	link - pointer to isotp link
+ *
+ * Return: 	pdTRUE if Mutex is taken, pdFALSE if not.
+ *
+ * Notes:
+ */
+static BaseType_t takeLinkMutex (IsoTpLink *link)
+{
+	SemaphoreHandle_t mutexHandle = getLinkMutexHandle(link);
+
+	if (mutexHandle != NULL)
+	{
+		return xSemaphoreTake(mutexHandle,pdMS_TO_TICKS(100));
+	}
+
+	return pdFALSE;
+}
+
+/* Private function to give Mutex for ISO-TP link
+ *
+ * Function: giveLinkMutex
+ * Input: 	link - pointer to isotp link
+ *
+ * Return: 	pdTRUE if Mutex is given, pdFALSE if not.
+ *
+ * Notes:
+ */
+static BaseType_t giveLinkMutex (IsoTpLink *link)
+{
+	SemaphoreHandle_t mutexHandle = getLinkMutexHandle(link);
+
+	if (mutexHandle != NULL)
+	{
+		return xSemaphoreGive(mutexHandle);
+	}
+
+	return pdFALSE;
+}
+
+/* thread safe wrapper for iostp_poll
+ *
+ * Function: isotp_poll_ts
+ * Input: 	link - pointer to isotp link
+ *
+ * Return: none.
+ *
+ * Notes:
+ */
+void isotp_poll_ts(IsoTpLink *link)
+{
+	if ( takeLinkMutex(link) == pdTRUE )
+	{
+		isotp_poll(link);
+		giveLinkMutex(link);
+	}
+}
+
+/* thread safe wrapper for isotp_on_can_message
+ *
+ * Function: isotp_on_can_message_ts
+ * Input: 	link - pointer to isotp link
+ *          data - pointer to received data
+ *          len  - length of data
+ *
+ * Return: none.
+ *
+ * Notes:
+ */
+void isotp_on_can_message_ts(IsoTpLink *link, uint8_t *data, uint8_t len)
+{
+	if ( takeLinkMutex(link) == pdTRUE )
+	{
+		isotp_on_can_message(link, data, len);
+		giveLinkMutex(link);
+	}
+}
+
+/* thread safe wrapper for isotp_send
+ *
+ * Function: isotp_send_ts
+ * Input: 	link    - pointer to isotp link
+ *          payload - pointer to received data
+ *          size    - length of data
+ *
+ * Return: none.
+ *
+ * Notes:
+ */
+int isotp_send_ts(IsoTpLink *link, const uint8_t payload[], uint16_t size)
+{
+	int ret_val = ISOTP_RET_TIMEOUT;
+	if ( takeLinkMutex(link) == pdTRUE )
+	{
+		ret_val = isotp_send(link, payload, size);
+		giveLinkMutex(link);
+	}
+
+	return ret_val;
+}
+
+/* thread safe wrapper for isotp_send_with_id
+ *
+ * Function: isotp_send_with_id_ts
+ * Input: 	link    - pointer to isotp link
+ *          id      - id
+ *          payload - pointer to received data
+ *          size    - length of data
+ *
+ * Return: none.
+ *
+ * Notes:
+ */
+int isotp_send_with_id_ts(IsoTpLink *link, uint32_t id, const uint8_t payload[], uint16_t size)
+{
+	int ret_val = ISOTP_RET_TIMEOUT;
+	if ( takeLinkMutex(link) == pdTRUE )
+	{
+		ret_val = isotp_send_with_id(link, id, payload, size);
+		giveLinkMutex(link);
+	}
+
+	return ret_val;
+}
+
+/* thread safe wrapper for isotp_receive
+ *
+ * Function: isotp_receive_ts
+ * Input: 	link    - pointer to isotp link
+ *          payload - pointer to received data
+ *          size    - length of payload buffer
+ *          out_size- size of data returned
+ *
+ * Return: none.
+ *
+ * Notes:
+ */
+int isotp_receive_ts(IsoTpLink *link, uint8_t *payload, const uint16_t payload_size, uint16_t *out_size)
+{
+	int ret_val = ISOTP_RET_TIMEOUT;
+	if ( takeLinkMutex(link) == pdTRUE )
+	{
+		ret_val = isotp_receive(link, payload, payload_size, out_size);
+		giveLinkMutex(link);
+	}
+
+	return ret_val;
 }
 

@@ -25,6 +25,7 @@
 #include "IMI_NM.h"
 #include "ECP_UDS.h"
 #include "utilities.h"
+#include "isotp_link.h"
 
 /*--Defines--*/
 
@@ -297,26 +298,26 @@ void CAN2_RecieveMessage(void * parameters)
 		if(messageStruct.messageID == PARENT_CHILD1_ID)
 		{
 			if (WhoAmI == child1 ) {
-				isotp_on_can_message(&g_Can2PtoC1Link, (uint8_t*)&recievedData.data, 8);
+				isotp_on_can_message_ts(&g_Can2PtoC1Link, (uint8_t*)&recievedData.data, 8);
 			}
 		}
 		if(messageStruct.messageID == PARENT_CHILD2_ID)
 		{
 			if (WhoAmI == child2 ) {
-				isotp_on_can_message(&g_Can2PtoC2Link, (uint8_t*)&recievedData.data, 8);
+				isotp_on_can_message_ts(&g_Can2PtoC2Link, (uint8_t*)&recievedData.data, 8);
 			}
 		}
 		else if(messageStruct.messageID == CHILD1_PARENT_ID)
 		{
 
 			if (WhoAmI == main_ecp) {
-				isotp_on_can_message(&g_Can2PtoC1Link, (uint8_t*)&recievedData.data, 8);
+				isotp_on_can_message_ts(&g_Can2PtoC1Link, (uint8_t*)&recievedData.data, 8);
 			}
 		}
 		else if(messageStruct.messageID == CHILD2_PARENT_ID)
 		{
 			if (WhoAmI == main_ecp) {
-				isotp_on_can_message(&g_Can2PtoC2Link, (uint8_t*)&recievedData.data, 8);
+				isotp_on_can_message_ts(&g_Can2PtoC2Link, (uint8_t*)&recievedData.data, 8);
 			}
 		}
 		else if(messageStruct.messageID == IMI_ID_04 && WhoAmI == child1 )	//child 1

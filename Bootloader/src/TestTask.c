@@ -16,6 +16,7 @@
 #include "FreeRTOS.h"
 #include "task.h"
 #include "isotp_user.h"
+#include "isotp_link.h"
 
 //#include "SEGGER_RTT.h"
 
@@ -140,7 +141,7 @@ void TestTask_main(void * argument)
 		UdsMessage.data[p++] = TesterPresentRSI;
 		UdsMessage.data[p++] = 0x0;
 		UdsMessage.size = p;
-		isotp_send(&g_Can2PtoC1Link, UdsMessage.data, UdsMessage.size);
+		isotp_send_ts(&g_Can2PtoC1Link, UdsMessage.data, UdsMessage.size);
 	}
 	if (WhoAmI == child2) {
 		// Let Main_ecp know child is present
@@ -148,7 +149,7 @@ void TestTask_main(void * argument)
 		UdsMessage.data[p++] = TesterPresentRSI;
 		UdsMessage.data[p++] = 0x0;
 		UdsMessage.size = p;
-		isotp_send(&g_Can2PtoC2Link, UdsMessage.data, UdsMessage.size);
+		isotp_send_ts(&g_Can2PtoC2Link, UdsMessage.data, UdsMessage.size);
 
 		while (StartChild == false);
 		// tell Main_ecp to start test
@@ -156,7 +157,7 @@ void TestTask_main(void * argument)
 		UdsMessage.data[p++] = TesterPresent;
 		UdsMessage.data[p++] = 0x0;
 		UdsMessage.size = p;
-		isotp_send(&g_Can2PtoC2Link, UdsMessage.data, UdsMessage.size);
+		isotp_send_ts(&g_Can2PtoC2Link, UdsMessage.data, UdsMessage.size);
 	}
 #endif
 
@@ -165,7 +166,19 @@ void TestTask_main(void * argument)
 	}
 
 	// wait for a start flag from a child
-	while (StartTest == false);
+	while (StartTest == false)
+	{
+		p = 0;
+		vTaskDelay(pdMS_TO_TICKS(3000));
+		UdsMessage.data[p++] = TesterPresent;
+		UdsMessage.data[p++] = 0x0;
+		UdsMessage.size = p;
+
+		isotp_send_ts(&g_Can2PtoC1Link, UdsMessage.data, UdsMessage.size);
+
+		isotp_send_ts(&g_Can2PtoC2Link, UdsMessage.data, UdsMessage.size);
+
+	}
 
 
 	// UDS_PARSE test code
