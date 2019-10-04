@@ -23,15 +23,23 @@ extern struct discreteInputStates inputStates;
 
 
 /*--Code--*/
+ActiveDiagnosticStatusOfECU_states	utillities_Get_StatusOfECU_states ()
+{
 
-WhatAmI_states	utillities_GetEcpBankId ()
+	return ActiveDiagnosticStatusOfECU;
+}
 
-
+void	utillities_Set_StatusOfECU_states (ActiveDiagnosticStatusOfECU_states ActiveDiagnosticStatusOfECU1)
 {
 	WhatAmI_states	whoami;
+	ActiveDiagnosticStatusOfECU = ActiveDiagnosticStatusOfECU1;
+}
 
+
+WhatAmI_states	utillities_GetEcpBankId ()
+{
+	WhatAmI_states	whoami;
 	whoami = DontKnow;
-
 	if (inputStates.input_6==LOW)
 	{
 		whoami = child2;
@@ -44,7 +52,6 @@ WhatAmI_states	utillities_GetEcpBankId ()
 	{
 		whoami = main_ecp;
 	}
-
 
 	return whoami;
 }
