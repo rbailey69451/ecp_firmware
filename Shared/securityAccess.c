@@ -83,14 +83,14 @@ void securityAccess_Init()
 	ConfigSettings_SetExtraSeedValueForRand(rand());
 
 	/*SA_PROTECTED_ENGINEERING_ACCESS*/
-	AccessTypes[SA_PROTECTED_ENGINEERING_ACCESS].isSupported=false;
+	AccessTypes[SA_PROTECTED_ENGINEERING_ACCESS].isSupported=true;
 	AccessTypes[SA_PROTECTED_ENGINEERING_ACCESS].isAccess_EngineeringDevelopment=true;
 	AccessTypes[SA_PROTECTED_ENGINEERING_ACCESS].isAccess_ManufacturingProduction=false;
 	AccessTypes[SA_PROTECTED_ENGINEERING_ACCESS].isAccess_Service=false;
 	AccessTypes[SA_PROTECTED_ENGINEERING_ACCESS].isAccess_Other=false;
-	AccessTypes[SA_PROTECTED_ENGINEERING_ACCESS].Key_a=0;
+	AccessTypes[SA_PROTECTED_ENGINEERING_ACCESS].Key_a=0xA806;
 	AccessTypes[SA_PROTECTED_ENGINEERING_ACCESS].Key_b=0;
-	AccessTypes[SA_PROTECTED_ENGINEERING_ACCESS].Key_c=0;
+	AccessTypes[SA_PROTECTED_ENGINEERING_ACCESS].Key_c=0x91DB;
 	AccessTypes[SA_PROTECTED_ENGINEERING_ACCESS].formula=1;
 
 	AccessTypes[SA_ANTI_THEFT_ECU_INITALIZATION].isSupported=false;
@@ -103,7 +103,7 @@ void securityAccess_Init()
 	AccessTypes[SA_ANTI_THEFT_ECU_INITALIZATION].Key_c=0;
 	AccessTypes[SA_ANTI_THEFT_ECU_INITALIZATION].formula=1;
 
-	AccessTypes[SA_ECU_FLASH_MEMORY_REPROGRAMMING_FOR_SLP9].isSupported=true;
+	AccessTypes[SA_ECU_FLASH_MEMORY_REPROGRAMMING_FOR_SLP9].isSupported=false;
 	AccessTypes[SA_ECU_FLASH_MEMORY_REPROGRAMMING_FOR_SLP9].isAccess_EngineeringDevelopment=true;
 	AccessTypes[SA_ECU_FLASH_MEMORY_REPROGRAMMING_FOR_SLP9].isAccess_ManufacturingProduction=true;
 	AccessTypes[SA_ECU_FLASH_MEMORY_REPROGRAMMING_FOR_SLP9].isAccess_Service=true;
@@ -143,7 +143,7 @@ void securityAccess_Init()
 	AccessTypes[SA_ONLINE_SEED_AND_KEY_PROCESS].Key_c=0;
 	AccessTypes[SA_ONLINE_SEED_AND_KEY_PROCESS].formula=1;
 
-	AccessTypes[SA_ECU_FLASH_MEMORY_REPROGRAMMING].isSupported=true;
+	AccessTypes[SA_ECU_FLASH_MEMORY_REPROGRAMMING].isSupported=false;
 	AccessTypes[SA_ECU_FLASH_MEMORY_REPROGRAMMING].isAccess_EngineeringDevelopment=true;
 	AccessTypes[SA_ECU_FLASH_MEMORY_REPROGRAMMING].isAccess_ManufacturingProduction=true;
 	AccessTypes[SA_ECU_FLASH_MEMORY_REPROGRAMMING].isAccess_Service=true;
