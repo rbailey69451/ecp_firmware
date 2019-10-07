@@ -620,222 +620,215 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 			{
 				uint16_t DataIdentifier;
 				DataIdentifier = ((uint16_t)data[1]) << 8 | ((uint16_t)data[2]);
-				if(isSystemLocked())
-				{
-					NegativeResponseMessage(ReadDataByIdentifier,SecurityAccessDenied);
-				}
-				else
-				{
 					switch(DataIdentifier)
+				{
+					case ReprogrammingAttemptCounter:
 					{
-						case ReprogrammingAttemptCounter:
-						{
-							uint8_t buf[4];
-							uint16_t attempts = ConfigSettings_GetReprogrammingAttemptCounter();
-							buf[0] = (attempts >> 8) & 0xFF;
-							buf[1] = (attempts >> 0) & 0xFF;
-							buf[2] = (MAX_REPROGRAM_ATTEMPT >> 8) & 0xFF;
-							buf[2] = (MAX_REPROGRAM_ATTEMPT >> 0) & 0xFF;
-							PositiveResponseMessageReadDataByIdentifier(DataIdentifier, buf, 4);
-						}
-						case NumberOfAvailableDiscreteValueBytes:
-						{
-							uint8_t ECUDiscrete[1];
-							ECUDiscrete[0] = 0;
-							PositiveResponseMessageReadDataByIdentifier(DataIdentifier, ECUDiscrete, 1);
-							break;
-						}
-						case NumberOfAvailableAnalogValues:
-						{
-							uint8_t ECUAnalog[1];
-							ECUAnalog[0] = 0;
-							PositiveResponseMessageReadDataByIdentifier(DataIdentifier, ECUAnalog, 1);
-							break;
-						}
-						case ActiveDiagnosticInformation:
-						{
-							uint8_t ECUDSI[4];
-							ECUDSI[0] = utillities_Get_StatusOfECU_states();
-							ECUDSI[1] = 0x00;
-							ECUDSI[2] = 0x00;
-							ECUDSI[2] = ConfigSettings_GetSessionControl();
-							PositiveResponseMessageReadDataByIdentifier(DataIdentifier, ECUDSI, 4);
-							break;
-						}
-						case FreightlinerECUIdentificationHWPartNumber:
-						{
-							//0004480078001
-							uint8_t ECUDSI[13] = {'0','0','0','4','4','8','0','0','7','8','0','0','1'};
-							PositiveResponseMessageReadDataByIdentifier(DataIdentifier, ECUDSI, 13);
-							break;
-						}
-						case FreightlinerECUIdentificationSWPartNumber:
-						{
-							uint8_t ECUDSI[13] = {'0', '6', '-', '9', '6', '3', '6', '3', '-', '0', '0', '0', ' '};
-							PositiveResponseMessageReadDataByIdentifier(DataIdentifier, ECUDSI, 13);
-							break;
-						}
-						case HardwareVersionInformation:
-						{
-							HardwareVersion_t hardwareVersion;
-							ConfigSettings_GetHardwareVersion(&hardwareVersion);
-							uint8_t HWdata[3];
-							memcpy(&HWdata, &hardwareVersion, 3);
-							PositiveResponseMessageReadDataByIdentifier(DataIdentifier, HWdata, 3);
-							break;
-						}
-						case SoftwareVersionInformation:
-						{
-							uint8_t SWdata[3];
-							SoftwareVersion_t softwareVersion;
-							pFlashStorage_getApplicationSoftwareVersion(&softwareVersion);
-							memcpy(SWdata,&softwareVersion,3);
-							PositiveResponseMessageReadDataByIdentifier(DataIdentifier, SWdata, 3);
-							break;
-						}
-						case BootSoftwareVersionInformation:
-						{
-							uint8_t SWdata[3];
-							SoftwareVersion_t softwareVersion;
-							pFlashStorage_getBootLoaderSoftwareVersion(&softwareVersion);
-							memcpy(SWdata,&softwareVersion,3);
-							PositiveResponseMessageReadDataByIdentifier(DataIdentifier, SWdata, 3);
-							break;
-						}
-						case ECUModelType:
-						{
-							uint8_t ECUModel[1];
-							ECUModel[0] = ECUModel_NUMBER;
-							PositiveResponseMessageReadDataByIdentifier(DataIdentifier, ECUModel, 1);
-							break;
-						}
-						case ECUSerialNumber:
-						{
-							uint8_t ECUSN[10];
-							ECUSN[0] = 1;
-							ECUSN[1] = 0;
-							ECUSN[2] = 0x0f;
-							ECUSN[3] = 0x0e;
-							ECUSN[4] = 0x0e;
-							ECUSN[5] = 0x0b;
-							ECUSN[6] = 0x0d;
-							ECUSN[7] = 0x0a;
-							ECUSN[8] = 0x0e;
-							ECUSN[9] = 0x0d;
-							PositiveResponseMessageReadDataByIdentifier(DataIdentifier, ECUSN, 10);
-							break;
-						}
-						case SystemSupplierECUHardwarePartNumber:
-						{
-							uint8_t ECUSN[10];
-							ECUSN[0] = 2;
-							ECUSN[1] = 0;
-							ECUSN[2] = 0x0f;
-							ECUSN[3] = 0x0e;
-							ECUSN[4] = 0x0e;
-							ECUSN[5] = 0x0b;
-							ECUSN[6] = 0x0d;
-							ECUSN[7] = 0x0a;
-							ECUSN[8] = 0x0e;
-							ECUSN[9] = 0x0d;
-							PositiveResponseMessageReadDataByIdentifier(DataIdentifier, ECUSN, 10);
-							break;
-						}
-						case SystemSupplierECUHardwareVersionNumber:
-						{
-							uint8_t ECUSN[10];
-							ECUSN[0] = 3;
-							ECUSN[1] = 0;
-							ECUSN[2] = 0x0f;
-							ECUSN[3] = 0x0e;
-							ECUSN[4] = 0x0e;
-							ECUSN[5] = 0x0b;
-							ECUSN[6] = 0x0d;
-							ECUSN[7] = 0x0a;
-							ECUSN[8] = 0x0e;
-							ECUSN[9] = 0x0d;
-							PositiveResponseMessageReadDataByIdentifier(DataIdentifier, ECUSN, 10);
-							break;
-						}
-						case SystemSupplierECUSoftwarePartNumber:
-						{
-							uint8_t ECUSN[10];
-							ECUSN[0] = 4;
-							ECUSN[1] = 0;
-							ECUSN[2] = 0x0f;
-							ECUSN[3] = 0x0e;
-							ECUSN[4] = 0x0e;
-							ECUSN[5] = 0x0b;
-							ECUSN[6] = 0x0d;
-							ECUSN[7] = 0x0a;
-							ECUSN[8] = 0x0e;
-							ECUSN[9] = 0x0d;
-							PositiveResponseMessageReadDataByIdentifier(DataIdentifier, ECUSN, 10);
-							break;
-						}
-						case SystemSupplierECUSoftwareVersionNumber:
-						{
-							uint8_t ECUSN[10];
-							ECUSN[0] = 5;
-							ECUSN[1] = 0;
-							ECUSN[2] = 0x0f;
-							ECUSN[3] = 0x0e;
-							ECUSN[4] = 0x0e;
-							ECUSN[5] = 0x0b;
-							ECUSN[6] = 0x0d;
-							ECUSN[7] = 0x0a;
-							ECUSN[8] = 0x0e;
-							ECUSN[9] = 0x0d;
-							PositiveResponseMessageReadDataByIdentifier(DataIdentifier, ECUSN, 10);
-							break;
-						}
-						case DiagnosticSpecificationInformation:
-						{
-							uint8_t ECUDSI[3];
-							ECUDSI[0] = 0x0d;	//MBN 10747 2013-02
-							ECUDSI[1] = 0x6d;	//MBN 10761 2013-02
-							ECUDSI[2] = 0xbf;	//MBN 10746-2 2013-04 (Truck)
-							PositiveResponseMessageReadDataByIdentifier(DataIdentifier, ECUDSI, 3);
-							break;
-						}
-						case DiagnosticSpecificationVersionInformationStandardizedDiagnosticData:
-						{
-							uint8_t ECUDVer[2];
-							ECUDVer[0] = 0x0;	//A001 002 30 99 release 2.8
-							ECUDVer[1] = 0x1b;	//
-							PositiveResponseMessageReadDataByIdentifier(DataIdentifier, ECUDVer, 2);
-							break;
-						}
-						case HardwareSupplierIdentification:
-						{
-							uint8_t ECUDVer[2];	//Supplier code 0x0102 is assigned to IMI: email 8/7
-							ECUDVer[0] = 0x01;
-							ECUDVer[1] = 0x02;
-							PositiveResponseMessageReadDataByIdentifier(DataIdentifier, ECUDVer, 2);
-							break;
-						}
-						case SoftwareSupplierIdentification:
-						{
-							uint8_t ECUDVer[2]; //Supplier code 0x0102 is assigned to IMI: email 8/7
-							ECUDVer[0] = 0x01;
-							ECUDVer[1] = 0x02;
-							PositiveResponseMessageReadDataByIdentifier(DataIdentifier, ECUDVer, 2);
-							break;
-						}
-
-
-						case ReadSoftwareFingerprint:
-							ReadDataByIdentifierReadSoftwareFingerPrint( data, Msg_Size );
-							break;
-						case ReadConfigurationFingerprint:
-						{
-							ReadDataByIdentifierReadConfigurationFingerPrint( data, Msg_Size );
-						}
-							break;
-						default:
-							NegativeResponseMessage(ReadDataByIdentifier,RequestOutOfRange);
-							break;
+						uint8_t buf[4];
+						uint16_t attempts = ConfigSettings_GetReprogrammingAttemptCounter();
+						buf[0] = (attempts >> 8) & 0xFF;
+						buf[1] = (attempts >> 0) & 0xFF;
+						buf[2] = (MAX_REPROGRAM_ATTEMPT >> 8) & 0xFF;
+						buf[2] = (MAX_REPROGRAM_ATTEMPT >> 0) & 0xFF;
+						PositiveResponseMessageReadDataByIdentifier(DataIdentifier, buf, 4);
 					}
+					case NumberOfAvailableDiscreteValueBytes:
+					{
+						uint8_t ECUDiscrete[1];
+						ECUDiscrete[0] = 0;
+						PositiveResponseMessageReadDataByIdentifier(DataIdentifier, ECUDiscrete, 1);
+						break;
+					}
+					case NumberOfAvailableAnalogValues:
+					{
+						uint8_t ECUAnalog[1];
+						ECUAnalog[0] = 0;
+						PositiveResponseMessageReadDataByIdentifier(DataIdentifier, ECUAnalog, 1);
+						break;
+					}
+					case ActiveDiagnosticInformation:
+					{
+						uint8_t ECUDSI[4];
+						ECUDSI[0] = utillities_Get_StatusOfECU_states();
+						ECUDSI[1] = 0x00;
+						ECUDSI[2] = 0x00;
+						ECUDSI[2] = ConfigSettings_GetSessionControl();
+						PositiveResponseMessageReadDataByIdentifier(DataIdentifier, ECUDSI, 4);
+						break;
+					}
+					case FreightlinerECUIdentificationHWPartNumber:
+					{
+						//0004480078001
+						uint8_t ECUDSI[13] = {'0','0','0','4','4','8','0','0','7','8','0','0','1'};
+						PositiveResponseMessageReadDataByIdentifier(DataIdentifier, ECUDSI, 13);
+						break;
+					}
+					case FreightlinerECUIdentificationSWPartNumber:
+					{
+						uint8_t ECUDSI[13] = {'0', '6', '-', '9', '6', '3', '6', '3', '-', '0', '0', '0', ' '};
+						PositiveResponseMessageReadDataByIdentifier(DataIdentifier, ECUDSI, 13);
+						break;
+					}
+					case HardwareVersionInformation:
+					{
+						HardwareVersion_t hardwareVersion;
+						ConfigSettings_GetHardwareVersion(&hardwareVersion);
+						uint8_t HWdata[3];
+						memcpy(&HWdata, &hardwareVersion, 3);
+						PositiveResponseMessageReadDataByIdentifier(DataIdentifier, HWdata, 3);
+						break;
+					}
+					case SoftwareVersionInformation:
+					{
+						uint8_t SWdata[3];
+						SoftwareVersion_t softwareVersion;
+						pFlashStorage_getApplicationSoftwareVersion(&softwareVersion);
+						memcpy(SWdata,&softwareVersion,3);
+						PositiveResponseMessageReadDataByIdentifier(DataIdentifier, SWdata, 3);
+						break;
+					}
+					case BootSoftwareVersionInformation:
+					{
+						uint8_t SWdata[3];
+						SoftwareVersion_t softwareVersion;
+						pFlashStorage_getBootLoaderSoftwareVersion(&softwareVersion);
+						memcpy(SWdata,&softwareVersion,3);
+						PositiveResponseMessageReadDataByIdentifier(DataIdentifier, SWdata, 3);
+						break;
+					}
+					case ECUModelType:
+					{
+						uint8_t ECUModel[1];
+						ECUModel[0] = ECUModel_NUMBER;
+						PositiveResponseMessageReadDataByIdentifier(DataIdentifier, ECUModel, 1);
+						break;
+					}
+					case ECUSerialNumber:
+					{
+						uint8_t ECUSN[10];
+						ECUSN[0] = 1;
+						ECUSN[1] = 0;
+						ECUSN[2] = 0x0f;
+						ECUSN[3] = 0x0e;
+						ECUSN[4] = 0x0e;
+						ECUSN[5] = 0x0b;
+						ECUSN[6] = 0x0d;
+						ECUSN[7] = 0x0a;
+						ECUSN[8] = 0x0e;
+						ECUSN[9] = 0x0d;
+						PositiveResponseMessageReadDataByIdentifier(DataIdentifier, ECUSN, 10);
+						break;
+					}
+					case SystemSupplierECUHardwarePartNumber:
+					{
+						uint8_t ECUSN[10];
+						ECUSN[0] = 2;
+						ECUSN[1] = 0;
+						ECUSN[2] = 0x0f;
+						ECUSN[3] = 0x0e;
+						ECUSN[4] = 0x0e;
+						ECUSN[5] = 0x0b;
+						ECUSN[6] = 0x0d;
+						ECUSN[7] = 0x0a;
+						ECUSN[8] = 0x0e;
+						ECUSN[9] = 0x0d;
+						PositiveResponseMessageReadDataByIdentifier(DataIdentifier, ECUSN, 10);
+						break;
+					}
+					case SystemSupplierECUHardwareVersionNumber:
+					{
+						uint8_t ECUSN[10];
+						ECUSN[0] = 3;
+						ECUSN[1] = 0;
+						ECUSN[2] = 0x0f;
+						ECUSN[3] = 0x0e;
+						ECUSN[4] = 0x0e;
+						ECUSN[5] = 0x0b;
+						ECUSN[6] = 0x0d;
+						ECUSN[7] = 0x0a;
+						ECUSN[8] = 0x0e;
+						ECUSN[9] = 0x0d;
+						PositiveResponseMessageReadDataByIdentifier(DataIdentifier, ECUSN, 10);
+						break;
+					}
+					case SystemSupplierECUSoftwarePartNumber:
+					{
+						uint8_t ECUSN[10];
+						ECUSN[0] = 4;
+						ECUSN[1] = 0;
+						ECUSN[2] = 0x0f;
+						ECUSN[3] = 0x0e;
+						ECUSN[4] = 0x0e;
+						ECUSN[5] = 0x0b;
+						ECUSN[6] = 0x0d;
+						ECUSN[7] = 0x0a;
+						ECUSN[8] = 0x0e;
+						ECUSN[9] = 0x0d;
+						PositiveResponseMessageReadDataByIdentifier(DataIdentifier, ECUSN, 10);
+						break;
+					}
+					case SystemSupplierECUSoftwareVersionNumber:
+					{
+						uint8_t ECUSN[10];
+						ECUSN[0] = 5;
+						ECUSN[1] = 0;
+						ECUSN[2] = 0x0f;
+						ECUSN[3] = 0x0e;
+						ECUSN[4] = 0x0e;
+						ECUSN[5] = 0x0b;
+						ECUSN[6] = 0x0d;
+						ECUSN[7] = 0x0a;
+						ECUSN[8] = 0x0e;
+						ECUSN[9] = 0x0d;
+						PositiveResponseMessageReadDataByIdentifier(DataIdentifier, ECUSN, 10);
+						break;
+					}
+					case DiagnosticSpecificationInformation:
+					{
+						uint8_t ECUDSI[3];
+						ECUDSI[0] = 0x0d;	//MBN 10747 2013-02
+						ECUDSI[1] = 0x6d;	//MBN 10761 2013-02
+						ECUDSI[2] = 0xbf;	//MBN 10746-2 2013-04 (Truck)
+						PositiveResponseMessageReadDataByIdentifier(DataIdentifier, ECUDSI, 3);
+						break;
+					}
+					case DiagnosticSpecificationVersionInformationStandardizedDiagnosticData:
+					{
+						uint8_t ECUDVer[2];
+						ECUDVer[0] = 0x0;	//A001 002 30 99 release 2.8
+						ECUDVer[1] = 0x1b;	//
+						PositiveResponseMessageReadDataByIdentifier(DataIdentifier, ECUDVer, 2);
+						break;
+					}
+					case HardwareSupplierIdentification:
+					{
+						uint8_t ECUDVer[2];	//Supplier code 0x0102 is assigned to IMI: email 8/7
+						ECUDVer[0] = 0x01;
+						ECUDVer[1] = 0x02;
+						PositiveResponseMessageReadDataByIdentifier(DataIdentifier, ECUDVer, 2);
+						break;
+					}
+					case SoftwareSupplierIdentification:
+					{
+						uint8_t ECUDVer[2]; //Supplier code 0x0102 is assigned to IMI: email 8/7
+						ECUDVer[0] = 0x01;
+						ECUDVer[1] = 0x02;
+						PositiveResponseMessageReadDataByIdentifier(DataIdentifier, ECUDVer, 2);
+						break;
+					}
+
+
+					case ReadSoftwareFingerprint:
+						ReadDataByIdentifierReadSoftwareFingerPrint( data, Msg_Size );
+						break;
+					case ReadConfigurationFingerprint:
+					{
+						ReadDataByIdentifierReadConfigurationFingerPrint( data, Msg_Size );
+					}
+						break;
+					default:
+						NegativeResponseMessage(ReadDataByIdentifier,RequestOutOfRange);
+						break;
 				}
 			}
 			break;
