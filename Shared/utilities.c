@@ -20,21 +20,15 @@
 
 extern struct discreteInputStates inputStates;
 
-
-
 /*--Code--*/
 ActiveDiagnosticStatusOfECU_states	utillities_Get_StatusOfECU_states ()
 {
-
-	return ActiveDiagnosticStatusOfECU;
+#ifdef FLASHLOADER
+	return inBootMode;
+#else
+	return inApplicationMode;
+#endif
 }
-
-void	utillities_Set_StatusOfECU_states (ActiveDiagnosticStatusOfECU_states ActiveDiagnosticStatusOfECU1)
-{
-	WhatAmI_states	whoami;
-	ActiveDiagnosticStatusOfECU = ActiveDiagnosticStatusOfECU1;
-}
-
 
 WhatAmI_states	utillities_GetEcpBankId ()
 {

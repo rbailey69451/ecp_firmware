@@ -85,6 +85,9 @@ void PositiveResponseMessageSimple(uint8_t ServiceID, uint8_t SubFunction);
 bool security_isAccessTypeRequestSeed(uint8_t accessType);
 SecurityAccessTypes_t security_AccessToSecurityAccessType(uint8_t accessType);
 void checkAndSendRestartMessage();
+void ReadDataByIdentifierReadSoftwareFingerPrint( uint8_t * data, uint16_t * Msg_Size);
+void ReadDataByIdentifierReadConfigurationFingerPrint( uint8_t * data, uint16_t * Msg_Size);
+void WriteDataByIdentifierWriteConfigurationFingerPrint( uint8_t * data, uint16_t * Msg_Size );
 void repeatMessageToChild(uint8_t * data, uint16_t Msg_Size, WhatAmI_states child);
 void repeatMessageToChildren(uint8_t * data, uint16_t Msg_Size);
 void sendKeyToChild_16(uint8_t subFunction, uint32_t key, WhatAmI_states child);
@@ -546,6 +549,8 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 			{
 				case WriteSWFingerPrint: WriteDataByIdentifierWriteSWFingerPrint(data, Msg_Size); break;
 
+				case WriteConfigurationFingerprint: WriteDataByIdentifierWriteConfigurationFingerPrint(data, Msg_Size); break;
+
 				case AdjustBlockSizeandSTminParameter:
 					// TODO: See FLASH 258 through 262 chapter 15 10761 Richard Question
 					break;
@@ -777,7 +782,14 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 					}
 
 
-					case ReadSoftwareFingerprint:	break;
+					case ReadSoftwareFingerprint:
+						ReadDataByIdentifierReadSoftwareFingerPrint( data, Msg_Size );
+						break;
+					case ReadConfigurationFingerprint:
+					{
+						ReadDataByIdentifierReadConfigurationFingerPrint( data, Msg_Size );
+					}
+						break;
 					default:
 						NegativeResponseMessage(ReadDataByIdentifier,RequestOutOfRange);
 						break;
@@ -1142,6 +1154,38 @@ void WriteDataByIdentifierWriteSWFingerPrint( uint8_t * data, uint16_t * Msg_Siz
 #endif
 }
 
+void WriteDataByIdentifierWriteConfigurationFingerPrint( uint8_t * data, uint16_t * Msg_Size )
+{
+	/* Write Data by Identifier Configrutation FingerPrint Record definition
+	 * See A0010023099 Table 29 section 5.2.18
+	 * data[0]    - Write data by identifier
+	 * data[1-2]  - Data Identifier
+	 * data[3]    - Configuration Block # (should be 0)
+	 * data[4-13] - FingerPrint
+	 */
+	uint16_t dataIdentifier;
+
+	dataIdentifier = ((uint16_t)data[1]) << 8 | ((uint16_t)data[2]);
+	if (securityAccess_isLocked(SA_LEVEL_ENGINEERING_DEVELOPMENT))
+	{
+		// FlashLoader is locked
+		NegativeResponseMessage(WriteDataByIdentifier,SecurityAccessDenied);
+	}
+	else
+	{
+		//if Msg_Size != WriteDataByIdentifier(1) + Data Identifier(2) + Block #(1) + Finger Print (9)
+		if(*Msg_Size ==  (1 + 2 + 1 + sizeof(FingerPrint_t)))
+		{
+			ConfigSettings_SetConfigFingerPrint(&data[4]);
+			PositiveResponseMessageWriteDataByIdentifier(dataIdentifier);
+		}
+		else
+		{
+			NegativeResponseMessage(WriteDataByIdentifier,IncorrectMessageLengthOrInvalidFormat);
+		}
+	}
+}
+
 void ReadDataByIdentifierReadSoftwareFingerPrint( uint8_t * data, uint16_t * Msg_Size )
 {
 	uint16_t dataIdentifier;
@@ -1152,6 +1196,18 @@ void ReadDataByIdentifierReadSoftwareFingerPrint( uint8_t * data, uint16_t * Msg
 	ConfigSettings_GetFingerPrints(buffer);
 	PositiveResponseMessageReadDataByIdentifier(dataIdentifier, buffer, size);
 }
+
+void ReadDataByIdentifierReadConfigurationFingerPrint( uint8_t * data, uint16_t * Msg_Size )
+{
+	uint16_t dataIdentifier;
+	dataIdentifier = ((uint16_t)data[1]) << 8 | ((uint16_t)data[2]);
+
+	int size = sizeof(FingerPrint_t);
+	uint8_t buffer[size];
+	ConfigSettings_SetConfigFingerPrint(buffer);
+	PositiveResponseMessageReadDataByIdentifier(dataIdentifier, buffer, size);
+}
+
 
 void RoutineControlRoutineEraseMemory( uint8_t * data, uint16_t* Msg_Size  )
 {

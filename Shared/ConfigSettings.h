@@ -101,4 +101,7 @@ RestartReason_t ConfigSettings_GetReasonForRestart();
 bool ConfigSettings_IncrementReprogrammingAttemptCounter();
 uint16_t ConfigSettings_GetReprogrammingAttemptCounter();
 
+void ConfigSettings_SetConfigFingerPrint(uint8_t * buffer);
+void ConfigSettings_GetConfigFingerPrint(uint8_t * buffer);
+
 #endif /* CONFIGSETTINGS_H__ */
