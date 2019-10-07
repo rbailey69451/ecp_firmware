@@ -107,6 +107,10 @@ void PositiveResponseMessageSimple(uint8_t ServiceID, uint8_t SubFunction);
 bool security_isAccessTypeRequestSeed(uint8_t accessType);
 SecurityAccessTypes_t security_AccessToSecurityAccessType(uint8_t accessType);
 void checkAndSendRestartMessage();
+void ReadDataByIdentifierReadSoftwareFingerPrint( uint8_t * data, uint16_t * Msg_Size);
+void ReadDataByIdentifierReadConfigurationFingerPrint( uint8_t * data, uint16_t * Msg_Size);
+void WriteDataByIdentifierWriteConfigurationFingerPrint( uint8_t * data, uint16_t * Msg_Size );
+bool isSystemLocked();
 // END VANTEON ADDED
 /*--CODE--*/
 
@@ -570,246 +574,268 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 		case WriteDataByIdentifier:
 		{
 			DataIdentifier = ((uint16_t)data[1]) << 8 | ((uint16_t)data[2]);
-
-			switch ( DataIdentifier )
+			if(isSystemLocked())
 			{
-				case WriteSWFingerPrint: WriteDataByIdentifierWriteSWFingerPrint(data, Msg_Size); break;
-
-				case AdjustBlockSizeandSTminParameter:
-					// TODO: See FLASH 258 through 262 chapter 15 10761 Richard Question
-					break;
-
-				case VESPTable:
+				NegativeResponseMessage(WriteDataByIdentifier,SecurityAccessDenied);
+			}
+			else
+			{
+				switch ( DataIdentifier )
 				{
-					uint8_t solenoidMap[SOLENOID_MAP_SIZE];
-					ConfigSettings_GetSolenoidMap(solenoidMap);
+					case WriteSWFingerPrint: WriteDataByIdentifierWriteSWFingerPrint(data, Msg_Size); break;
 
-					memcpy (solenoidMap,&data[3],(size_t)(*Msg_Size-3));
+					case WriteConfigurationFingerprint: WriteDataByIdentifierWriteConfigurationFingerPrint(data, Msg_Size); break;
 
-					ConfigSettings_SetSolenoidMap(solenoidMap);
+					case AdjustBlockSizeandSTminParameter:
+						// TODO: See FLASH 258 through 262 chapter 15 10761 Richard Question
+						break;
 
-					for(uint32_t i = 0; i < TOT_NUM_SOLINOIDS; i++)
+					case VESPTable:
 					{
-						//for each in the VEPSING table check if this valve exists in the ECP
-							valveCurrentStates[i].valveState = VALVE_UNKNOWN;
-							valveCurrentStates[i].valveTransitionState = VALVE_IDLE;
-							valveCurrentStates[i].controlName = solenoidMap[i];
+						uint8_t solenoidMap[SOLENOID_MAP_SIZE];
+						ConfigSettings_GetSolenoidMap(solenoidMap);
+
+						memcpy (solenoidMap,&data[3],(size_t)(*Msg_Size-3));
+
+						ConfigSettings_SetSolenoidMap(solenoidMap);
+
+						for(uint32_t i = 0; i < TOT_NUM_SOLINOIDS; i++)
+						{
+							//for each in the VEPSING table check if this valve exists in the ECP
+								valveCurrentStates[i].valveState = VALVE_UNKNOWN;
+								valveCurrentStates[i].valveTransitionState = VALVE_IDLE;
+								valveCurrentStates[i].controlName = solenoidMap[i];
+						}
+						PositiveResponseMessageWriteDataByIdentifier(DataIdentifier);
+						break;
 					}
-					PositiveResponseMessageWriteDataByIdentifier(DataIdentifier);
-					break;
-				}
-				default:
-					NegativeResponseMessage(WriteDataByIdentifier,RequestOutOfRange);
-					break;
-			} //End Switch DataIdentifier
+					default:
+						NegativeResponseMessage(WriteDataByIdentifier,RequestOutOfRange);
+						break;
+				} //End Switch DataIdentifier
+			}
 			break;
 		} //End Case WriteDataByIdentifier
 		case ReadDataByIdentifier:
 			{
 				uint16_t DataIdentifier;
 				DataIdentifier = ((uint16_t)data[1]) << 8 | ((uint16_t)data[2]);
-				switch(DataIdentifier)
+				if(isSystemLocked())
 				{
-					case ReprogrammingAttemptCounter:
+					NegativeResponseMessage(ReadDataByIdentifier,SecurityAccessDenied);
+				}
+				else
+				{
+					switch(DataIdentifier)
 					{
-						uint8_t buf[4];
-						uint16_t attempts = ConfigSettings_GetReprogrammingAttemptCounter();
-						buf[0] = (attempts >> 8) & 0xFF;
-						buf[1] = (attempts >> 0) & 0xFF;
-						buf[2] = (MAX_REPROGRAM_ATTEMPT >> 8) & 0xFF;
-						buf[2] = (MAX_REPROGRAM_ATTEMPT >> 0) & 0xFF;
-						PositiveResponseMessageReadDataByIdentifier(DataIdentifier, buf, 4);
-					}
-					case NumberOfAvailableDiscreteValueBytes:
-					{
-						uint8_t ECUDiscrete[1];
-						ECUDiscrete[0] = 0;
-						PositiveResponseMessageReadDataByIdentifier(DataIdentifier, ECUDiscrete, 1);
-						break;
-					}
-					case NumberOfAvailableAnalogValues:
-					{
-						uint8_t ECUAnalog[1];
-						ECUAnalog[0] = 0;
-						PositiveResponseMessageReadDataByIdentifier(DataIdentifier, ECUAnalog, 1);
-						break;
-					}
-					case ActiveDiagnosticInformation:
-					{
-						uint8_t ECUDSI[4];
-						ECUDSI[0] = utillities_Get_StatusOfECU_states();
-						ECUDSI[1] = 0x00;
-						ECUDSI[2] = 0x00;
-						ECUDSI[2] = ConfigSettings_GetSessionControl();
-						PositiveResponseMessageReadDataByIdentifier(DataIdentifier, ECUDSI, 4);
-						break;
-					}
-					case FreightlinerECUIdentificationHWPartNumber:
-					{
-						//0004480078001
-						uint8_t ECUDSI[13] = {'0','0','0','4','4','8','0','0','7','8','0','0','1'};
-						PositiveResponseMessageReadDataByIdentifier(DataIdentifier, ECUDSI, 13);
-						break;
-					}
-					case FreightlinerECUIdentificationSWPartNumber:
-					{
-						uint8_t ECUDSI[13] = {'0', '6', '-', '9', '6', '3', '6', '3', '-', '0', '0', '0', ' '};
-						PositiveResponseMessageReadDataByIdentifier(DataIdentifier, ECUDSI, 13);
-						break;
-					}
-					case HardwareVersionInformation:
-					{
-						HardwareVersion_t hardwareVersion;
-						ConfigSettings_GetHardwareVersion(&hardwareVersion);
-						uint8_t HWdata[3];
-						memcpy(&HWdata, &hardwareVersion, 3);
-						PositiveResponseMessageReadDataByIdentifier(DataIdentifier, HWdata, 3);
-						break;
-					}
-					case SoftwareVersionInformation:
-					{
-						uint8_t SWdata[3];
-						SoftwareVersion_t softwareVersion;
-						pFlashStorage_getApplicationSoftwareVersion(&softwareVersion);
-						memcpy(SWdata,&softwareVersion,3);
-						PositiveResponseMessageReadDataByIdentifier(DataIdentifier, SWdata, 3);
-						break;
-					}
-					case BootSoftwareVersionInformation:
-					{
-						uint8_t SWdata[3];
-						SoftwareVersion_t softwareVersion;
-						pFlashStorage_getBootLoaderSoftwareVersion(&softwareVersion);
-						memcpy(SWdata,&softwareVersion,3);
-						PositiveResponseMessageReadDataByIdentifier(DataIdentifier, SWdata, 3);
-						break;
-					}
-					case ECUModelType:
-					{
-						uint8_t ECUModel[1];
-						ECUModel[0] = ECUModel_NUMBER;
-						PositiveResponseMessageReadDataByIdentifier(DataIdentifier, ECUModel, 1);
-						break;
-					}
-					case ECUSerialNumber:
-					{
-						uint8_t ECUSN[10];
-						ECUSN[0] = 1;
-						ECUSN[1] = 0;
-						ECUSN[2] = 0x0f;
-						ECUSN[3] = 0x0e;
-						ECUSN[4] = 0x0e;
-						ECUSN[5] = 0x0b;
-						ECUSN[6] = 0x0d;
-						ECUSN[7] = 0x0a;
-						ECUSN[8] = 0x0e;
-						ECUSN[9] = 0x0d;
-						PositiveResponseMessageReadDataByIdentifier(DataIdentifier, ECUSN, 10);
-						break;
-					}
-					case SystemSupplierECUHardwarePartNumber:
-					{
-						uint8_t ECUSN[10];
-						ECUSN[0] = 2;
-						ECUSN[1] = 0;
-						ECUSN[2] = 0x0f;
-						ECUSN[3] = 0x0e;
-						ECUSN[4] = 0x0e;
-						ECUSN[5] = 0x0b;
-						ECUSN[6] = 0x0d;
-						ECUSN[7] = 0x0a;
-						ECUSN[8] = 0x0e;
-						ECUSN[9] = 0x0d;
-						PositiveResponseMessageReadDataByIdentifier(DataIdentifier, ECUSN, 10);
-						break;
-					}
-					case SystemSupplierECUHardwareVersionNumber:
-					{
-						uint8_t ECUSN[10];
-						ECUSN[0] = 3;
-						ECUSN[1] = 0;
-						ECUSN[2] = 0x0f;
-						ECUSN[3] = 0x0e;
-						ECUSN[4] = 0x0e;
-						ECUSN[5] = 0x0b;
-						ECUSN[6] = 0x0d;
-						ECUSN[7] = 0x0a;
-						ECUSN[8] = 0x0e;
-						ECUSN[9] = 0x0d;
-						PositiveResponseMessageReadDataByIdentifier(DataIdentifier, ECUSN, 10);
-						break;
-					}
-					case SystemSupplierECUSoftwarePartNumber:
-					{
-						uint8_t ECUSN[10];
-						ECUSN[0] = 4;
-						ECUSN[1] = 0;
-						ECUSN[2] = 0x0f;
-						ECUSN[3] = 0x0e;
-						ECUSN[4] = 0x0e;
-						ECUSN[5] = 0x0b;
-						ECUSN[6] = 0x0d;
-						ECUSN[7] = 0x0a;
-						ECUSN[8] = 0x0e;
-						ECUSN[9] = 0x0d;
-						PositiveResponseMessageReadDataByIdentifier(DataIdentifier, ECUSN, 10);
-						break;
-					}
-					case SystemSupplierECUSoftwareVersionNumber:
-					{
-						uint8_t ECUSN[10];
-						ECUSN[0] = 5;
-						ECUSN[1] = 0;
-						ECUSN[2] = 0x0f;
-						ECUSN[3] = 0x0e;
-						ECUSN[4] = 0x0e;
-						ECUSN[5] = 0x0b;
-						ECUSN[6] = 0x0d;
-						ECUSN[7] = 0x0a;
-						ECUSN[8] = 0x0e;
-						ECUSN[9] = 0x0d;
-						PositiveResponseMessageReadDataByIdentifier(DataIdentifier, ECUSN, 10);
-						break;
-					}
-					case DiagnosticSpecificationInformation:
-					{
-						uint8_t ECUDSI[3];
-						ECUDSI[0] = 0x0d;	//MBN 10747 2013-02
-						ECUDSI[1] = 0x6d;	//MBN 10761 2013-02
-						ECUDSI[2] = 0xbf;	//MBN 10746-2 2013-04 (Truck)
-						PositiveResponseMessageReadDataByIdentifier(DataIdentifier, ECUDSI, 3);
-						break;
-					}
-					case DiagnosticSpecificationVersionInformationStandardizedDiagnosticData:
-					{
-						uint8_t ECUDVer[2];
-						ECUDVer[0] = 0x0;	//A001 002 30 99 release 2.8
-						ECUDVer[1] = 0x1b;	//
-						PositiveResponseMessageReadDataByIdentifier(DataIdentifier, ECUDVer, 2);
-						break;
-					}
-					case HardwareSupplierIdentification:
-					{
-						uint8_t ECUDVer[2];	//Supplier code 0x0102 is assigned to IMI: email 8/7
-						ECUDVer[0] = 0x01;
-						ECUDVer[1] = 0x02;
-						PositiveResponseMessageReadDataByIdentifier(DataIdentifier, ECUDVer, 2);
-						break;
-					}
-					case SoftwareSupplierIdentification:
-					{
-						uint8_t ECUDVer[2]; //Supplier code 0x0102 is assigned to IMI: email 8/7
-						ECUDVer[0] = 0x01;
-						ECUDVer[1] = 0x02;
-						PositiveResponseMessageReadDataByIdentifier(DataIdentifier, ECUDVer, 2);
-						break;
-					}
+						case ReprogrammingAttemptCounter:
+						{
+							uint8_t buf[4];
+							uint16_t attempts = ConfigSettings_GetReprogrammingAttemptCounter();
+							buf[0] = (attempts >> 8) & 0xFF;
+							buf[1] = (attempts >> 0) & 0xFF;
+							buf[2] = (MAX_REPROGRAM_ATTEMPT >> 8) & 0xFF;
+							buf[2] = (MAX_REPROGRAM_ATTEMPT >> 0) & 0xFF;
+							PositiveResponseMessageReadDataByIdentifier(DataIdentifier, buf, 4);
+						}
+						case NumberOfAvailableDiscreteValueBytes:
+						{
+							uint8_t ECUDiscrete[1];
+							ECUDiscrete[0] = 0;
+							PositiveResponseMessageReadDataByIdentifier(DataIdentifier, ECUDiscrete, 1);
+							break;
+						}
+						case NumberOfAvailableAnalogValues:
+						{
+							uint8_t ECUAnalog[1];
+							ECUAnalog[0] = 0;
+							PositiveResponseMessageReadDataByIdentifier(DataIdentifier, ECUAnalog, 1);
+							break;
+						}
+						case ActiveDiagnosticInformation:
+						{
+							uint8_t ECUDSI[4];
+							ECUDSI[0] = utillities_Get_StatusOfECU_states();
+							ECUDSI[1] = 0x00;
+							ECUDSI[2] = 0x00;
+							ECUDSI[2] = ConfigSettings_GetSessionControl();
+							PositiveResponseMessageReadDataByIdentifier(DataIdentifier, ECUDSI, 4);
+							break;
+						}
+						case FreightlinerECUIdentificationHWPartNumber:
+						{
+							//0004480078001
+							uint8_t ECUDSI[13] = {'0','0','0','4','4','8','0','0','7','8','0','0','1'};
+							PositiveResponseMessageReadDataByIdentifier(DataIdentifier, ECUDSI, 13);
+							break;
+						}
+						case FreightlinerECUIdentificationSWPartNumber:
+						{
+							uint8_t ECUDSI[13] = {'0', '6', '-', '9', '6', '3', '6', '3', '-', '0', '0', '0', ' '};
+							PositiveResponseMessageReadDataByIdentifier(DataIdentifier, ECUDSI, 13);
+							break;
+						}
+						case HardwareVersionInformation:
+						{
+							HardwareVersion_t hardwareVersion;
+							ConfigSettings_GetHardwareVersion(&hardwareVersion);
+							uint8_t HWdata[3];
+							memcpy(&HWdata, &hardwareVersion, 3);
+							PositiveResponseMessageReadDataByIdentifier(DataIdentifier, HWdata, 3);
+							break;
+						}
+						case SoftwareVersionInformation:
+						{
+							uint8_t SWdata[3];
+							SoftwareVersion_t softwareVersion;
+							pFlashStorage_getApplicationSoftwareVersion(&softwareVersion);
+							memcpy(SWdata,&softwareVersion,3);
+							PositiveResponseMessageReadDataByIdentifier(DataIdentifier, SWdata, 3);
+							break;
+						}
+						case BootSoftwareVersionInformation:
+						{
+							uint8_t SWdata[3];
+							SoftwareVersion_t softwareVersion;
+							pFlashStorage_getBootLoaderSoftwareVersion(&softwareVersion);
+							memcpy(SWdata,&softwareVersion,3);
+							PositiveResponseMessageReadDataByIdentifier(DataIdentifier, SWdata, 3);
+							break;
+						}
+						case ECUModelType:
+						{
+							uint8_t ECUModel[1];
+							ECUModel[0] = ECUModel_NUMBER;
+							PositiveResponseMessageReadDataByIdentifier(DataIdentifier, ECUModel, 1);
+							break;
+						}
+						case ECUSerialNumber:
+						{
+							uint8_t ECUSN[10];
+							ECUSN[0] = 1;
+							ECUSN[1] = 0;
+							ECUSN[2] = 0x0f;
+							ECUSN[3] = 0x0e;
+							ECUSN[4] = 0x0e;
+							ECUSN[5] = 0x0b;
+							ECUSN[6] = 0x0d;
+							ECUSN[7] = 0x0a;
+							ECUSN[8] = 0x0e;
+							ECUSN[9] = 0x0d;
+							PositiveResponseMessageReadDataByIdentifier(DataIdentifier, ECUSN, 10);
+							break;
+						}
+						case SystemSupplierECUHardwarePartNumber:
+						{
+							uint8_t ECUSN[10];
+							ECUSN[0] = 2;
+							ECUSN[1] = 0;
+							ECUSN[2] = 0x0f;
+							ECUSN[3] = 0x0e;
+							ECUSN[4] = 0x0e;
+							ECUSN[5] = 0x0b;
+							ECUSN[6] = 0x0d;
+							ECUSN[7] = 0x0a;
+							ECUSN[8] = 0x0e;
+							ECUSN[9] = 0x0d;
+							PositiveResponseMessageReadDataByIdentifier(DataIdentifier, ECUSN, 10);
+							break;
+						}
+						case SystemSupplierECUHardwareVersionNumber:
+						{
+							uint8_t ECUSN[10];
+							ECUSN[0] = 3;
+							ECUSN[1] = 0;
+							ECUSN[2] = 0x0f;
+							ECUSN[3] = 0x0e;
+							ECUSN[4] = 0x0e;
+							ECUSN[5] = 0x0b;
+							ECUSN[6] = 0x0d;
+							ECUSN[7] = 0x0a;
+							ECUSN[8] = 0x0e;
+							ECUSN[9] = 0x0d;
+							PositiveResponseMessageReadDataByIdentifier(DataIdentifier, ECUSN, 10);
+							break;
+						}
+						case SystemSupplierECUSoftwarePartNumber:
+						{
+							uint8_t ECUSN[10];
+							ECUSN[0] = 4;
+							ECUSN[1] = 0;
+							ECUSN[2] = 0x0f;
+							ECUSN[3] = 0x0e;
+							ECUSN[4] = 0x0e;
+							ECUSN[5] = 0x0b;
+							ECUSN[6] = 0x0d;
+							ECUSN[7] = 0x0a;
+							ECUSN[8] = 0x0e;
+							ECUSN[9] = 0x0d;
+							PositiveResponseMessageReadDataByIdentifier(DataIdentifier, ECUSN, 10);
+							break;
+						}
+						case SystemSupplierECUSoftwareVersionNumber:
+						{
+							uint8_t ECUSN[10];
+							ECUSN[0] = 5;
+							ECUSN[1] = 0;
+							ECUSN[2] = 0x0f;
+							ECUSN[3] = 0x0e;
+							ECUSN[4] = 0x0e;
+							ECUSN[5] = 0x0b;
+							ECUSN[6] = 0x0d;
+							ECUSN[7] = 0x0a;
+							ECUSN[8] = 0x0e;
+							ECUSN[9] = 0x0d;
+							PositiveResponseMessageReadDataByIdentifier(DataIdentifier, ECUSN, 10);
+							break;
+						}
+						case DiagnosticSpecificationInformation:
+						{
+							uint8_t ECUDSI[3];
+							ECUDSI[0] = 0x0d;	//MBN 10747 2013-02
+							ECUDSI[1] = 0x6d;	//MBN 10761 2013-02
+							ECUDSI[2] = 0xbf;	//MBN 10746-2 2013-04 (Truck)
+							PositiveResponseMessageReadDataByIdentifier(DataIdentifier, ECUDSI, 3);
+							break;
+						}
+						case DiagnosticSpecificationVersionInformationStandardizedDiagnosticData:
+						{
+							uint8_t ECUDVer[2];
+							ECUDVer[0] = 0x0;	//A001 002 30 99 release 2.8
+							ECUDVer[1] = 0x1b;	//
+							PositiveResponseMessageReadDataByIdentifier(DataIdentifier, ECUDVer, 2);
+							break;
+						}
+						case HardwareSupplierIdentification:
+						{
+							uint8_t ECUDVer[2];	//Supplier code 0x0102 is assigned to IMI: email 8/7
+							ECUDVer[0] = 0x01;
+							ECUDVer[1] = 0x02;
+							PositiveResponseMessageReadDataByIdentifier(DataIdentifier, ECUDVer, 2);
+							break;
+						}
+						case SoftwareSupplierIdentification:
+						{
+							uint8_t ECUDVer[2]; //Supplier code 0x0102 is assigned to IMI: email 8/7
+							ECUDVer[0] = 0x01;
+							ECUDVer[1] = 0x02;
+							PositiveResponseMessageReadDataByIdentifier(DataIdentifier, ECUDVer, 2);
+							break;
+						}
 
 
-					case ReadSoftwareFingerprint:	break;
-					default:
-						NegativeResponseMessage(ReadDataByIdentifier,RequestOutOfRange);
-						break;
+						case ReadSoftwareFingerprint:
+							ReadDataByIdentifierReadSoftwareFingerPrint( data, Msg_Size );
+							break;
+						case ReadConfigurationFingerprint:
+						{
+							ReadDataByIdentifierReadConfigurationFingerPrint( data, Msg_Size );
+						}
+							break;
+						default:
+							NegativeResponseMessage(ReadDataByIdentifier,RequestOutOfRange);
+							break;
+					}
 				}
 			}
 			break;
@@ -817,17 +843,23 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 			{
 				uint16_t RoutineIdentifier;
 				RoutineIdentifier = (((uint32_t)data[2]) << 8) | ((uint32_t)data[3]);
-				switch (RoutineIdentifier)
+				if(isSystemLocked())
 				{
-					case RoutineEraseMemory: RoutineControlRoutineEraseMemory(data, Msg_Size); break;
-					/* note: RoutineCheckMemory and RoutineCheckRoutine use same process */
-					case RoutineCheckMemory: RoutineControlRoutineCheckMemory(data, Msg_Size); break;
-					case RoutineCheckRoutine: RoutineControlRoutineCheckMemory(data, Msg_Size); break;
-					case RoutineControlFailSafeReaction: RoutineControlRoutineControlFailSafeReaction(data, Msg_Size); break;
-					case RoutineCheckCompatibilityDependencies: RoutineControlRoutineCheckCompatibilityDependencies(data, Msg_Size); break;
-					case RoutineControlLimpHome: break; //TODO: I cannot find documentation for this command, however it is sent with data[1] == 0x81 so it needs no Positive Response
-					default:   NegativeResponseMessage(RoutineControl,RequestOutOfRange); break;
-
+					NegativeResponseMessage(RoutineControl,SecurityAccessDenied);
+				}
+				else
+				{
+					switch (RoutineIdentifier)
+					{
+						case RoutineEraseMemory: RoutineControlRoutineEraseMemory(data, Msg_Size); break;
+						/* note: RoutineCheckMemory and RoutineCheckRoutine use same process */
+						case RoutineCheckMemory: RoutineControlRoutineCheckMemory(data, Msg_Size); break;
+						case RoutineCheckRoutine: RoutineControlRoutineCheckMemory(data, Msg_Size); break;
+						case RoutineControlFailSafeReaction: RoutineControlRoutineControlFailSafeReaction(data, Msg_Size); break;
+						case RoutineCheckCompatibilityDependencies: RoutineControlRoutineCheckCompatibilityDependencies(data, Msg_Size); break;
+						case RoutineControlLimpHome: break; //TODO: I cannot find documentation for this command, however it is sent with data[1] == 0x81 so it needs no Positive Response
+						default:   NegativeResponseMessage(RoutineControl,RequestOutOfRange); break;
+					}
 				}
 			}
 			break;
@@ -930,80 +962,87 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 			 */
 			uint8_t SequenceNumber = data[1];
 
-			if (  *Msg_Size > (uint32_t)UDS_GetIsotpLinkSendBufSize( &g_phylink)) {
-				// Invalid message size UDS 1010, FLASH 152
-				NegativeResponseMessage(TransferData, IncorrectMessageLengthOrInvalidFormat);
-				break;
+			if(isSystemLocked())
+			{
+				NegativeResponseMessage(TransferData,SecurityAccessDenied);
 			}
-
-			// Note: UDS 1011 is for both download and upload, only download is implemented.
-			if (!UdsFlashProgramming_DownloadActive()) {
-				// no Download Request in progress UDS 1011
-				NegativeResponseMessage(TransferData, ConditionsNotCorrect);
-				break;
-			}
-
-			if (( SequenceNumber != LastTransferDataSequenceNumber) && (SequenceNumber != ExpectedTransferDataSequenceNumber))  {
-				// Invalid sequence number UDS 983, 1015
-				NegativeResponseMessage(TransferData, WrongBlockSequenceNumber);
-				break;
-			}
-
-			if ( SequenceNumber == LastTransferDataSequenceNumber) {
-				// same sequence number UDS 983, 984
-				SameSequenceNumberCounter++;
-				if (SameSequenceNumberCounter > 5 ) {
-					// send suspended
-					NegativeResponseMessage(TransferData, TransferDataSuspended);
-					// Send abort to flash task to abort transfer
-					fl_message_t message;
-					message.ID = FL_MESS_ABORT;
-					UdsFlashProgramming_SendMessage(&message);
-
-				} else {
-					// send positive response
-					PositiveResponseMessageTransferData(SequenceNumber, NULL , 0);
+			else
+			{
+				if (  *Msg_Size > (uint32_t)UDS_GetIsotpLinkSendBufSize( &g_phylink)) {
+					// Invalid message size UDS 1010, FLASH 152
+					NegativeResponseMessage(TransferData, IncorrectMessageLengthOrInvalidFormat);
+					break;
 				}
-			}
 
-			if ( SequenceNumber == ExpectedTransferDataSequenceNumber) {
-				// process data block UDS 985
-				data_buffer_t * dataBuffer = NULL;
-				if ((dataBuffer = UdsFlashProgramming_GetBufferFromPool()) != NULL) {
-					dataBuffer->data_size = *Msg_Size - 2;
-					if (dataBuffer->data_size > dataBuffer->buffer_size) {
-						/* There may be a better error handling than just trimming data
-						 * But the message size is check above so there shouldn't be buffer overrun here
-						 * This check is just a sanity check before actual copy.
-						 * If the data is actually trimmed then the CRC will fail protecting the process.
-						 */
-						dataBuffer->data_size = dataBuffer->buffer_size;
-					}
-					fl_message_t message;
-					message.ID = FL_MESS_TRANSFER_DATA;
-					message.payload.data.data_buffer = dataBuffer;
-					message.payload.data.sequenceNumber = SequenceNumber;
-					memcpy(dataBuffer->data, &data[2],dataBuffer->data_size);
-					if (UdsFlashProgramming_SendMessage(&message) == STATUS_SUCCESS ) {
-						// Sequence number wrap to 0 from 0xFF
-						if ( ExpectedTransferDataSequenceNumber == 0xFF) {
-							ExpectedTransferDataSequenceNumber = 0;
-						} else {
-							ExpectedTransferDataSequenceNumber = SequenceNumber + 1;
-						}
-						LastTransferDataSequenceNumber = SequenceNumber;
-						SameSequenceNumberCounter = 0;
-						// Debug for testing at DTNA
-						NegativeResponseMessage(TransferData, RequestCorrectRecievedResponsePending);
+				// Note: UDS 1011 is for both download and upload, only download is implemented.
+				if (!UdsFlashProgramming_DownloadActive()) {
+					// no Download Request in progress UDS 1011
+					NegativeResponseMessage(TransferData, ConditionsNotCorrect);
+					break;
+				}
+
+				if (( SequenceNumber != LastTransferDataSequenceNumber) && (SequenceNumber != ExpectedTransferDataSequenceNumber))  {
+					// Invalid sequence number UDS 983, 1015
+					NegativeResponseMessage(TransferData, WrongBlockSequenceNumber);
+					break;
+				}
+
+				if ( SequenceNumber == LastTransferDataSequenceNumber) {
+					// same sequence number UDS 983, 984
+					SameSequenceNumberCounter++;
+					if (SameSequenceNumberCounter > 5 ) {
+						// send suspended
+						NegativeResponseMessage(TransferData, TransferDataSuspended);
+						// Send abort to flash task to abort transfer
+						fl_message_t message;
+						message.ID = FL_MESS_ABORT;
+						UdsFlashProgramming_SendMessage(&message);
+
 					} else {
-						// Unable to post message UDS 1013
-						NegativeResponseMessage(TransferData, BusyRepeatRequest);
-						UdsFlashProgramming_ReturnBufferToPool(dataBuffer);
+						// send positive response
+						PositiveResponseMessageTransferData(SequenceNumber, NULL , 0);
 					}
-				} else {
-					// Unable get data buffer UDS 1013
-					// NOTE: with one buffer in the pool this is also the case where the previous transfer is not complete
-					NegativeResponseMessage(TransferData, BusyRepeatRequest);
+				}
+
+				if ( SequenceNumber == ExpectedTransferDataSequenceNumber) {
+					// process data block UDS 985
+					data_buffer_t * dataBuffer = NULL;
+					if ((dataBuffer = UdsFlashProgramming_GetBufferFromPool()) != NULL) {
+						dataBuffer->data_size = *Msg_Size - 2;
+						if (dataBuffer->data_size > dataBuffer->buffer_size) {
+							/* There may be a better error handling than just trimming data
+							 * But the message size is check above so there shouldn't be buffer overrun here
+							 * This check is just a sanity check before actual copy.
+							 * If the data is actually trimmed then the CRC will fail protecting the process.
+							 */
+							dataBuffer->data_size = dataBuffer->buffer_size;
+						}
+						fl_message_t message;
+						message.ID = FL_MESS_TRANSFER_DATA;
+						message.payload.data.data_buffer = dataBuffer;
+						message.payload.data.sequenceNumber = SequenceNumber;
+						memcpy(dataBuffer->data, &data[2],dataBuffer->data_size);
+						if (UdsFlashProgramming_SendMessage(&message) == STATUS_SUCCESS ) {
+							// Sequence number wrap to 0 from 0xFF
+							if ( ExpectedTransferDataSequenceNumber == 0xFF) {
+								ExpectedTransferDataSequenceNumber = 0;
+							} else {
+								ExpectedTransferDataSequenceNumber = SequenceNumber + 1;
+							}
+							LastTransferDataSequenceNumber = SequenceNumber;
+							SameSequenceNumberCounter = 0;
+							// Debug for testing at DTNA
+							NegativeResponseMessage(TransferData, RequestCorrectRecievedResponsePending);
+						} else {
+							// Unable to post message UDS 1013
+							NegativeResponseMessage(TransferData, BusyRepeatRequest);
+							UdsFlashProgramming_ReturnBufferToPool(dataBuffer);
+						}
+					} else {
+						// Unable get data buffer UDS 1013
+						// NOTE: with one buffer in the pool this is also the case where the previous transfer is not complete
+						NegativeResponseMessage(TransferData, BusyRepeatRequest);
+					}
 				}
 			}
 		}
@@ -1031,6 +1070,10 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 				// Invalid message size UDS 1040
 				NegativeResponseMessage(RequestTransferExit, RequestSequenceError);
 				break;
+			}
+			if (BootloaderSeedKey_isLocked())
+			{
+				NegativeResponseMessage(RequestTransferExit, SecurityAccessDenied);
 			}
 
 			fl_message_t message;
@@ -1113,6 +1156,38 @@ void WriteDataByIdentifierWriteSWFingerPrint( uint8_t * data, uint16_t * Msg_Siz
 #endif
 }
 
+void WriteDataByIdentifierWriteConfigurationFingerPrint( uint8_t * data, uint16_t * Msg_Size )
+{
+	/* Write Data by Identifier Configrutation FingerPrint Record definition
+	 * See A0010023099 Table 29 section 5.2.18
+	 * data[0]    - Write data by identifier
+	 * data[1-2]  - Data Identifier
+	 * data[3]    - Configuration Block # (should be 0)
+	 * data[4-13] - FingerPrint
+	 */
+	uint16_t dataIdentifier;
+
+	dataIdentifier = ((uint16_t)data[1]) << 8 | ((uint16_t)data[2]);
+	if (securityAccess_isLocked(SA_LEVEL_ENGINEERING_DEVELOPMENT))
+	{
+		// FlashLoader is locked
+		NegativeResponseMessage(WriteDataByIdentifier,SecurityAccessDenied);
+	}
+	else
+	{
+		//if Msg_Size != WriteDataByIdentifier(1) + Data Identifier(2) + Block #(1) + Finger Print (9)
+		if(*Msg_Size ==  (1 + 2 + 1 + sizeof(FingerPrint_t)))
+		{
+			ConfigSettings_SetConfigFingerPrint(&data[4]);
+			PositiveResponseMessageWriteDataByIdentifier(dataIdentifier);
+		}
+		else
+		{
+			NegativeResponseMessage(WriteDataByIdentifier,IncorrectMessageLengthOrInvalidFormat);
+		}
+	}
+}
+
 void ReadDataByIdentifierReadSoftwareFingerPrint( uint8_t * data, uint16_t * Msg_Size )
 {
 	uint16_t dataIdentifier;
@@ -1123,6 +1198,18 @@ void ReadDataByIdentifierReadSoftwareFingerPrint( uint8_t * data, uint16_t * Msg
 	ConfigSettings_GetFingerPrints(buffer);
 	PositiveResponseMessageReadDataByIdentifier(dataIdentifier, buffer, size);
 }
+
+void ReadDataByIdentifierReadConfigurationFingerPrint( uint8_t * data, uint16_t * Msg_Size )
+{
+	uint16_t dataIdentifier;
+	dataIdentifier = ((uint16_t)data[1]) << 8 | ((uint16_t)data[2]);
+
+	int size = sizeof(FingerPrint_t);
+	uint8_t buffer[size];
+	ConfigSettings_SetConfigFingerPrint(buffer);
+	PositiveResponseMessageReadDataByIdentifier(dataIdentifier, buffer, size);
+}
+
 
 void RoutineControlRoutineEraseMemory( uint8_t * data, uint16_t* Msg_Size  )
 {
@@ -1620,6 +1707,23 @@ void checkAndSendRestartMessage()
 		ConfigSettings_SetReasonForRestart(RestartReason_ClearReason);
 		break;
 	}
+}
 
+/**
+ * This should not be used for bootloader specific functions. This should
+ * only be used to check if we are allowed to read/write identifiers and
+ * other trivial items.
+ *
+ * BECASUE: the security for the flashloader is more complex than the
+ * normal security, so we need to make sure flashloading is still protected
+ * by ONLY the flashloader access.
+ */
+bool isSystemLocked()
+{
+#ifdef FLASHLOADER
+	return (BootloaderSeedKey_isLocked() && securityAccess_isLocked(SA_LEVEL_ENGINEERING_DEVELOPMENT));
+#else
+	return securityAccess_isLocked(SA_LEVEL_ENGINEERING_DEVELOPMENT);
+#endif
 }
 // END VANTEON ADDED
