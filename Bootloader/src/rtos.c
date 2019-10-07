@@ -35,9 +35,9 @@
 #include "FlashAccess.h"
 #include "bootloaderSeedKey.h"
 
-/*** VANTEON ADDED TEST CODE ****/
+/***  ADDED TEST CODE ****/
 void TestTask_main(void * argument);
-/*** End VANTEON ADDED TEST CODE ****/
+/*** End  ADDED TEST CODE ****/
 
 
 /* The number of items the queue can hold.  This is 1 as the receive task

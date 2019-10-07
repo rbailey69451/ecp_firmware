@@ -193,13 +193,11 @@ typedef enum {
 	ControlDTCSettingOnNPPR = 0x81,
 	ControlDTCSettingOffNPPR = 0x82,
 
-	// VANTEON ADDED
 	SecurityAccessRequestSeedProgrammingPPR = 0x11,
 	SecurityAccessSendKeyProgrammingPPR = 0x12,
 	StopRoutinePPR  = 0x02,
 	RequestRoutineResults = 0x03,
 	StopRoutineNPPR  = 0x82,
-	// End VANTEON ADDED
 
 } UdsSubFunctions;
 

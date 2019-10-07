@@ -63,7 +63,9 @@ static uint8_t  SameSequenceNumberCounter = 0;
 // child tracking
 static bool Child1Present = false;
 static bool Child2Present = false;
-
+static bool ParentPresent = false;
+static int ParentCheck = 0;
+#define PARENTCHECK_DELAY 500  // 500 is about 1 second as measured in lab
 
 // link for sending UDS Responses
 static IsoTpLink *mySendLink = NULL;
@@ -83,6 +85,8 @@ void PositiveResponseMessageSimple(uint8_t ServiceID, uint8_t SubFunction);
 bool security_isAccessTypeRequestSeed(uint8_t accessType);
 SecurityAccessTypes_t security_AccessToSecurityAccessType(uint8_t accessType);
 void checkAndSendRestartMessage();
+void repeatMessageToChild(uint8_t * data, uint16_t Msg_Size, WhatAmI_states child);
+void repeatMessageToChildren(uint8_t * data, uint16_t Msg_Size);
 void sendKeyToChild_16(uint8_t subFunction, uint32_t key, WhatAmI_states child);
 void sendKeyToChild_32(uint8_t subFunction, uint32_t key, WhatAmI_states child);
 void sendTesterPresentToChild (WhatAmI_states child);
@@ -227,11 +231,18 @@ void IMI_UDS(void * argument)
 			if (ISOTP_RET_OK == ret) {
 				/* Messages are UDS Requests from parent */
 				UDS_parse(UDS_GetIsotpLinkRecvBuf(&g_Can2PtoC1Link),&out_size);
+				ParentPresent = true;
 			} else
 			{
 				 payload_size = 8;
 			}
 
+			// Send Tester present response until we hear from parent (main_ecp)
+			if ((ParentPresent == false) && (ParentCheck-- <= 0))
+			{
+				PositiveResponseMessageSimple(0x7E, TesterPresentPPR);
+				ParentCheck = PARENTCHECK_DELAY;
+			}
 			break;
 
 		case child2:
@@ -243,11 +254,18 @@ void IMI_UDS(void * argument)
 			if (ISOTP_RET_OK == ret) {
 				/* Messages are UDS Requests from parent */
 				UDS_parse(UDS_GetIsotpLinkRecvBuf(&g_Can2PtoC2Link),&out_size);
+				ParentPresent = true;
 			} else
 			{
 				 payload_size = 8;
 			}
 
+			// Send Tester present response until we hear from parent (main_ecp)
+			if ((ParentPresent == false) && (ParentCheck-- <= 0))
+			{
+				PositiveResponseMessageSimple(0x7E, TesterPresentPPR);
+				ParentCheck = PARENTCHECK_DELAY;
+			}
 			break;
 		}
 
@@ -275,6 +293,7 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 	{
 		case DiagnosticSessionControl:
 		{
+			repeatMessageToChildren(data, *Msg_Size);
 			bool resetRequired = false;
 			// TODO set resetRequired to be true when reset is needed
 			// See 10761 figure 15.3-1 and 15.3-2
@@ -322,6 +341,7 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 		}
 			break;
 		case EcuReset:
+			repeatMessageToChildren(data, *Msg_Size);
 			switch (data[1])
 			{
 				case HardResetPPR:
@@ -341,6 +361,7 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 			}
 			break;
 		case CommunicationControl:
+			repeatMessageToChildren(data, *Msg_Size);
 			switch (data[1])
 			{
 				case EnableRxAndTxPPR:
@@ -363,13 +384,10 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 			} //End Switch data[1]
 			break;
 		case TesterPresent:
+			repeatMessageToChildren(data, *Msg_Size);
 			switch (data[1])
 			{
 				case TesterPresentPPR:
-					// send to children
-					if (WhoAmI == main_ecp){
-						UDS_sendToChildren(data,*Msg_Size);
-					}
 					TesterPresentStat = true;
 					PositiveResponseMessageSimple(0x7E, TesterPresentPPR);
 					break;
@@ -382,6 +400,7 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 			} //End Switch data[1]
 			break;
 		case ControlDtcSetting:
+			repeatMessageToChildren(data, *Msg_Size);
 			switch (data[1])
 			{
 				case ControlDTCSettingOnPPR:
@@ -403,7 +422,6 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 					break;
 			} //End Switch data[1]
 			break;
-		// VANTEON ADDED
 		case SecurityAccess:
 		{
 			uint8_t accessType = data[1];
@@ -1020,7 +1038,6 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 #endif
 			break; // end case RequestTransferExit
 
-			// end VANTEON ADDED
 		default:
 			NegativeResponseMessage(TesterPresent,SubFunctionNotSupported);
 			break;
@@ -1313,6 +1330,7 @@ void RoutineControlRoutineCheckMemory( uint8_t * data, uint16_t* Msg_Size  )
 	if (UdsFlashProgramming_DownloadActive()) {
 		NegativeResponseMessage(RoutineControl, RequestSequenceError);
 		UdsFlashProgramming_ReturnBufferToPool(message.p_buffer);
+		return;
 	}
 
 	message.payload.checkMemory.routineIdentifier = routineIdentifier;
@@ -1429,7 +1447,6 @@ void PositiveResponseMessageDiagnosticSessionControl(uint8_t SubFunction)
 	UDS_ReturnIsotpLinkSendBuf( mySendLink);
 }
 
-// VANTEON ADDED
 void PositiveResponseMessageSecurityAccessWithSeed(uint8_t SubFunction, uint16_t Seed)
 {
 	uint8_t *buf = UDS_GetIsotpLinkSendBuf( mySendLink);
@@ -1698,7 +1715,6 @@ void checkAndSendRestartMessage()
 	}
 
 }
-// END VANTEON ADDED
 
 // DEBUG
 static volatile bool child1Response = false;
@@ -1798,13 +1814,25 @@ void	UDS_parse_response (uint8_t * data, uint16_t *Msg_Size, WhatAmI_states chil
 		break;
 	case TesterPresentRSI:
 	{
+		/*
+		 * Children will send TesterPresentRSI at about 1 second intervals until it hears from parent
+		 * so on first reception of TesterPresentRSI send the tester present command so child stops sending
+		 */
 		if (child == child1)
 		{
-			Child1Present = true;
+			if (Child1Present == false)
+			{
+				sendTesterPresentToChild(child1);
+				Child1Present = true;
+			}
 		}
 		if (child == child2)
 		{
-			Child2Present = true;
+			if (Child2Present == false)
+			{
+				sendTesterPresentToChild(child2);
+				Child2Present = true;
+			}
 		}
 	}
 		break;
@@ -1934,6 +1962,37 @@ void sendKeyToChild_32(uint8_t subFunction, uint32_t key, WhatAmI_states child)
 	UDS_ReturnIsotpLinkSendBuf( childLink);
 }
 
+void repeatMessageToChildren(uint8_t * data, uint16_t Msg_Size)
+{
+	// only repeat of parent (main_ecp)
+	if (WhoAmI == main_ecp){
+		repeatMessageToChild(data, Msg_Size, child1);
+		repeatMessageToChild(data, Msg_Size, child2);
+	}
+}
+
+void repeatMessageToChild(uint8_t * data, uint16_t Msg_Size, WhatAmI_states child)
+{
+	uint8_t *buf = NULL;
+	IsoTpLink * childLink = NULL;
+
+	if(child == child1) {
+		childLink = &g_Can2PtoC1Link;
+
+	} else {
+
+		childLink = &g_Can2PtoC2Link;
+	}
+
+
+	buf = UDS_GetIsotpLinkSendBuf( childLink);
+	if ( buf != NULL ) {
+		memcpy(buf, data, Msg_Size);
+		isotp_send_ts(childLink, buf, Msg_Size);
+		UDS_ReturnIsotpLinkSendBuf( childLink);
+	}
+}
+
 void sendKeyToChild_16(uint8_t subFunction, uint32_t key, WhatAmI_states child)
 {
 	uint8_t *buf = NULL;
@@ -1949,14 +2008,16 @@ void sendKeyToChild_16(uint8_t subFunction, uint32_t key, WhatAmI_states child)
 
 
 	buf = UDS_GetIsotpLinkSendBuf( childLink);
-	buf[0]= SecurityAccess;
-	buf[1]= subFunction+1; //Note the plus 1 is to say the same access level, but here is the key
-	buf[2]= (uint8_t)((key&0xFF00) >>  8);
-	buf[3]= (uint8_t)((key&0x00FF) >>  0);
-	payload_size = 4;
+	if ( buf != NULL ) {
+		buf[0]= SecurityAccess;
+		buf[1]= subFunction+1; //Note the plus 1 is to say the same access level, but here is the key
+		buf[2]= (uint8_t)((key&0xFF00) >>  8);
+		buf[3]= (uint8_t)((key&0x00FF) >>  0);
+		payload_size = 4;
 
-	isotp_send_ts(childLink, buf, payload_size);
-	UDS_ReturnIsotpLinkSendBuf( childLink);
+		isotp_send_ts(childLink, buf, payload_size);
+		UDS_ReturnIsotpLinkSendBuf( childLink);
+	}
 }
 
 void sendTesterPresentToChild(WhatAmI_states child)
@@ -1974,12 +2035,14 @@ void sendTesterPresentToChild(WhatAmI_states child)
 
 
 	buf = UDS_GetIsotpLinkSendBuf( childLink);
-	buf[0]= TesterPresent;
-	buf[1]= 0;
-	payload_size = 2;
+	if ( buf != NULL ) {
+		buf[0]= TesterPresent;
+		buf[1]= 0;
+		payload_size = 2;
 
-	isotpSendToChild(child, buf, payload_size);
-	UDS_ReturnIsotpLinkSendBuf( childLink);
+		isotpSendToChild(child, buf, payload_size);
+		UDS_ReturnIsotpLinkSendBuf( childLink);
+	}
 }
 
 void aggregateAndSendSecurityResponse(uint8_t *data)
