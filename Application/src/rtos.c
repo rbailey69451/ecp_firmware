@@ -99,17 +99,13 @@ void rtos_start( void )
     ADC_init();
     initVEPS();
     valveInit();
-
-
+    isotpInit();
 
 
 /*
  * set up power mode initialization
  */
     POWER_SYS_Init(&powerConfigsArr, POWER_MANAGER_CONFIG_CNT, &powerStaticCallbacksConfigsArr, POWER_MANAGER_CALLBACK_CNT);
-
-    isotpInit();
-
 
 
 	/*

@@ -88,8 +88,6 @@ void checkAndSendRestartMessage();
 void ReadDataByIdentifierReadSoftwareFingerPrint( uint8_t * data, uint16_t * Msg_Size);
 void ReadDataByIdentifierReadConfigurationFingerPrint( uint8_t * data, uint16_t * Msg_Size);
 void WriteDataByIdentifierWriteConfigurationFingerPrint( uint8_t * data, uint16_t * Msg_Size );
-void repeatMessageToChild(uint8_t * data, uint16_t Msg_Size, WhatAmI_states child);
-void repeatMessageToChildren(uint8_t * data, uint16_t Msg_Size);
 void sendKeyToChild_16(uint8_t subFunction, uint32_t key, WhatAmI_states child);
 void sendKeyToChild_32(uint8_t subFunction, uint32_t key, WhatAmI_states child);
 void sendTesterPresentToChild (WhatAmI_states child);
@@ -296,7 +294,7 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 	{
 		case DiagnosticSessionControl:
 		{
-			repeatMessageToChildren(data, *Msg_Size);
+			UDS_sendToChildren(data, *Msg_Size);
 			bool resetRequired = false;
 			// TODO set resetRequired to be true when reset is needed
 			// See 10761 figure 15.3-1 and 15.3-2
@@ -344,7 +342,7 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 		}
 			break;
 		case EcuReset:
-			repeatMessageToChildren(data, *Msg_Size);
+			UDS_sendToChildren(data, *Msg_Size);
 			switch (data[1])
 			{
 				case HardResetPPR:
@@ -364,7 +362,7 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 			}
 			break;
 		case CommunicationControl:
-			repeatMessageToChildren(data, *Msg_Size);
+			UDS_sendToChildren(data, *Msg_Size);
 			switch (data[1])
 			{
 				case EnableRxAndTxPPR:
@@ -387,7 +385,7 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 			} //End Switch data[1]
 			break;
 		case TesterPresent:
-			repeatMessageToChildren(data, *Msg_Size);
+			UDS_sendToChildren(data, *Msg_Size);
 			switch (data[1])
 			{
 				case TesterPresentPPR:
@@ -403,7 +401,7 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 			} //End Switch data[1]
 			break;
 		case ControlDtcSetting:
-			repeatMessageToChildren(data, *Msg_Size);
+			UDS_sendToChildren(data, *Msg_Size);
 			switch (data[1])
 			{
 				case ControlDTCSettingOnPPR:
@@ -935,19 +933,14 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 			 */
 			uint8_t SequenceNumber = data[1];
 
-			if (  *Msg_Size > (uint32_t)UDS_GetIsotpLinkRecvBufSize( mySendLink)) {
-				// data was too big for link's receive buffer
-				// Invalid message size UDS 1010, FLASH 152
-				NegativeResponseMessage(TransferData, IncorrectMessageLengthOrInvalidFormat);
-				break;
-			}
 			if(isSystemLocked())
 			{
 				NegativeResponseMessage(TransferData,SecurityAccessDenied);
 			}
 			else
 			{
-				if (  *Msg_Size > (uint32_t)UDS_GetIsotpLinkSendBufSize( &g_phylink)) {
+				if (  *Msg_Size > (uint32_t)UDS_GetIsotpLinkRecvBufSize( mySendLink)) {
+					// data was too big for link's receive buffer
 					// Invalid message size UDS 1010, FLASH 152
 					NegativeResponseMessage(TransferData, IncorrectMessageLengthOrInvalidFormat);
 					break;
@@ -1007,6 +1000,13 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 							if ( ExpectedTransferDataSequenceNumber == 0xFF) {
 								ExpectedTransferDataSequenceNumber = 0;
 							} else {
+								ExpectedTransferDataSequenceNumber = SequenceNumber + 1;
+							}
+							LastTransferDataSequenceNumber = SequenceNumber;
+							SameSequenceNumberCounter = 0;
+							// Debug for testing at DTNA
+							NegativeResponseMessage(TransferData, RequestCorrectRecievedResponsePending);
+						} else {
 								// Unable to post message UDS 1013
 								NegativeResponseMessage(TransferData, BusyRepeatRequest);
 								UdsFlashProgramming_ReturnBufferToPool(message.p_buffer);
@@ -1020,7 +1020,6 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 					}
 				}
 			}
-		}
 
 #else
 			NegativeResponseMessage(RequestDownload, ServiceNotSupportedInActiveSession);
@@ -2056,37 +2055,6 @@ void sendKeyToChild_32(uint8_t subFunction, uint32_t key, WhatAmI_states child)
 
 	isotpSendToChild(child, buf, payload_size);
 	UDS_ReturnIsotpLinkSendBuf( childLink);
-}
-
-void repeatMessageToChildren(uint8_t * data, uint16_t Msg_Size)
-{
-	// only repeat of parent (main_ecp)
-	if (WhoAmI == main_ecp){
-		repeatMessageToChild(data, Msg_Size, child1);
-		repeatMessageToChild(data, Msg_Size, child2);
-	}
-}
-
-void repeatMessageToChild(uint8_t * data, uint16_t Msg_Size, WhatAmI_states child)
-{
-	uint8_t *buf = NULL;
-	IsoTpLink * childLink = NULL;
-
-	if(child == child1) {
-		childLink = &g_Can2PtoC1Link;
-
-	} else {
-
-		childLink = &g_Can2PtoC2Link;
-	}
-
-
-	buf = UDS_GetIsotpLinkSendBuf( childLink);
-	if ( buf != NULL ) {
-		memcpy(buf, data, Msg_Size);
-		isotp_send_ts(childLink, buf, Msg_Size);
-		UDS_ReturnIsotpLinkSendBuf( childLink);
-	}
 }
 
 void sendKeyToChild_16(uint8_t subFunction, uint32_t key, WhatAmI_states child)

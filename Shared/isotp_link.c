@@ -86,10 +86,16 @@ void prvMsTimerCallback( TimerHandle_t mstimer )
 /*
  *
  */
-
+static bool isotpInitialized = false;
 void	isotpInit() {
 
 	WhatAmI_states myRole = utillities_GetEcpBankId();
+
+	if (isotpInitialized )
+	{
+		return;
+	}
+
 
 	// create semaphore, null check on use
 	xIsotpPhySendBufSemaphore = xSemaphoreCreateMutex();
@@ -192,6 +198,7 @@ void	isotpInit() {
 
 	xTaskCreate(isotpSendToChildrenTask, "ISTOP SEND to Child", 256, NULL, 2, &istopSendChildTask);
 
+	isotpInitialized = true;
 }
 
 

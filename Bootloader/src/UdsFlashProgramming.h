@@ -24,7 +24,7 @@ typedef enum  {
 typedef struct data_buffer {
 	uint16_t buffer_size;	/* size of actual buffer in bytes */
 	uint16_t data_size;		/* size of actual data in buffer in bytes */
-	uint16_t debug;    	/* status of buffer */
+	uint16_t debug;    		/* used for Debug */
 	uint8_t * data;			/* pointer to actual data buffer */
 }data_buffer_t;
 

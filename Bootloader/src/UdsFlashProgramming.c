@@ -194,7 +194,7 @@ void UdsFlashProgramming_main(void * argument)
 			numMessages++;
 			currentMessage = messageIn.ID;
 			isMessageConsumed = false;
-			if (messageIn.ID == FL_MESS_RSI_TRANSFER_EXIT)
+			if (messageIn.ID == FL_MESS_RSI_TRANSFER_DATA)
 			{
 				debug_count_ID++;
 			}
