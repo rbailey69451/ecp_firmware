@@ -21,6 +21,7 @@
 /* #Defines */
 #define MAX_EEPROM_SIZE 4096
 
+
 /* Private Structure */
 typedef struct __attribute__ ((packed))
 {
@@ -45,6 +46,9 @@ typedef struct __attribute__ ((packed))
 	uint8_t ECUSerialNumber[SERIAL_NUMBER_SIZE]; //10 bytes A0010023099 page 36
 	HardwareVersion_t HardwareVerion;
 	RestartReason_t ReasonForRestart; //Flash-179
+	uint8_t	VINCurrent[VIN_SIZE];
+	uint8_t	VINOriginal[VIN_SIZE];
+
 
 	/******** READ ME: ***********
 	 * In production Data should only be added to the end of the EEPROM To
@@ -205,6 +209,47 @@ DiagnosticSessionTypes ConfigSettings_GetSessionControl()
 void ConfigSettings_SetSessionControl(DiagnosticSessionTypes value)
 {
 	EEPROMData.SessionControl = value;
+	writeEEPROM();
+}
+
+/*
+ * VIN tasks
+ */
+
+void ConfigSettings_GetVINCurrent(uint8_t * VINData)
+{
+	memcpy(VINData,EEPROMData.VINCurrent, VIN_SIZE);
+}
+void ConfigSettings_SetVINCurrent(uint8_t * VINData)
+{
+	memcpy(&EEPROMData.VINCurrent, VINData, VIN_SIZE);
+	writeEEPROM();
+}
+void ConfigSettings_GetVINOriginal(uint8_t * VINData)
+{
+	memcpy(VINData,EEPROMData.VINOriginal, VIN_SIZE);
+}
+void ConfigSettings_SetVINOriginal(uint8_t * VINData)
+{
+	memcpy(&EEPROMData.VINOriginal, VINData, VIN_SIZE);
+	writeEEPROM();
+}
+uint8_t ConfigSettings_GetVINOdometerCounter()
+{
+	return (uint8_t) EEPROMData.VINOdometerCounter;
+}
+void ConfigSettings_SetVINOdometerCounter(uint8_t * VINData)
+{
+	memcpy(&EEPROMData.VINOdometerCounter, VINData, 4);
+	writeEEPROM();
+}
+uint8_t ConfigSettings_GetVINOdometerCounterLimit()
+{
+	return (uint8_t) EEPROMData.VINOdometerCounterLimit;
+}
+void ConfigSettings_SetVINOdometerCounterLimit(uint8_t * VINData)
+{
+	memcpy(&EEPROMData.VINOdometerCounterLimit, VINData, 4);
 	writeEEPROM();
 }
 

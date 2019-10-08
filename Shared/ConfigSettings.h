@@ -25,6 +25,7 @@
 #define NUMBER_OF_LOGICAL_BLOCKS 2
 
 #define MAX_REPROGRAM_ATTEMPT 0xFFFF
+#define VIN_SIZE	17
 
 typedef enum
 {
@@ -100,5 +101,15 @@ RestartReason_t ConfigSettings_GetReasonForRestart();
 
 bool ConfigSettings_IncrementReprogrammingAttemptCounter();
 uint16_t ConfigSettings_GetReprogrammingAttemptCounter();
+
+void	ConfigSettings_GetVINCurrent(uint8_t *);
+void	ConfigSettings_GetVINOriginal(uint8_t *);
+uint8_t ConfigSettings_GetVINOdometerCounterLimit(void);
+uint8_t ConfigSettings_GetVINOdometerCounter(void);
+void ConfigSettings_SetVINOdometerCounterLimit(uint8_t *);
+void ConfigSettings_SetVINOdometerCounter(uint8_t *);
+void ConfigSettings_SetVINOriginal(uint8_t *);
+void ConfigSettings_SetVINCurrent(uint8_t *);
+
 
 #endif /* CONFIGSETTINGS_H__ */

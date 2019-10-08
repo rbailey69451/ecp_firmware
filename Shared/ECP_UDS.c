@@ -598,6 +598,40 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 					PositiveResponseMessageWriteDataByIdentifier(DataIdentifier);
 					break;
 				}
+/*
+ * VIN code start here
+*/
+				case VINCurrent:
+				{
+					uint8_t ECUDVer[VIN_SIZE]; //size of VIN
+					ConfigSettings_SetVINOriginal(&data[3]);
+					PositiveResponseMessageWriteDataByIdentifier(DataIdentifier);
+					break;
+				}
+
+				case VINOdometerCounter:
+				{
+					uint8_t ECUDVer[4]; //size of VIN odometer
+					ECUDVer[0] = 0;
+					ECUDVer[1] = 0;
+					ECUDVer[2] = 0;
+					ECUDVer[3] = data[3];
+					ConfigSettings_SetVINOdometerCounter(ECUDVer);
+					PositiveResponseMessageWriteDataByIdentifier(DataIdentifier);
+					break;
+				}
+				case VINOdometerCounterLimit:
+				{
+					uint8_t ECUDVer[4]; //size of VIN odometer
+					ECUDVer[0] = 0;
+					ECUDVer[1] = 0;
+					ECUDVer[2] = 0;
+					ECUDVer[3] = data[3];
+					ConfigSettings_SetVINOdometerCounterLimit(ECUDVer);
+					PositiveResponseMessageWriteDataByIdentifier(DataIdentifier);
+					break;
+				}
+
 				default:
 					NegativeResponseMessage(WriteDataByIdentifier,RequestOutOfRange);
 					break;
@@ -804,8 +838,37 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 						PositiveResponseMessageReadDataByIdentifier(DataIdentifier, ECUDVer, 2);
 						break;
 					}
-
-
+/*
+ * VIN code start here
+ */
+					case VINOriginal:
+					{
+						uint8_t ECUDVer[VIN_SIZE]; //size of VIN
+						ConfigSettings_GetVINOriginal(ECUDVer);
+						PositiveResponseMessageReadDataByIdentifier(DataIdentifier, ECUDVer, VIN_SIZE);
+						break;
+					}
+					case VINCurrent:
+					{
+						uint8_t ECUDVer[VIN_SIZE]; //size of VIN
+						ConfigSettings_GetVINCurrent(ECUDVer);
+						PositiveResponseMessageReadDataByIdentifier(DataIdentifier, ECUDVer, VIN_SIZE);
+						break;
+					}
+					case VINOdometerCounter:
+					{
+						uint8_t ECUDVer[1]; //size of VIN odometer
+						ECUDVer[0] = ConfigSettings_GetVINOdometerCounter();
+						PositiveResponseMessageReadDataByIdentifier(DataIdentifier, ECUDVer, 1);
+						break;
+					}
+					case VINOdometerCounterLimit:
+					{
+						uint8_t ECUDVer[1]; //size of VIN odometer
+						ECUDVer[0] = (uint8_t) ConfigSettings_GetVINOdometerCounterLimit();
+						PositiveResponseMessageReadDataByIdentifier(DataIdentifier, ECUDVer, 1);
+						break;
+					}
 					case ReadSoftwareFingerprint:	break;
 					default:
 						NegativeResponseMessage(ReadDataByIdentifier,RequestOutOfRange);
