@@ -102,6 +102,9 @@ RestartReason_t ConfigSettings_GetReasonForRestart();
 bool ConfigSettings_IncrementReprogrammingAttemptCounter();
 uint16_t ConfigSettings_GetReprogrammingAttemptCounter();
 
+void ConfigSettings_SetConfigFingerPrint(uint8_t * buffer);
+void ConfigSettings_GetConfigFingerPrint(uint8_t * buffer);
+
 void	ConfigSettings_GetVINCurrent(uint8_t *);
 void	ConfigSettings_GetVINOriginal(uint8_t *);
 uint8_t ConfigSettings_GetVINOdometerCounterLimit(void);

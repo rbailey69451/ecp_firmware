@@ -46,6 +46,7 @@ typedef struct __attribute__ ((packed))
 	uint8_t ECUSerialNumber[SERIAL_NUMBER_SIZE]; //10 bytes A0010023099 page 36
 	HardwareVersion_t HardwareVerion;
 	RestartReason_t ReasonForRestart; //Flash-179
+	FingerPrint_t ConfigurationFingerPrint;
 	uint8_t	VINCurrent[VIN_SIZE];
 	uint8_t	VINOriginal[VIN_SIZE];
 
@@ -369,6 +370,17 @@ bool ConfigSettings_IncrementReprogrammingAttemptCounter()
 uint16_t ConfigSettings_GetReprogrammingAttemptCounter()
 {
 	return EEPROMData.ReprogrammingAttemptCounter;
+}
+
+void ConfigSettings_SetConfigFingerPrint(uint8_t * buffer)
+{
+	memcpy(&EEPROMData.ConfigurationFingerPrint,buffer,sizeof(FingerPrint_t));
+	writeEEPROM();
+}
+
+void ConfigSettings_GetConfigFingerPrint(uint8_t *buffer)
+{
+	memcpy(buffer, &EEPROMData.ConfigurationFingerPrint, sizeof(FingerPrint_t));
 }
 
 /* Private Function implementations */
