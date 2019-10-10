@@ -49,9 +49,6 @@ uint16_t payload_size, out_size, tempp;
 
 
 #ifdef FLASHLOADER
-//For testing purposes we are adding a test case here
-//to test the UDS parse functions we have setup.
-static QueueHandle_t UDS_message_queue = 0;
 
 // variable for tracking Download/upload data transfers
 static uint8_t  ExpectedTransferDataSequenceNumber = 0;
@@ -136,19 +133,6 @@ void IMI_UDS(void * argument)
 		case child2:	mySendLink = &g_Can2PtoC2Link;	break;
 	}
 
-#ifdef FLASHLOADER
-	// TODO: remove when test task is no longer needed
-	//For testing purposes we are adding a test case here
-	//to test the UDS parse functions we have setup.
-	UDS_message_queue = xQueueCreate( 10, sizeof( void* ) );
-	if( UDS_message_queue == 0 )
-	{
-		// Queue was not created and must not be used.
-		while(1) {
-
-		}
-	}
-#endif
 
 	/* Depending on what caused the processor to restart
 	 * we may need to send a positive response.
@@ -270,16 +254,6 @@ void IMI_UDS(void * argument)
 			break;
 		}
 
-#ifdef FLASHLOADER
-		//For testing purposes we are adding a test case here
-		//to test the UDS parse functions we have setup.
-		UDS_message_t *testMessage;
-		if(xQueueReceive(UDS_message_queue, &testMessage, 0 ) == pdTRUE)
-		{
-			UDS_parse(testMessage->data,&testMessage->size);
-		}
-
-#endif
 		//A value of zero allows another task to run, but will come back to this one the others are done.
 		vTaskDelay(0);
 	}
@@ -296,7 +270,7 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 		{
 			UDS_sendToChildren(data, *Msg_Size);
 			bool resetRequired = false;
-			// TODO set resetRequired to be true when reset is needed
+			// set resetRequired to be true when reset is needed
 			// See 10761 figure 15.3-1 and 15.3-2
 			switch (data[1])
 			{
@@ -346,6 +320,10 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 			switch (data[1])
 			{
 				case HardResetPPR:
+					// change to default session per FLASH-992
+					// 10747 section 8.1.3.1 - ECU starts in Default after power up (Hard reset)
+					ConfigSettings_SetSessionControl(DefaultSession);
+
 					ConfigSettings_SetReasonForRestart(RestartReason_ECUReset_HardReset);
 					NegativeResponseMessage(EcuReset, RequestCorrectRecievedResponsePending);
 					vTaskDelay ( RESET_WAIT );
@@ -353,6 +331,9 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 
 					break;
 				case HardResetNPPR:
+					// change to default session per FLASH-992
+					// 10747 section 8.1.3.1 - ECU starts in Default after power up (Hard reset)
+					ConfigSettings_SetSessionControl(DefaultSession);
 					// no response needed just reset
 					vTaskDelay ( RESET_WAIT );
 					S32K144_SystemSoftwareReset();
@@ -1199,8 +1180,8 @@ void WriteDataByIdentifierWriteSWFingerPrint( uint8_t * data, uint16_t * Msg_Siz
 
 		if(message.p_buffer != NULL)
 		{
-			//TODO: Monaco is not running REV D and Later, and is sending the
-			//Logical block with its Finger Print. They need to fix this.
+			//Monaco is not running REV D and Later, and is sending the
+			//Logical block with its Finger Print. This modifies a Rev C message to Rev D
 			if(*Msg_Size ==  (1 + 2 + 1 + sizeof(FingerPrint_t)))
 			{
 				//Shift the array by 1 to remove the "Logical Block" byte.
@@ -1764,30 +1745,6 @@ void PositiveResponseMessageSimple(uint8_t ServiceID, uint8_t SubFunction)
 	UDS_ReturnIsotpLinkSendBuf( mySendLink);
 }
 
-#ifdef FLASHLOADER
-//For testing purposes we are adding a test case here
-//to test the UDS parse functions we have setup.
-
-/* API call to send message to ECP_UDS task
- *
- * Function: UDS_SendMessage
- * Input: 	message - message to send
- * Return: 	0 if success, 1 if message couldn't be set
- * Notes: 	The message is copied upon success
- */
-int UDS_SendMessage(UDS_message_t* message)
-{
-	int ret_val = 1; // assume failure
-
-	if(UDS_message_queue != 0) {
-		if (xQueueSend( UDS_message_queue, &message, 0 ) == pdTRUE) {
-			ret_val = 0;
-			vTaskDelay(0); // let ECP_UDS task read the message
-		}
-	}
-	return ret_val;
-}
-#endif
 
 bool security_isAccessTypeRequestSeed(uint8_t accessType)
 {
@@ -1881,9 +1838,6 @@ bool isSystemLocked()
 static volatile bool child1Response = false;
 static volatile bool child2Response = false;
 static volatile int  missedMessages = 0;
-#ifdef FLASHLOADER
-extern volatile bool StartTest;
-#endif
 
 /* UDS Parser for UDS response coming from children
 *
@@ -1908,9 +1862,6 @@ void	UDS_parse_response (uint8_t * data, uint16_t *Msg_Size, WhatAmI_states chil
 	{
 	// debug use tester present to kick off test task, this is used for debug
 	case TesterPresent:
-#ifdef FLASHLOADER
-		StartTest = true;
-#endif
 		break;
 	case DiagnosticSessionControlRSI:
 		break;

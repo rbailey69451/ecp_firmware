@@ -79,13 +79,30 @@ int ConfigSettings_init()
 	/* the EEPROM is Blank or bad --> Update defaults based on presence of Application*/
 	if(isEEPROMValid == false)
 	{
-		//Check the CRC
+		//Check the CRC of the various logical blocks
+		if (CRCUtil_ValidateBootloaderCRC() ) {
+			// Clear and set Finger print to supplier per A0010023099 section 5.2.17
+			memset(&EEPROMData.FingerPrint[MemoryAddressIndexBootlock], 0x0, sizeof(LogicalBlockStatus_t));
+			// set supplier
+			//Supplier code 0x0102 is assigned to IMI: email 8/7
+			EEPROMData.FingerPrint[MemoryAddressIndexBootlock].fingerPrint.SupplierIdentification[0] = 0x01;
+			EEPROMData.FingerPrint[MemoryAddressIndexBootlock].fingerPrint.SupplierIdentification[1] = 0x02;
+			//If the CRC is good we should assume the Bootlock code is good
+			EEPROMData.FingerPrint[MemoryAddressIndexBootlock].statusInformation = isSoftwareValid;
+		}
 		if (CRCUtil_ValidateApplicationCRC() ) {
 			//If the CRC is good we should assume the application is present
 			// and set the bits such that we will boot into the application
+
+			// Clear and set Finger print to supplier per A0010023099 section 5.2.17
+			memset(&EEPROMData.FingerPrint[MemoryAddressIndexApplication], 0x0, sizeof(LogicalBlockStatus_t));
+			// set supplier
+			//Supplier code 0x0102 is assigned to IMI: email 8/7
+			EEPROMData.FingerPrint[MemoryAddressIndexApplication].fingerPrint.SupplierIdentification[0] = 0x01;
+			EEPROMData.FingerPrint[MemoryAddressIndexApplication].fingerPrint.SupplierIdentification[1] = 0x02;
+			// set application valid
 			EEPROMData.FingerPrint[MemoryAddressIndexApplication].statusInformation = isSoftwareValid;
 
-			/* TODO: We should set a finger print that makes sense here! */
 		}
 	}
 #endif
@@ -310,28 +327,28 @@ void ConfigSettings_SetStatusInformation(uint32_t logicalBlk, StatusInformationC
 	switch(command)
 	{
 		case LogicalBlk_SetSoftwareValid:
-			EEPROMData.FingerPrint[logicalBlk].statusInformation |= 0x1;
+			EEPROMData.FingerPrint[logicalBlk].statusInformation |= isSoftwareValid;
 			break;
 		case LogicalBlk_SetSoftwareInvalid:
-			EEPROMData.FingerPrint[logicalBlk].statusInformation &= 0xFE;
+			EEPROMData.FingerPrint[logicalBlk].statusInformation &= ~isSoftwareValid;
 			break;
 		case LogicalBlk_SetSoftwareMismatch:
-			EEPROMData.FingerPrint[logicalBlk].statusInformation |= 0x2;
+			EEPROMData.FingerPrint[logicalBlk].statusInformation |= isSoftwareMismatch;
 			break;
 		case LogicalBlk_SetSoftwareNoMismatch:
-			EEPROMData.FingerPrint[logicalBlk].statusInformation &= 0xFD;
+			EEPROMData.FingerPrint[logicalBlk].statusInformation &= ~isSoftwareMismatch;
 			break;
 		case LogicalBlk_SetHardwareMismatch:
-			EEPROMData.FingerPrint[logicalBlk].statusInformation |= 0x4;
+			EEPROMData.FingerPrint[logicalBlk].statusInformation |= isHardwareMismatch;
 			break;
 		case LogicalBlk_SetHardwareNoMismatch:
-			EEPROMData.FingerPrint[logicalBlk].statusInformation &= 0xFB;
+			EEPROMData.FingerPrint[logicalBlk].statusInformation &= ~isHardwareMismatch;
 			break;
 		case LogicalBlk_SetMemeoryErased:
-			EEPROMData.FingerPrint[logicalBlk].statusInformation |= 0x8;
+			EEPROMData.FingerPrint[logicalBlk].statusInformation |= isMemeoryErased;
 			break;
 		case LogicalBlk_SetMemeoryProgrammed:
-			EEPROMData.FingerPrint[logicalBlk].statusInformation &= 0xF7;
+			EEPROMData.FingerPrint[logicalBlk].statusInformation &= ~isMemeoryErased;
 			break;
 	}
 	writeEEPROM();
@@ -427,7 +444,8 @@ void setDefaults()
 	EEPROMData.Security_FalseAccessAttempt = false;
 	EEPROMData.Security_ExtraSeedValueForRand = 0;
 	EEPROMData.SessionControl = DefaultSession;
-	memset(&EEPROMData.FingerPrint, 0,sizeof(LogicalBlockStatus_t)*NUMBER_OF_LOGICAL_BLOCKS);
+	// set Finger print to 0xFF per A0010023099 section 5.2.17
+	memset(&EEPROMData.FingerPrint, 0xFF,sizeof(LogicalBlockStatus_t)*NUMBER_OF_LOGICAL_BLOCKS);
 	EEPROMData.FingerPrint[0].statusInformation = 0;
 	EEPROMData.FingerPrint[1].statusInformation = 0;
 	EEPROMData.ReprogrammingAttemptCounter = 0;

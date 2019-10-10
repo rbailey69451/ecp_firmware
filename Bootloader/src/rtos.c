@@ -104,8 +104,6 @@ void rtos_start( void )
 	/******************************************************
 	 *                   Run BootManager                  *
 	 ******************************************************/
-	//TODO: JASH: Un-comment this code.
-	//For debug purposes, we are commenting out this code so the application will not boot.
 	BootManager_main();
 
 	/******************************************************
@@ -134,8 +132,6 @@ void rtos_start( void )
 	xTaskCreate(CAN1_RecieveMessage, "CAN1 receive Task", 256, ( void * ) xQueue1, 2, &can1_rec);
 	xTaskCreate(CAN2_RecieveMessage, "CAN2 receive Task", 256, NULL, 2, &can2_rec);
 	xTaskCreate(IMI_UDS, "ECP UDS task", 256, NULL, 2, &ECP_UDS1);
-	//TODO: This task is a vanton debugging task
-	//xTaskCreate(TestTask_main, "Test task Task", 256, NULL, 2, NULL);
 
     /******************************************************
 	 *              Start Freertos & Tasks                *

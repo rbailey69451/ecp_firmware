@@ -620,14 +620,19 @@ void isotp_on_can_message_ts(IsoTpLink *link, uint8_t *data, uint8_t len)
  *
  * Return: none.
  *
- * Notes:
+ * Notes: If CAN bus is busy re-try up to 10 times
  */
 int isotp_send_ts(IsoTpLink *link, const uint8_t payload[], uint16_t size)
 {
+	int attempt_count = 0;
 	int ret_val = ISOTP_RET_TIMEOUT;
 	if ( takeLinkMutex(link) == pdTRUE )
 	{
-		ret_val = isotp_send(link, payload, size);
+		while (((ret_val = isotp_send(link, payload, size)) == STATUS_BUSY) && (attempt_count < 10 ))
+		{
+			vTaskDelay(1);
+			attempt_count++;
+		}
 		giveLinkMutex(link);
 	}
 
@@ -644,14 +649,19 @@ int isotp_send_ts(IsoTpLink *link, const uint8_t payload[], uint16_t size)
  *
  * Return: none.
  *
- * Notes:
+ * Notes: If CAN bus is busy re-try up to 10 times
  */
 int isotp_send_with_id_ts(IsoTpLink *link, uint32_t id, const uint8_t payload[], uint16_t size)
 {
 	int ret_val = ISOTP_RET_TIMEOUT;
 	if ( takeLinkMutex(link) == pdTRUE )
 	{
-		ret_val = isotp_send_with_id(link, id, payload, size);
+		int attempt_count = 0;
+		while (((ret_val = isotp_send_with_id(link, id, payload, size)) == STATUS_BUSY) && (attempt_count < 10 ))
+		{
+			vTaskDelay(1);
+			attempt_count++;
+		}
 		giveLinkMutex(link);
 	}
 

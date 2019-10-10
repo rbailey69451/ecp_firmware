@@ -39,7 +39,6 @@ int BootManager_main()
 {
 
 	if (!CRCUtil_ValidateApplicationCRC() ) {
-		// TODO probably need a different return code
 		return STATUS_SUCCESS;
 	}
 
@@ -86,10 +85,11 @@ bool isApplicationValid()
 {
 	bool ret = false;
 
-	//TODO: Check the other bits too
 	uint8_t status = ConfigSettings_StatusInformation(MemoryAddressIndexApplication);
 	// Software Programmed and Valid && No SW Missmatch && No Hardware Mismatch
-	if((status & 0x1) == 0x1 && (status & 0x2) == 0x0 && (status & 0x4) == 0x0)
+	if ( ((status & isSoftwareValid) == isSoftwareValid)
+	  && ((status & isSoftwareMismatch) == 0x0)
+	  && ((status & isHardwareMismatch) == 0x0) )
 	{
 		ret = true;
 	}

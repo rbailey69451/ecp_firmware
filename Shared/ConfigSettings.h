@@ -57,7 +57,7 @@ typedef enum
 
 typedef struct __attribute__ ((packed))
 {
-	uint16_t SupplierIdentification;
+	uint8_t SupplierIdentification[2];
 	uint8_t Year;
 	uint8_t Month;
 	uint8_t Day;

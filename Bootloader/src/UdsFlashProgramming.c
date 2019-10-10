@@ -43,7 +43,6 @@ MemoryIndexMap fl_MemoryIndexMap[MEMORY_INDEX_MAP_SIZE] = {
 
 
 /* Data buffer pool */
-// TODO: Determine correct size for each buffer
 // Flash-1028: The Flashloader shall provide a diagnostic communication input buffer size of at least 4094 Byte.
 #define BUFFER_LARGE_SIZE 4096
 #define BUFFER_SMALL_SIZE 128
@@ -207,20 +206,7 @@ void UdsFlashProgramming_main(void * argument)
 			isMessageConsumed = true;
 		}
 
-		/* TODO: There is currently a bug with the way the isotp stack is used.
-		 * If two messages are sent basck-to back the
-		 * initial buffer is over written. This means that
-		 * we only get the last message sent.
-		 *
-		 * Test method:
-		 * NegativeResponseMessage(TransferData, RequestCorrectRecievedResponsePending);
-		 * NegativeResponseMessage(TransferData, RequestCorrectRecievedResponsePending);
-		 * NegativeResponseMessage(TransferData, RequestCorrectRecievedResponsePending);
-		 *
-		 * Expected result: 3 negative messages in CANoe.
-		 * Current result: A single message in CANoe.
-		 *
-		 * Give a 1 tick delay to allow the send task to handle the current message
+		 /* Give a 1 tick delay to allow the send task to handle the current message
 		 */
 		vTaskDelay(1);
 
@@ -860,7 +846,7 @@ void UdsFlashProgramming_main(void * argument)
 						// assumes length is 4
 						memoryCheckCRC |= ((uint32_t)messageIn.payload.checkMemory.CrcBytes[i]) << (8*(3-i));
 					}
-					// TODO add signature
+					// TODO add signature when required
 
 					checkMemoryCRC(messageIn.payload.checkMemory.numCrcBytes);
 
@@ -892,7 +878,8 @@ void UdsFlashProgramming_main(void * argument)
 						// Clear flash failure bit
 						memoryCheckStatus &= ~CHECK_VERIF_READ_WRITE_MEM_FAILURE;
 						ConfigSettings_SetStatusInformation(MemoryAddressIndexApplication, LogicalBlk_SetSoftwareValid);
-						//TODO: With Monaco the check hardware compatability state is never called, so we need to set these positive here
+						// With Monaco the check hardware compatibility state is never called, so set these positive here
+						// if Compatibility check is called they will be set accordingly
 						ConfigSettings_SetStatusInformation(MemoryAddressIndexApplication, LogicalBlk_SetHardwareNoMismatch);
 						ConfigSettings_SetStatusInformation(MemoryAddressIndexApplication, LogicalBlk_SetSoftwareNoMismatch);
 					}
@@ -972,12 +959,6 @@ void UdsFlashProgramming_main(void * argument)
 					}
 					PositiveResponseMessageRoutineControl(StartRoutinePPR, memoryCheckRoutineId, &status, sizeof(status));
 
-					//TODO: Find proof that this needs to be here
-					/* If we dont change the session, than we will stay in boot mode
-					 * and keep booting into the FlashLoader
-					 */
-					ConfigSettings_SetSessionControl(DefaultSession);
-
 					memoryCheckActive = false;
 					// Children are done with message release the buffer
 					UdsFlashProgramming_ReturnBufferToPool(dataBufferCheckMemory );
@@ -1015,7 +996,7 @@ void UdsFlashProgramming_main(void * argument)
 						child1ResponseCode = DEPENDENCIES_CHECK_PASSED;
 					}
 
-					//TODO: With Monaco this state is never called, so we need to set these positive above, and turn them negative here
+					// The Monaco external tester never send the compatibility check, so we need to set these positive above, and turn them negative here
 					ConfigSettings_SetStatusInformation(MemoryAddressIndexApplication, LogicalBlk_SetHardwareNoMismatch);
 					ConfigSettings_SetStatusInformation(MemoryAddressIndexApplication, LogicalBlk_SetSoftwareNoMismatch);
 				}
