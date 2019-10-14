@@ -265,9 +265,10 @@ ADD_CUSTOM_COMMAND(TARGET ${APPLICATION_BIN}
        
 ############################################################################################
 # Combine Bootloader and application into one srec file
+# Note: application Srec file is pulled from application Release dir. Build that first
 
 ADD_CUSTOM_COMMAND(TARGET ${APPLICATION_BIN} 
-       COMMAND ../../tools/Srecord/srec_cat ECP_C_sample_CRC.srec ../../Application/debug/ECP_C_sample_CRC.srec -output ECP_C_AllInOne.srec -line-length=46
+       COMMAND ../../tools/Srecord/srec_cat ECP_C_sample_CRC.srec ../../Application/release/ECP_C_sample_CRC.srec -output ECP_C_AllInOne.srec -line-length=46
        COMMENT "Combine the SREC from bootloader and application"
        VERBATIM
        )
