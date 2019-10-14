@@ -113,6 +113,8 @@ void ConfigSettings_SetVINOdometerCounterLimit(uint8_t *);
 void ConfigSettings_SetVINOdometerCounter(uint8_t *);
 void ConfigSettings_SetVINOriginal(uint8_t *);
 void ConfigSettings_SetVINCurrent(uint8_t *);
+void setDefaults();
+void setDefaultsParameters();
 
 
 #endif /* CONFIGSETTINGS_H__ */

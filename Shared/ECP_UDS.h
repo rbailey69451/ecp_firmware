@@ -222,6 +222,8 @@ typedef enum {
 	RoutineControlFailSafeReaction = 0xFF05,
 	RoutineCheckCompatibilityDependencies = 0xFF06,
 	RoutineControlLimpHome = 0x022B,
+	RoutineReloadOriginalSupplierConfiguration = 0x0223,
+	RoutineReloadSupplierDeliveryState = 0x0224,
 }UdsRoutineIdentifier;
 
 typedef enum {

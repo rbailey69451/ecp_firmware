@@ -433,7 +433,7 @@ void setDefaults()
 	EEPROMData.ReprogrammingAttemptCounter = 0;
 	EEPROMData.HistoricalInterrogationRecord = 0;
 	EEPROMData.VINOdometerCounter =0;
-	EEPROMData.VINOdometerCounterLimit =0;
+	EEPROMData.VINOdometerCounterLimit =0xFA;
 	EEPROMData.ConfigurationWriteCounter =0;
 	EEPROMData.AdjustBlockSizeandSTminParameter =0;
 	EEPROMData.CompatibilityList =0;
@@ -441,6 +441,14 @@ void setDefaults()
 	EEPROMData.ECUConfiguration =0;
 	EEPROMData.DiagnosticSpecificationInformation =0;
 	memset(EEPROMData.ECUSerialNumber,0, SERIAL_NUMBER_SIZE);
+	memset(EEPROMData.VINCurrent,0, VIN_SIZE);
+	memset(EEPROMData.VINOriginal,0x41, VIN_SIZE);
+}
+
+void setDefaultsParameters()
+{
+	memset(EEPROMData.solenoidMap, 0, SOLENOID_MAP_SIZE);
+	memset(EEPROMData.uds_nmTiming, 0, TIMING_SIZE);
 }
 
 void readOnlyVersionAndSize()

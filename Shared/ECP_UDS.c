@@ -917,6 +917,8 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 						case RoutineControlFailSafeReaction: RoutineControlRoutineControlFailSafeReaction(data, Msg_Size); break;
 						case RoutineCheckCompatibilityDependencies: RoutineControlRoutineCheckCompatibilityDependencies(data, Msg_Size); break;
 						case RoutineControlLimpHome: break; //TODO: I cannot find documentation for this command, however it is sent with data[1] == 0x81 so it needs no Positive Response
+						case RoutineReloadOriginalSupplierConfiguration: RoutineControlRoutineReloadOriginalSupplierConfiguration(data, Msg_Size); break;
+						case RoutineReloadSupplierDeliveryState: RoutineControlRoutineReloadSupplierDeliveryState(data, Msg_Size); break;
 						default:   NegativeResponseMessage(RoutineControl,RequestOutOfRange); break;
 					}
 				}
@@ -1268,6 +1270,36 @@ void ReadDataByIdentifierReadConfigurationFingerPrint( uint8_t * data, uint16_t 
 	ConfigSettings_SetConfigFingerPrint(buffer);
 	PositiveResponseMessageReadDataByIdentifier(dataIdentifier, buffer, size);
 }
+
+void RoutineControlRoutineReloadOriginalSupplierConfiguration( uint8_t * data, uint16_t* Msg_Size  )
+{
+	/* Routine Control Erase Memory Record definition
+	 * See 10746 table 82 section 8.12 and A0010023099 Table 65 section 6.2
+	 * data[0]   - Routine Control
+	 * data[1]   - subfunction
+	 * data[2-3] - RoutineIdentifier
+	 */
+	uint8_t subFunction = data[1];
+	uint16_t routineIdentifier = ((uint16_t)data[2]) << 8 | ((uint16_t)data[3]);
+	setDefaultsParameters();
+	PositiveResponseMessageRoutineControl(subFunction,routineIdentifier, NULL, 0);
+}
+
+
+void RoutineControlRoutineReloadSupplierDeliveryState( uint8_t * data, uint16_t* Msg_Size  )
+{
+	/* Routine Control Erase Memory Record definition
+	 * See 10746 table 82 section 8.12 and A0010023099 Table 65 section 6.2
+	 * data[0]   - Routine Control
+	 * data[1]   - subfunction
+	 * data[2-3] - RoutineIdentifier
+	 */
+	uint8_t subFunction = data[1];
+	uint16_t routineIdentifier = ((uint16_t)data[2]) << 8 | ((uint16_t)data[3]);
+	setDefaults();
+	PositiveResponseMessageRoutineControl(subFunction, routineIdentifier, NULL, 0);
+}
+
 
 
 void RoutineControlRoutineEraseMemory( uint8_t * data, uint16_t* Msg_Size  )
