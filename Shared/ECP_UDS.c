@@ -270,6 +270,8 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 		{
 			UDS_sendToChildren(data, *Msg_Size);
 			bool resetRequired = false;
+			// set resetRequired to be true when reset is needed
+			// See 10761 figure 15.3-1 and 15.3-2
 			switch (data[1])
 			{
 				case DefaultSessionPPR:
