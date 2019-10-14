@@ -359,8 +359,6 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 		case DiagnosticSessionControl:
 		{
 			bool resetRequired = false;
-			// TODO set resetRequired to be true when reset is needed
-			// See 10761 figure 15.3-1 and 15.3-2
 			switch (data[1])
 			{
 				case DefaultSessionPPR:
@@ -398,6 +396,12 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 					break;
 			} //End Switch data[1]
 
+			/* Reset the security every time the mode is changed */
+			securityAccess_ResetSecurity();
+#ifdef FLASHLOADER
+			BootloaderSeedKey_ResetSecurity();
+#endif
+			/* If a reset is required, we will now restart the device */
 			if (resetRequired) {
 				vTaskDelay ( RESET_WAIT );
 				S32K144_SystemSoftwareReset();
