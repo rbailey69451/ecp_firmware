@@ -125,12 +125,11 @@ bool BootloaderSeedKey_isLocked()
 
 /* Gives the ability for outside entities to request
  * the securityAccess code return to Locked state.
- * TODO
- * DPRS 1386
+ * DPRS 1386 & 1385
  */
 void BootloaderSeedKey_ResetSecurity()
 {
-
+	securityAccess_StateMachine(SA_EXIT_SECURITY, 0);
 }
 
 static void securityAccess_initalizeTimer()
@@ -143,8 +142,6 @@ static int getKey(uint64_t seed, uint32_t kA, uint32_t kC, uint32_t KeyK)
 	/* the 8 bytes of seed data is actually two seeds SeedX
 	 * and SeedY. Split the Seed into two uint32_t values
 	 */
-	//TODO: If this doesnt calculate correct its possible that
-	// I have them reversed
 	uint32_t SeedX = (seed>>32)&0xFFFFFFFF;
 	uint32_t SeedY = (seed>>0)&0xFFFFFFFF;
 
@@ -268,9 +265,7 @@ static SecurityAccessResponse_t securityAccess_StateMachine(securityAccessComman
 		}
 		break;
 	case UNLOCKED:
-		//DPRS 1385: TODO
-
-		//DPRS 1386
+		//DPRS 1386 & 1385
 		if(command == SA_EXIT_SECURITY)
 		{
 			nextState = LOCKED_TIMER_INACTIVE;

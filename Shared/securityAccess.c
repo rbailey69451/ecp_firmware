@@ -245,11 +245,11 @@ static void securityAccess_initalizeTimer()
 /* Gives the ability for outside entities to request
  * the securityAccess code return to Locked state.
  *
- * DPRS 1386
+ * DPRS 1386 & 1385
  */
 void securityAccess_ResetSecurity()
 {
-
+	securityAccess_StateMachine(SA_EXIT_SECURITY, SA_NOT_APPLICABLE, SA_LEVEL_NOT_APPLICABLE, 0);
 }
 
 int getKeyForumula1_DPRS2173(uint16_t seed, uint16_t a, uint16_t b, uint16_t c)
@@ -407,9 +407,7 @@ SecurityAccessResponse_t securityAccess_StateMachine(securityAccessCommands_t co
 		}
 		break;
 	case UNLOCKED:
-		//DPRS 1385: TODO
-
-		//DPRS 1386
+		//DPRS 1385 & DPRS 1386
 		if(command == SA_EXIT_SECURITY)
 		{
 			nextState = LOCKED_TIMER_INACTIVE;
