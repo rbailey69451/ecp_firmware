@@ -202,7 +202,8 @@ void CRC_DRV_WriteData(uint32_t instance,
                        uint32_t dataSize)
 {
     DEV_ASSERT(instance < CRC_INSTANCE_COUNT);
-    DEV_ASSERT(data != NULL);
+    // allow data stored at address 0x00000000 be used in CRC calculation
+    //DEV_ASSERT(data != NULL);
     uint32_t i;
     CRC_Type * base = s_crcBase[instance];
 

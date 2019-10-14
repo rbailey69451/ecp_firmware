@@ -15,7 +15,7 @@
 
 typedef enum
 {
-	main,
+	main_ecp,
 	child1,
 	child2,
 	DontKnow,

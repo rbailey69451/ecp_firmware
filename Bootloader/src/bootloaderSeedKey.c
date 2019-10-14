@@ -312,11 +312,45 @@ static SecurityAccessResponse_t securityAccess_StateMachine(securityAccessComman
 	return response;
 }
 
+
+uint32_t BootloaderSeedKey_GetKeyForChild(uint8_t *currentSeed, WhatAmI_states child)
+{
+	uint64_t seed = 0;
+
+	seed = (((uint64_t)currentSeed[0]) << 56) | seed;
+	seed = (((uint64_t)currentSeed[1]) << 48) | seed;
+	seed = (((uint64_t)currentSeed[2]) << 40) | seed;
+	seed = (((uint64_t)currentSeed[3]) << 32) | seed;
+	seed = (((uint64_t)currentSeed[4]) << 24) | seed;
+	seed = (((uint64_t)currentSeed[5]) << 16) | seed;
+	seed = (((uint64_t)currentSeed[6]) << 8)  | seed;
+	seed = (((uint64_t)currentSeed[7]) << 0)  | seed;
+
+
+	if(child == child1)
+	{
+		return getKey(seed, 0x4E3AC2AB, 0x8EA65AFD, 0x32C149E5);
+	}
+	else
+	{
+		return getKey(seed, 0x431865FF, 0x1F46F8DE, 0x4C776A21);
+	}
+}
+
+
 static bool isKeyCorrect(uint32_t suppliedKey)
 {
 	/* These values are provided by Diamler  -- SECURITY CONCERN CONFIDENTIAL */
-	uint32_t calculatedKey = getKey(currentSeed, 1023297894, 10918, 0x873A52B6);
 
+	uint32_t calculatedKey;
+
+	switch(WhoAmI)
+	{
+	case main_ecp:  calculatedKey = getKey(currentSeed, 1023297894, 10918, 0x873A52B6); break;
+	case child1: calculatedKey = getKey(currentSeed, 0x4E3AC2AB, 0x8EA65AFD, 0x32C149E5); break;
+	case child2: calculatedKey = getKey(currentSeed, 0x431865FF, 0x1F46F8DE, 0x4C776A21); break;
+	default: calculatedKey =0; break;
+	}
 	if(suppliedKey == calculatedKey)
 	{
 		return true;

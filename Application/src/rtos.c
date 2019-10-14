@@ -99,26 +99,13 @@ void rtos_start( void )
     ADC_init();
     initVEPS();
     valveInit();
-
-
+    isotpInit();
 
 
 /*
  * set up power mode initialization
  */
     POWER_SYS_Init(&powerConfigsArr, POWER_MANAGER_CONFIG_CNT, &powerStaticCallbacksConfigsArr, POWER_MANAGER_CALLBACK_CNT);
-
-
-    ret = UDS_init();
-    if(ret != STATUS_SUCCESS)
-	{
-		while(1)
-		{
-			//Sempharore not able to be created
-		}
-	}
-    isotpInit(); //Must call UDS_init first!l
-
 
 
 	/*

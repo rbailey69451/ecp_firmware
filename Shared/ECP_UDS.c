@@ -20,6 +20,7 @@
 #include "flash_driver.h"
 #include "isotp_user.h"
 #include "isotp.h"
+#include "isotp_link.h"
 #include "ECP_UDS.h"
 #include "securityAccess.h"
 #include "IMI_NM.h"
@@ -27,18 +28,13 @@
 #include "semphr.h"
 #include "pFlashStorage.h"
 #include "utilities.h"
-// VANTEON ADDED
+
 #ifdef FLASHLOADER
 #include "bootloaderSeedKey.h"
 #include "UdsFlashProgramming.h"
 #include "queue.h" //Used for testing Message Queues (Possibly useful for future Dev)
 #endif
-// end VANTEON ADDED
 /*--Defines--*/
-
-// Flash-1028: The Flashloader shall provide a diagnostic communication input buffer size of at least 4094 Byte.
-#define PHYSICAL_BUFFER_SIZE 4096
-#define FUNCTIONAL_BUFFER_SIZE 8
 
 // time to wait before reset after reset request
 // Should provide enough time for messages to get sent should be less than time out P2 (10761 figure 15.3-2)
@@ -46,39 +42,13 @@
 
 /* Function declarations */
 void	UDS_parse (uint8_t *, uint16_t *);
-
-
-/*--Global Variables--*/
-/* Alloc IsoTpLink statically in RAM */
-IsoTpLink g_phylink, g_funclink;
-IsoTpLink g_C2BcastLink, g_C2P2C1Link, g_C2P2C2Link;
+void	UDS_parse_response (uint8_t * data, uint16_t *Msg_Size, WhatAmI_states child);
 
 int	ret;
 uint16_t payload_size, out_size, tempp;
 
-/* manage buffer space locally and allow access to buffer pointer and size through access functions */
-/* Allocate send and receive buffer statically in RAM */
-static uint8_t isotpPhyRecvBuf[PHYSICAL_BUFFER_SIZE] __attribute__((section(".buffer_ram")));
-static uint8_t isotpPhySendBuf[PHYSICAL_BUFFER_SIZE] __attribute__((section(".buffer_ram")));
 
-/* currently functional addressing is not supported with multi-frame messages */
-static uint8_t isotpFuncRecvBuf[FUNCTIONAL_BUFFER_SIZE] __attribute__((section(".buffer_ram")));
-static uint8_t isotpFuncSendBuf[FUNCTIONAL_BUFFER_SIZE] __attribute__((section(".buffer_ram")));
-
-/* CAN 2 link buffers */
-static uint8_t isotpC2BcastSendBuf[2048] __attribute__((section(".buffer_ram")));
-static uint8_t isotpC2Child1SendBuf[256] __attribute__((section(".buffer_ram")));
-static uint8_t isotpC2Child2SendBuf[256] __attribute__((section(".buffer_ram")));
-static uint8_t isotpC2Child1RecvBuf[256] __attribute__((section(".buffer_ram")));
-static uint8_t isotpC2Child2RecvBuf[256] __attribute__((section(".buffer_ram")));
-
-SemaphoreHandle_t xIsotpPhySendBufSemaphore = NULL;
-
-//VANETON ADDED
 #ifdef FLASHLOADER
-//For testing purposes we are adding a test case here
-//to test the UDS parse functions we have setup.
-static QueueHandle_t UDS_message_queue = 0;
 
 // variable for tracking Download/upload data transfers
 static uint8_t  ExpectedTransferDataSequenceNumber = 0;
@@ -86,14 +56,21 @@ static uint8_t  LastTransferDataSequenceNumber = 0;
 static uint8_t  SameSequenceNumberCounter = 0;
 
 #endif
-//END VANTEON ADDED
+
+// child tracking
+static bool Child1Present = false;
+static bool Child2Present = false;
+static bool ParentPresent = false;
+static int ParentCheck = 0;
+#define PARENTCHECK_DELAY 500  // 500 is about 1 second as measured in lab
+
+// link for sending UDS Responses
+static IsoTpLink *mySendLink = NULL;
 
 /*--Prototypes--*/
 void PositiveResponseMessageDiagnosticSessionControl(uint8_t);
-// VANTEON ADDED
 void PositiveResponseMessageSecurityAccessWithSeed(uint8_t, uint16_t);
 void PositiveResponseMessageBootloaderSecurityAccessWithSeed(uint8_t SubFunction, uint64_t Seed);
-void PositiveResponseMessageWriteDataByIdentifier( uint16_t dataIdentifier);
 void PositiveResponseMessageReadDataByIdentifier( uint16_t dataIdentifier, uint8_t *data, int dataSize);
 
 void WriteDataByIdentifierWriteSWFingerPrint(  uint8_t * data, uint16_t * Msg_Size  );
@@ -101,8 +78,6 @@ void RoutineControlRoutineEraseMemory( uint8_t * data, uint16_t* Msg_Size  );
 void RoutineControlRoutineCheckMemory( uint8_t * data,uint16_t* Msg_Size  );
 void RoutineControlRoutineControlFailSafeReaction( uint8_t * data, uint16_t* Msg_Size  );
 void RoutineControlRoutineCheckCompatibilityDependencies( uint8_t * data, uint16_t* Msg_Size  );
-void PositiveResponseMessageDownloadRequest( uint8_t LengthFormat, uint32_t MaxBlockLength);
-void PositiveResponseMessageTransferExit( void );
 void PositiveResponseMessageSimple(uint8_t ServiceID, uint8_t SubFunction);
 bool security_isAccessTypeRequestSeed(uint8_t accessType);
 SecurityAccessTypes_t security_AccessToSecurityAccessType(uint8_t accessType);
@@ -110,147 +85,23 @@ void checkAndSendRestartMessage();
 void ReadDataByIdentifierReadSoftwareFingerPrint( uint8_t * data, uint16_t * Msg_Size);
 void ReadDataByIdentifierReadConfigurationFingerPrint( uint8_t * data, uint16_t * Msg_Size);
 void WriteDataByIdentifierWriteConfigurationFingerPrint( uint8_t * data, uint16_t * Msg_Size );
+void sendKeyToChild_16(uint8_t subFunction, uint32_t key, WhatAmI_states child);
+void sendKeyToChild_32(uint8_t subFunction, uint32_t key, WhatAmI_states child);
+void sendTesterPresentToChild (WhatAmI_states child);
+void aggregateAndSendSecurityResponse(uint8_t *data);
+void manageSecurityAccessRSI(uint8_t * data, uint16_t *Msg_Size, WhatAmI_states child);
 bool isSystemLocked();
-// END VANTEON ADDED
+
+/*--Private Structures--*/
+struct
+{
+	uint8_t requiredNumberOfPositiveResponses; //How many security accesses are needed (ex. 1 for main and 2 children = 3)
+	uint8_t numberOfPositiveResponses;
+	uint8_t numberOfNegativeResponses;
+}securityAccessAgregator;
+
 /*--CODE--*/
 
-// Buffer access functions
-/* Buffer access function for send buffer size
-*
- * Function: UDS_GetIsotpLinkSendBufSize
- * Input: 	pointer to link
- * Return: 	size of requested buffer
- * Notes:
- */
-int UDS_GetIsotpLinkSendBufSize(IsoTpLink * link)
-{
-	int size  = 0;
-	if (link == &g_phylink) {
-		size = sizeof(isotpPhySendBuf);
-	} else if (link == &g_funclink) {
-		size = sizeof(isotpFuncSendBuf);
-	} else if ( link == &g_C2BcastLink) {
-		size = sizeof(isotpC2BcastSendBuf);
-	}
-	return size;
-}
-
-/* Buffer access function for send buffer
-*
- * Function: UDS_GetIsotpLinkSendBuf
- * Input: 	pointer to link
- * Return: 	pointer to requested buffer
- * Notes: 	If buffer access need to be serialized this function will wait for the appropriate semaphore
- *          Always call UDS_GetIsotpLinkSendBuf() to return buffer after use
- */
-uint8_t * UDS_GetIsotpLinkSendBuf(IsoTpLink * link)
-{
-	uint8_t * buf = NULL;
-	if (link == &g_phylink) {
-		// use semaphore to serialize access to buffer and hence sending messages
-		// helps make messages thread safe
-		xSemaphoreTake(xIsotpPhySendBufSemaphore,portMAX_DELAY);
-		buf = isotpPhySendBuf;
-	} else if (link == &g_funclink) {
-		buf = isotpFuncSendBuf;
-	} else if ( link == &g_C2BcastLink) {
-		buf = isotpC2BcastSendBuf;
-	}
-
-	return buf;
-}
-
-/* Buffer access function to return send buffer
-*
- * Function: UDS_ReturnIsotpLinkSendBuf
- * Input: 	pointer to link
- * Return: 	none
- * Notes: 	If buffer access need to be serialized this function will indicate that the buffer is free
- *          Always call this function after UDS_GetIsotpLinkSendBuf() to return buffer after use
- */
-void UDS_ReturnIsotpLinkSendBuf(IsoTpLink * link)
-{
-	/* only need to do something for link buffers that need to be serialized */
-	if (link == &g_phylink) {
-		xSemaphoreGive(xIsotpPhySendBufSemaphore);
-	}
-}
-
-/* Buffer access function for Receive buffer size
-*
- * Function: UDS_GetIsotpLinkRecvBufSize
- * Input: 	pointer to link
- * Return: 	size of requested buffer
- * Notes:
- */
-int UDS_GetIsotpLinkRecvBufSize(IsoTpLink * link)
-{
-	int size  = 0;
-	if (link == &g_phylink) {
-		size = sizeof(isotpPhyRecvBuf);
-	} else if (link == &g_funclink) {
-		size = sizeof(isotpFuncRecvBuf);
-	} else if ( link == &g_C2BcastLink) {
-		// NOTE: broad cast is one way so same buffer can be used for send and receive
-		size = sizeof(isotpC2BcastSendBuf);
-	}
-	return size;
-}
-
-/* Buffer access function for Receive buffer
-*
- * Function: UDS_GetIsotpLinkRecvBuf
- * Input: 	pointer to link
- * Return: 	pointer to requested buffer
- * Notes: 	If buffer access need to be serialized this function will wait for the appropriate semaphore
- *          Always call UDS_ReturnIsotpLinkRecvBuf() to return buffer after use
- */
-uint8_t * UDS_GetIsotpLinkRecvBuf(IsoTpLink * link)
-{
-	uint8_t * buf = NULL;
-	if (link == &g_phylink) {
-		buf = isotpPhyRecvBuf;
-	} else if (link == &g_funclink) {
-		buf = isotpFuncRecvBuf;
-	} else if (link == &g_C2BcastLink) {
-		// NOTE: broad cast is one way so same buffer can be used for send and receive
-		buf = isotpC2BcastSendBuf;
-	}
-
-	return buf;
-}
-
-/* Buffer access function to return receive buffer
-*
- * Function: UDS_ReturnIsotpLinkRecvBuf
- * Input: 	pointer to link
- * Return: 	none
- * Notes: 	If buffer access need to be serialized this function will indicate that the buffer is free
- *          Always call this function after UDS_GetIsotpLinkRecvBuf() to return buffer after use
- */
-void UDS_ReturnIsotpLinkRecvBuf(IsoTpLink * link)
-{
-	/* only need to do something for link buffers that need to be serialized */
-}
-
-// End Buffer access functions
-
-/* Initialize resources for UDS functions
-*
- * Function: UDS_init
- * Input: 	(none)
- * Return: 	none
- * Notes:
- */
-int UDS_init()
-{
-	xIsotpPhySendBufSemaphore = xSemaphoreCreateMutex();
-	if(xIsotpPhySendBufSemaphore == NULL)
-	{
-		return STATUS_EEE_ERROR_NO_ENOUGH_SPACE;
-	}
-	return STATUS_SUCCESS;
-}
 
 /* RTOS task that constantly checks to see if a
 *
@@ -268,21 +119,20 @@ void IMI_UDS(void * argument)
 	TesterPresentStat = false;
 	DTCSetting = On;
 
-	//VANTEON ADDED
-#ifdef FLASHLOADER
-	// TODO: remove when test task is no longer needed
-	//For testing purposes we are adding a test case here
-	//to test the UDS parse functions we have setup.
-	UDS_message_queue = xQueueCreate( 10, sizeof( void* ) );
-	if( UDS_message_queue == 0 )
-	{
-		// Queue was not created and must not be used.
-		while(1) {
-
-		}
+	WhoAmI = utillities_GetEcpBankId ();
+	if ( WhoAmI == DontKnow) {
+		// if we can not determine who we are assume main_ecp
+		WhoAmI = main_ecp;
 	}
-#endif
-	//END VANTEON ADDED
+
+	switch (WhoAmI)
+	{
+		default:
+		case main_ecp:	mySendLink = &g_phylink;		break;
+		case child1:	mySendLink = &g_Can2PtoC1Link;	break;
+		case child2:	mySendLink = &g_Can2PtoC2Link;	break;
+	}
+
 
 	/* Depending on what caused the processor to restart
 	 * we may need to send a positive response.
@@ -295,55 +145,115 @@ void IMI_UDS(void * argument)
 	IMI_NM_Init();
 #endif
 
+	if (WhoAmI == main_ecp) {
+		/* NOTE: Do not use the UDS_sendToChildren() function
+		 * that relies on BOOLEANS that are set ONLY after
+		 * we receive a response from tester present.
+		 */
+		sendTesterPresentToChild(child1);
+		sendTesterPresentToChild(child2);
+	}
+
+
 	for( ;; )
 	{
-		/* Poll link to handle multiple frame transmission */
-		isotp_poll(&g_phylink);
-		isotp_poll(&g_funclink);
-		isotp_poll(&g_C2BcastLink);
-
-		payload_size = UDS_GetIsotpLinkRecvBufSize(&g_phylink);
-		ret = isotp_receive(&g_phylink, UDS_GetIsotpLinkRecvBuf(&g_phylink), payload_size, &out_size);
-		if (ISOTP_RET_OK == ret) {
-			UDS_parse(UDS_GetIsotpLinkRecvBuf(&g_phylink),&out_size);
-			/* Handle physical addressing message */
-		} else
+		switch (WhoAmI)
 		{
-			 payload_size = 8;
+		default:
+		case main_ecp:
+			/* Poll link to handle multiple frame transmission */
+			isotp_poll_ts(&g_phylink);
+			isotp_poll_ts(&g_funclink);
+			isotp_poll_ts(&g_Can2PtoC1Link);
+			isotp_poll_ts(&g_Can2PtoC2Link);
+
+			payload_size = UDS_GetIsotpLinkRecvBufSize(&g_phylink);
+			ret = isotp_receive_ts(&g_phylink, UDS_GetIsotpLinkRecvBuf(&g_phylink), payload_size, &out_size);
+			if (ISOTP_RET_OK == ret) {
+				UDS_parse(UDS_GetIsotpLinkRecvBuf(&g_phylink),&out_size);
+				/* Handle physical addressing message */
+			} else
+			{
+				 payload_size = 8;
+			}
+
+			payload_size = UDS_GetIsotpLinkRecvBufSize(&g_funclink);
+			ret = isotp_receive_ts(&g_funclink, UDS_GetIsotpLinkRecvBuf(&g_funclink), payload_size, &out_size);
+			if (ISOTP_RET_OK == ret) {
+				/* Handle functional addressing message */
+				UDS_parse(UDS_GetIsotpLinkRecvBuf(&g_funclink),&out_size);
+			} else
+			{
+				 payload_size = 0;
+			}
+
+			payload_size = UDS_GetIsotpLinkRecvBufSize(&g_Can2PtoC1Link);
+			ret = isotp_receive_ts(&g_Can2PtoC1Link, UDS_GetIsotpLinkRecvBuf(&g_Can2PtoC1Link), payload_size, &out_size);
+			if (ISOTP_RET_OK == ret) {
+				/* Handle child1 response messages */
+				UDS_parse_response(UDS_GetIsotpLinkRecvBuf(&g_Can2PtoC1Link),&out_size, child1);
+			} else
+			{
+				 payload_size = 0;
+			}
+
+			payload_size = UDS_GetIsotpLinkRecvBufSize(&g_Can2PtoC2Link);
+			ret = isotp_receive_ts(&g_Can2PtoC2Link, UDS_GetIsotpLinkRecvBuf(&g_Can2PtoC2Link), payload_size, &out_size);
+			if (ISOTP_RET_OK == ret) {
+				/* Handle child2 response messages */
+				UDS_parse_response(UDS_GetIsotpLinkRecvBuf(&g_Can2PtoC2Link),&out_size, child2);
+			} else
+			{
+				 payload_size = 0;
+			}
+			break;
+		case child1:
+			/* Poll link to handle multiple frame transmission */
+			isotp_poll_ts(&g_Can2PtoC1Link);
+
+			payload_size = UDS_GetIsotpLinkRecvBufSize(&g_Can2PtoC1Link);
+			ret = isotp_receive_ts(&g_Can2PtoC1Link, UDS_GetIsotpLinkRecvBuf(&g_Can2PtoC1Link), payload_size, &out_size);
+			if (ISOTP_RET_OK == ret) {
+				/* Messages are UDS Requests from parent */
+				UDS_parse(UDS_GetIsotpLinkRecvBuf(&g_Can2PtoC1Link),&out_size);
+				ParentPresent = true;
+			} else
+			{
+				 payload_size = 8;
+			}
+
+			// Send Tester present response until we hear from parent (main_ecp)
+			if ((ParentPresent == false) && (ParentCheck-- <= 0))
+			{
+				PositiveResponseMessageSimple(0x7E, TesterPresentPPR);
+				ParentCheck = PARENTCHECK_DELAY;
+			}
+			break;
+
+		case child2:
+			/* Poll link to handle multiple frame transmission */
+			isotp_poll_ts(&g_Can2PtoC2Link);
+
+			payload_size = UDS_GetIsotpLinkRecvBufSize(&g_Can2PtoC2Link);
+			ret = isotp_receive_ts(&g_Can2PtoC2Link, UDS_GetIsotpLinkRecvBuf(&g_Can2PtoC2Link), payload_size, &out_size);
+			if (ISOTP_RET_OK == ret) {
+				/* Messages are UDS Requests from parent */
+				UDS_parse(UDS_GetIsotpLinkRecvBuf(&g_Can2PtoC2Link),&out_size);
+				ParentPresent = true;
+			} else
+			{
+				 payload_size = 8;
+			}
+
+			// Send Tester present response until we hear from parent (main_ecp)
+			if ((ParentPresent == false) && (ParentCheck-- <= 0))
+			{
+				PositiveResponseMessageSimple(0x7E, TesterPresentPPR);
+				ParentCheck = PARENTCHECK_DELAY;
+			}
+			break;
 		}
 
-		payload_size = UDS_GetIsotpLinkRecvBufSize(&g_funclink);
-		ret = isotp_receive(&g_funclink, UDS_GetIsotpLinkRecvBuf(&g_funclink), payload_size, &out_size);
-		if (ISOTP_RET_OK == ret) {
-			/* Handle functional addressing message */
-			UDS_parse(UDS_GetIsotpLinkRecvBuf(&g_funclink),&out_size);
-		} else
-		{
-			 payload_size = 0;
-		}
-
-		payload_size = UDS_GetIsotpLinkRecvBufSize(&g_C2BcastLink);
-		ret = isotp_receive(&g_C2BcastLink, UDS_GetIsotpLinkRecvBuf(&g_C2BcastLink), payload_size, &out_size);
-		if (ISOTP_RET_OK == ret) {
-			/* Handle functional addressing message */
-			UDS_parse(UDS_GetIsotpLinkRecvBuf(&g_C2BcastLink),&out_size);
-		} else
-		{
-			 payload_size = 0;
-		}
-
-//VANTEON ADDED
-#ifdef FLASHLOADER
-		//For testing purposes we are adding a test case here
-		//to test the UDS parse functions we have setup.
-		UDS_message_t *testMessage;
-		if(xQueueReceive(UDS_message_queue, &testMessage, 0 ) == pdTRUE)
-		{
-			UDS_parse(testMessage->data,&testMessage->size);
-		}
-
-#endif
-//END VANTEON ADDED
 		//A value of zero allows another task to run, but will come back to this one the others are done.
 		vTaskDelay(0);
 	}
@@ -358,8 +268,9 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 	{
 		case DiagnosticSessionControl:
 		{
+			UDS_sendToChildren(data, *Msg_Size);
 			bool resetRequired = false;
-			// TODO set resetRequired to be true when reset is needed
+			// set resetRequired to be true when reset is needed
 			// See 10761 figure 15.3-1 and 15.3-2
 			switch (data[1])
 			{
@@ -405,9 +316,14 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 		}
 			break;
 		case EcuReset:
+			UDS_sendToChildren(data, *Msg_Size);
 			switch (data[1])
 			{
 				case HardResetPPR:
+					// change to default session per FLASH-992
+					// 10747 section 8.1.3.1 - ECU starts in Default after power up (Hard reset)
+					ConfigSettings_SetSessionControl(DefaultSession);
+
 					ConfigSettings_SetReasonForRestart(RestartReason_ECUReset_HardReset);
 					NegativeResponseMessage(EcuReset, RequestCorrectRecievedResponsePending);
 					vTaskDelay ( RESET_WAIT );
@@ -415,6 +331,9 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 
 					break;
 				case HardResetNPPR:
+					// change to default session per FLASH-992
+					// 10747 section 8.1.3.1 - ECU starts in Default after power up (Hard reset)
+					ConfigSettings_SetSessionControl(DefaultSession);
 					// no response needed just reset
 					vTaskDelay ( RESET_WAIT );
 					S32K144_SystemSoftwareReset();
@@ -424,6 +343,7 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 			}
 			break;
 		case CommunicationControl:
+			UDS_sendToChildren(data, *Msg_Size);
 			switch (data[1])
 			{
 				case EnableRxAndTxPPR:
@@ -446,6 +366,7 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 			} //End Switch data[1]
 			break;
 		case TesterPresent:
+			UDS_sendToChildren(data, *Msg_Size);
 			switch (data[1])
 			{
 				case TesterPresentPPR:
@@ -461,6 +382,7 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 			} //End Switch data[1]
 			break;
 		case ControlDtcSetting:
+			UDS_sendToChildren(data, *Msg_Size);
 			switch (data[1])
 			{
 				case ControlDTCSettingOnPPR:
@@ -482,7 +404,6 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 					break;
 			} //End Switch data[1]
 			break;
-		// VANTEON ADDED
 		case SecurityAccess:
 		{
 			uint8_t accessType = data[1];
@@ -509,6 +430,7 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 				switch(outputResponse)
 				{
 					case SA_SEED_GENERATED:
+						/* Send the correct positive response depending on the type of access requested */
 						if(securityTypeEnum == SA_ECU_FLASH_MEMORY_REPROGRAMMING_FOR_SLP9)
 						{
 							PositiveResponseMessageBootloaderSecurityAccessWithSeed(accessType, seed64);
@@ -532,41 +454,68 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 			else
 			{
 
+				/* We received a request to check the KEY.
+				 * Respond to that request, and send it to any
+				 * children ECP's
+				 */
+				if (WhoAmI == main_ecp)
+				{
+					uint8_t tempBuf[3];
+					tempBuf[0] = SecurityAccess;
+					tempBuf[1] = accessType-1; //Currently sending the key, so -1 is the request for seed.
+					/* Send a request for seed to the children */
+					UDS_sendToChildren(tempBuf, 2);
+				}
+
+				/* reset the securityAccessAgregator structure */
+				securityAccessAgregator.requiredNumberOfPositiveResponses = UDS_numberOfChildrenPresent()+1; //Plus one for master and number of children
+				securityAccessAgregator.numberOfNegativeResponses = 0;
+				securityAccessAgregator.numberOfPositiveResponses = 0;
+
+				uint8_t responseBuffer[3];
+
 				SecurityAccessTypes_t securityTypeEnum = security_AccessToSecurityAccessType(accessType);
 
 				SecurityAccessResponse_t response;
 				if(securityTypeEnum == SA_ECU_FLASH_MEMORY_REPROGRAMMING_FOR_SLP9)
 				{
 #ifdef FLASHLOADER
-					if(*Msg_Size != 6)
+					if(*Msg_Size != 6){ response = SA_INCORRECT_MSG_LENGTH; }
+					else
 					{
-						NegativeResponseMessage(SecurityAccess,IncorrectMessageLengthOrInvalidFormat);
-						break;
+						uint32_t key = (uint64_t)data[2]<<24 | (uint64_t)data[3]<<16 | (uint64_t)data[4]<<8 | (uint64_t)data[5];
+						response = BootloaderSeedKey_SendKey(key);
 					}
-					uint32_t key = (uint64_t)data[2]<<24 | (uint64_t)data[3]<<16 | (uint64_t)data[4]<<8 | (uint64_t)data[5];
-					response = BootloaderSeedKey_SendKey(key);
 #else
 					response = SA_REQUEST_SEQUENCE_ERROR;
+
 #endif
 				}
 				else
 				{
-					if(*Msg_Size != 4)
+					if(*Msg_Size != 4){ response = SA_INCORRECT_MSG_LENGTH; }
+					else
 					{
-						NegativeResponseMessage(SecurityAccess,IncorrectMessageLengthOrInvalidFormat);
-						break;
+						uint16_t key = (uint16_t)data[2]<<8 | data[3];
+						response = securityAccess_SendKey(securityTypeEnum, key);
 					}
-					uint16_t key = (uint16_t)data[2]<<8 | data[3];
-					response = securityAccess_SendKey(securityTypeEnum, key);
 				}
 				switch(response)
 				{
-				case SA_POSITIVE_RESPONSE: 		PositiveResponseMessageSimple(0x67, accessType); 				break;
-				case SA_INVALID_KEY: 			NegativeResponseMessage(SecurityAccess,InvalidKey); 			break;
-				//case SA_INVALID_KEY: 			PositiveResponseMessageSimple(0x67, accessType); 				break;
-				case SA_REQUEST_SEQUENCE_ERROR: NegativeResponseMessage(SecurityAccess,RequestSequenceError); 	break;
-				default: 						NegativeResponseMessage(SecurityAccess,ConditionsNotCorrect); 	break;
+//				case SA_POSITIVE_RESPONSE: 		PositiveResponseMessageSimple(0x67, accessType); 																	break;
+				case SA_POSITIVE_RESPONSE: 		responseBuffer[0]=0x67; responseBuffer[1]=accessType; 																break;
+//				case SA_INVALID_KEY: 			NegativeResponseMessage(SecurityAccess,InvalidKey); 																break;
+				case SA_INVALID_KEY: 			responseBuffer[0]=0x7F; responseBuffer[1]=SecurityAccess; responseBuffer[2]=InvalidKey;								break;
+//				case SA_REQUEST_SEQUENCE_ERROR: NegativeResponseMessage(SecurityAccess,RequestSequenceError); 														break;
+				case SA_REQUEST_SEQUENCE_ERROR: responseBuffer[0]=0x7F; responseBuffer[1]=SecurityAccess; responseBuffer[2]=RequestSequenceError;					break;
+//				case SA_INCORRECT_MSG_LENGTH:   NegativeResponseMessage(SecurityAccess,IncorrectMessageLengthOrInvalidFormat); 										break;
+				case SA_INCORRECT_MSG_LENGTH:   responseBuffer[0]=0x7F; responseBuffer[1]=SecurityAccess; responseBuffer[2]=IncorrectMessageLengthOrInvalidFormat; 	break;
+//				default: 						NegativeResponseMessage(SecurityAccess,ConditionsNotCorrect); 														break;
+				default: 						responseBuffer[0]=0x7F; responseBuffer[1]=SecurityAccess; responseBuffer[2]=ConditionsNotCorrect; 					break;
 				}
+
+				/* Add the response to the Key to the aggregated responses */
+				aggregateAndSendSecurityResponse(responseBuffer);
 			}
 
 			break;
@@ -988,15 +937,25 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 
 				fl_message_t message;
 				message.ID = FL_MESS_REQUEST_DOWNLOAD;
-				message.payload.reqDownload.start_address = MemoryAddess;
-				message.payload.reqDownload.size = MemorySize;
-				message.payload.reqDownload.format = DataFormatIdentifier;
+				/* Get a new buffer, and copy data to it */
+				message.p_buffer = UdsFlashProgramming_GetBufferFromPool(*Msg_Size);
+				if(message.p_buffer != NULL)
+				{
+					memcpy(message.p_buffer->data, data, *Msg_Size);
+					message.p_buffer->data_size = *Msg_Size;
+					message.p_buffer->debug = FL_MESS_REQUEST_DOWNLOAD;
+				}
+				else
+				{
+					//Couldn't get a buffer from the pool
+					NegativeResponseMessage(RoutineControl,BusyRepeatRequest);
+					break;
+				}
+
+
 				if (UdsFlashProgramming_SendMessage(&message) == STATUS_SUCCESS) {
-					// MaxBlockLength is the MAX length of the TransferData message that can be received
-					// MaxBlockLength the size of the whole message including header and data
-					// Format identifier is 0xn0 where n = number bytes used for MaxBlockLength
-					// Format Identifier 0x20 indicates 2 bytes for MaxBlockLength, NOTE: tester doens't seem to like more than 2 bytes
-					PositiveResponseMessageDownloadRequest((uint8_t)0x20, (uint32_t)UDS_GetIsotpLinkSendBufSize( &g_phylink));
+					// send negative Response with positive response pending, flash task will send postive response
+					NegativeResponseMessage(RequestDownload, RequestCorrectRecievedResponsePending);
 					// ExpectedTransferDataSequenceNumber starts at 1  UDS 978, uDS 979
 					ExpectedTransferDataSequenceNumber = 1;
 					SameSequenceNumberCounter = 0;
@@ -1029,7 +988,8 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 			}
 			else
 			{
-				if (  *Msg_Size > (uint32_t)UDS_GetIsotpLinkSendBufSize( &g_phylink)) {
+				if (  *Msg_Size > (uint32_t)UDS_GetIsotpLinkRecvBufSize( mySendLink)) {
+					// data was too big for link's receive buffer
 					// Invalid message size UDS 1010, FLASH 152
 					NegativeResponseMessage(TransferData, IncorrectMessageLengthOrInvalidFormat);
 					break;
@@ -1067,22 +1027,23 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 
 				if ( SequenceNumber == ExpectedTransferDataSequenceNumber) {
 					// process data block UDS 985
-					data_buffer_t * dataBuffer = NULL;
-					if ((dataBuffer = UdsFlashProgramming_GetBufferFromPool()) != NULL) {
-						dataBuffer->data_size = *Msg_Size - 2;
-						if (dataBuffer->data_size > dataBuffer->buffer_size) {
+					fl_message_t message;
+					/* Get a new buffer, and copy data to it */
+					message.p_buffer = UdsFlashProgramming_GetBufferFromPool(*Msg_Size);
+					if(message.p_buffer != NULL)
+					{
+						message.p_buffer->data_size = *Msg_Size;
+						if (message.p_buffer->data_size > message.p_buffer->buffer_size) {
 							/* There may be a better error handling than just trimming data
 							 * But the message size is check above so there shouldn't be buffer overrun here
 							 * This check is just a sanity check before actual copy.
 							 * If the data is actually trimmed then the CRC will fail protecting the process.
 							 */
-							dataBuffer->data_size = dataBuffer->buffer_size;
+							message.p_buffer->data_size = message.p_buffer->buffer_size;
 						}
-						fl_message_t message;
+						memcpy(message.p_buffer->data, data, message.p_buffer->data_size);
 						message.ID = FL_MESS_TRANSFER_DATA;
-						message.payload.data.data_buffer = dataBuffer;
-						message.payload.data.sequenceNumber = SequenceNumber;
-						memcpy(dataBuffer->data, &data[2],dataBuffer->data_size);
+						message.p_buffer->debug = FL_MESS_TRANSFER_DATA;
 						if (UdsFlashProgramming_SendMessage(&message) == STATUS_SUCCESS ) {
 							// Sequence number wrap to 0 from 0xFF
 							if ( ExpectedTransferDataSequenceNumber == 0xFF) {
@@ -1095,18 +1056,19 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 							// Debug for testing at DTNA
 							NegativeResponseMessage(TransferData, RequestCorrectRecievedResponsePending);
 						} else {
-							// Unable to post message UDS 1013
+								// Unable to post message UDS 1013
+								NegativeResponseMessage(TransferData, BusyRepeatRequest);
+								UdsFlashProgramming_ReturnBufferToPool(message.p_buffer);
+							}
+						} else {
+							// Unable get data buffer UDS 1013
+							// NOTE: with one buffer in the pool this is also the case where the previous transfer is not complete
 							NegativeResponseMessage(TransferData, BusyRepeatRequest);
-							UdsFlashProgramming_ReturnBufferToPool(dataBuffer);
+							UdsFlashProgramming_ReturnBufferToPool(message.p_buffer);
 						}
-					} else {
-						// Unable get data buffer UDS 1013
-						// NOTE: with one buffer in the pool this is also the case where the previous transfer is not complete
-						NegativeResponseMessage(TransferData, BusyRepeatRequest);
 					}
 				}
 			}
-		}
 
 #else
 			NegativeResponseMessage(RequestDownload, ServiceNotSupportedInActiveSession);
@@ -1138,12 +1100,20 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 			}
 
 			fl_message_t message;
-			message.ID = FL_MESS_TRANSFER_EXIT;
-			if (UdsFlashProgramming_SendMessage(&message) == STATUS_SUCCESS) {
-				PositiveResponseMessageTransferExit( );
-			} else {
-				// Unable to post message UDS 1036
-				NegativeResponseMessage(RequestTransferExit, BusyRepeatRequest);
+			/* Get a new buffer, and copy data to it */
+			message.p_buffer = UdsFlashProgramming_GetBufferFromPool(*Msg_Size);
+			if(message.p_buffer != NULL)
+			{
+				message.p_buffer->data_size = *Msg_Size;
+				memcpy(message.p_buffer->data, data, message.p_buffer->data_size);
+				message.ID = FL_MESS_TRANSFER_EXIT;
+				message.p_buffer->debug = FL_MESS_TRANSFER_EXIT;
+				if (UdsFlashProgramming_SendMessage(&message) == STATUS_SUCCESS) {
+					NegativeResponseMessage(RequestTransferExit, RequestCorrectRecievedResponsePending);
+				} else {
+					// Unable to post message UDS 1036
+					NegativeResponseMessage(RequestTransferExit, BusyRepeatRequest);
+				}
 			}
 		}
 #else
@@ -1151,10 +1121,40 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 #endif
 			break; // end case RequestTransferExit
 
-			// end VANTEON ADDED
 		default:
 			NegativeResponseMessage(TesterPresent,SubFunctionNotSupported);
 			break;
+	}
+}
+
+bool UDS_isChild1Present( void )
+{
+	return Child1Present;
+
+}
+
+bool UDS_isChild2Present( void )
+{
+	return Child2Present;
+}
+
+int UDS_numberOfChildrenPresent( void )
+{
+	int numPresent = 0;
+	if(Child1Present == true) numPresent++;
+	if(Child2Present == true) numPresent++;
+	return numPresent;
+}
+
+void UDS_sendToChildren(const uint8_t payload[], uint16_t size)
+{
+	if(UDS_isChild1Present())
+	{
+		isotpSendToChild(child1, payload, size );
+	}
+	if(UDS_isChild2Present())
+	{
+		isotpSendToChild(child2, payload, size );
 	}
 }
 
@@ -1167,10 +1167,6 @@ void WriteDataByIdentifierWriteSWFingerPrint( uint8_t * data, uint16_t * Msg_Siz
 	 * data[3-22] - FingerPrint
 	 */
 
-
-	uint16_t dataIdentifier;
-
-	dataIdentifier = ((uint16_t)data[1]) << 8 | ((uint16_t)data[2]);
 #ifdef FLASHLOADER
 
 	if (BootloaderSeedKey_isLocked())
@@ -1180,36 +1176,48 @@ void WriteDataByIdentifierWriteSWFingerPrint( uint8_t * data, uint16_t * Msg_Siz
 	}
 	else
 	{
-		//if Msg_Size != WriteDataByIdentifier(1) + Data Identifier(2) + Finger Print (9)
-		if(*Msg_Size ==  (1 + 2 + sizeof(FingerPrint_t)))
+		fl_message_t message;
+
+		message.p_buffer = UdsFlashProgramming_GetBufferFromPool(*Msg_Size);
+
+		if(message.p_buffer != NULL)
 		{
-			fl_message_t message;
-			message.ID = FL_MESS_WRITE_FINGERPRINT;
-			memcpy(message.payload.writeFingerPrint.fingerPrint, &data[3],sizeof(FingerPrint_t));
-			if (UdsFlashProgramming_SendMessage(&message) == STATUS_SUCCESS) {
-				PositiveResponseMessageWriteDataByIdentifier(dataIdentifier);
-			} else {
-				// couldn't queue message
-				NegativeResponseMessage(RoutineControl,BusyRepeatRequest);
+			//Monaco is not running REV D and Later, and is sending the
+			//Logical block with its Finger Print. This modifies a Rev C message to Rev D
+			if(*Msg_Size ==  (1 + 2 + 1 + sizeof(FingerPrint_t)))
+			{
+				//Shift the array by 1 to remove the "Logical Block" byte.
+				memcpy(&data[3], &data[4],sizeof(FingerPrint_t));
+				*Msg_Size = *Msg_Size - 1;
 			}
-		}
-		//TODO: Monaco is not running REV D and Later, and is sending the
-		//Logical block with its Finger Print. They need to fix this.
-		else if(*Msg_Size ==  (1 + 2 + 1 + sizeof(FingerPrint_t)))
-		{
-			fl_message_t message;
-			message.ID = FL_MESS_WRITE_FINGERPRINT;
-			memcpy(message.payload.writeFingerPrint.fingerPrint, &data[4],sizeof(FingerPrint_t));
-			if (UdsFlashProgramming_SendMessage(&message) == STATUS_SUCCESS) {
-				PositiveResponseMessageWriteDataByIdentifier(dataIdentifier);
-			} else {
-				// couldn't queue message
-				NegativeResponseMessage(RoutineControl,BusyRepeatRequest);
+
+			//if Msg_Size != WriteDataByIdentifier(1) + Data Identifier(2) + Finger Print (9)
+			if(*Msg_Size ==  (1 + 2 + sizeof(FingerPrint_t)))
+			{
+
+				message.ID = FL_MESS_WRITE_FINGERPRINT;
+				memcpy(message.p_buffer->data, &data[0],*Msg_Size);
+				message.p_buffer->data_size = *Msg_Size;
+				message.p_buffer->debug = FL_MESS_WRITE_FINGERPRINT;
+
+				if (UdsFlashProgramming_SendMessage(&message) == STATUS_SUCCESS) {
+					// send negative response with positive response pending and let flash task handle response
+					NegativeResponseMessage(WriteDataByIdentifier,RequestCorrectRecievedResponsePending);
+				} else {
+					// couldn't queue message
+					NegativeResponseMessage(RoutineControl,BusyRepeatRequest);
+					UdsFlashProgramming_ReturnBufferToPool(message.p_buffer);
+				}
+			}
+			else
+			{
+				NegativeResponseMessage(WriteDataByIdentifier,IncorrectMessageLengthOrInvalidFormat);
+				UdsFlashProgramming_ReturnBufferToPool(message.p_buffer);
 			}
 		}
 		else
 		{
-			NegativeResponseMessage(WriteDataByIdentifier,IncorrectMessageLengthOrInvalidFormat);
+			NegativeResponseMessage(RoutineControl,BusyRepeatRequest);
 		}
 	}
 #else
@@ -1342,15 +1350,33 @@ void RoutineControlRoutineEraseMemory( uint8_t * data, uint16_t* Msg_Size  )
 	}
 
 	fl_message_t message;
+
+	/* Get a new buffer, and copy data to it */
+	message.p_buffer = UdsFlashProgramming_GetBufferFromPool(*Msg_Size);
+	message.ID = FL_MESS_CHECK;
+	if(message.p_buffer != NULL)
+	{
+		memcpy(message.p_buffer->data, data, *Msg_Size);
+		message.p_buffer->data_size = *Msg_Size;
+	}
+	else
+	{
+		//Couldn't get a buffer from the pool
+		NegativeResponseMessage(RoutineControl,BusyRepeatRequest);
+		return;
+	}
+
+
+
 	message.ID = FL_MESS_ERASE;
-	message.payload.erase.index = data[5];
-	message.payload.erase.surpressPPR = false;  // always send positive response
+	message.p_buffer->debug = FL_MESS_ERASE;
 	if (UdsFlashProgramming_SendMessage(&message) == STATUS_SUCCESS) {
 		//  Negative Response with pending positive response
 		NegativeResponseMessage(RoutineControl,RequestCorrectRecievedResponsePending);
 	} else {
 		// couldn't queue message
 		NegativeResponseMessage(RoutineControl,BusyRepeatRequest);
+		UdsFlashProgramming_ReturnBufferToPool(message.p_buffer);
 	}
 #else
 	// FLASH-137 serviceNotSupportedInActiceSession ECU is not in
@@ -1388,16 +1414,39 @@ void RoutineControlRoutineCheckMemory( uint8_t * data, uint16_t* Msg_Size  )
 	uint8_t * pCRC = NULL;
 	uint16_t computedMsgSize = 4;  /* min Size is 4 bytes CRC and signature may not be there */
 
+
+
+	/*
+	 * Get a UDS flash buffer, fill the buffer with data from
+	 * the CAN buffer.
+	 * Use large buffer as there may be a signature
+	 */
+	fl_message_t message;
+	message.p_buffer = UdsFlashProgramming_GetBufferFromPool(*Msg_Size);
+	message.ID = FL_MESS_CHECK;
+	if(message.p_buffer != NULL)
+	{
+		memcpy(message.p_buffer->data, data, *Msg_Size);
+		message.p_buffer->data_size = *Msg_Size;
+		message.p_buffer->debug = FL_MESS_CHECK;
+	}
+	else
+	{
+		//Couldn't get a buffer from the pool
+		NegativeResponseMessage(RoutineControl,BusyRepeatRequest);
+		return;
+	}
+
 	/*
 	 * Check to see if there is a CRC
 	 */
 	if (*Msg_Size > computedMsgSize) {
 		/* if CRC data[4] and data[5] should be value 4 */
-		numCrcBytes = ((uint16_t)data[4]) << 8 | ((uint16_t)data[5]);
+		numCrcBytes = ((uint16_t)message.p_buffer->data[4]) << 8 | ((uint16_t)message.p_buffer->data[5]);
 		if (numCrcBytes == 4) {
 			/* CRC is present */
 			computedMsgSize += 2 + numCrcBytes;
-			pCRC = &data[6];
+			pCRC = &message.p_buffer->data[6];
 
 		} else {
 			/* extra data is a signature not CRC */
@@ -1408,8 +1457,8 @@ void RoutineControlRoutineCheckMemory( uint8_t * data, uint16_t* Msg_Size  )
 	 * Check for presence of Signature.
 	 */
 	if (*Msg_Size > computedMsgSize ) {
-		numSignatureBytes = ((uint16_t)data[computedMsgSize]) << 8 | ((uint16_t)data[computedMsgSize+1]);
-		pSignature = &data[computedMsgSize+2];
+		numSignatureBytes = ((uint16_t)message.p_buffer->data[computedMsgSize]) << 8 | ((uint16_t)message.p_buffer->data[computedMsgSize+1]);
+		pSignature = &message.p_buffer->data[computedMsgSize+2];
 		computedMsgSize += 2 + numSignatureBytes;
 	}
 
@@ -1417,35 +1466,38 @@ void RoutineControlRoutineCheckMemory( uint8_t * data, uint16_t* Msg_Size  )
 	// Basic check memory + 2 for size of CRC + 2 for size of sig. + numCrcBytes + numSignatureBytes
 	if (*Msg_Size != computedMsgSize) {
 		NegativeResponseMessage(RoutineControl, IncorrectMessageLengthOrInvalidFormat);
+		UdsFlashProgramming_ReturnBufferToPool(message.p_buffer);
 		return;
 	}
 	// FLASH 132 - Subfunctions StopRoutine and RequestRoutineResult not supported
 	// Table 10.1-1 only lists StartRoutinePPR,  StartRoutineNPPR is treated as a StartRoutinePPR
 	if ((subFunction != StartRoutinePPR) && (subFunction != StartRoutineNPPR)) {
 		NegativeResponseMessage(RoutineControl,SubFunctionNotSupported);
+		UdsFlashProgramming_ReturnBufferToPool(message.p_buffer);
 	}
 
 	//  FLASH 140 - No valid security access sequence was executed in the past. Security access is not granted.
 	if (BootloaderSeedKey_isLocked() ) {
 		NegativeResponseMessage(RoutineControl,SecurityAccessDenied);
+		UdsFlashProgramming_ReturnBufferToPool(message.p_buffer);
 		return;
 	}
 
 	// FLASH - 140  sequenceError - No diagnostic service request “RequestTransferExit” was received in the past.
 	if (UdsFlashProgramming_DownloadActive()) {
 		NegativeResponseMessage(RoutineControl, RequestSequenceError);
+		UdsFlashProgramming_ReturnBufferToPool(message.p_buffer);
+		return;
 	}
 
-	fl_message_t message;
-	message.ID = FL_MESS_CHECK;
 	message.payload.checkMemory.routineIdentifier = routineIdentifier;
 	message.payload.checkMemory.numCrcBytes = numCrcBytes;
 	if (( numCrcBytes > 0 ) && (pCRC != NULL)) {
-		memcpy(message.payload.checkMemory.CrcBytes, pCRC, numCrcBytes);
+		message.payload.checkMemory.CrcBytes = pCRC;
 	}
 	message.payload.checkMemory.numSignatureBytes = numSignatureBytes;
 	if ((numSignatureBytes > 0 ) && (pSignature != NULL)) {
-		memcpy(message.payload.checkMemory.signatureBytes, pSignature, numSignatureBytes);
+		message.payload.checkMemory.signatureBytes = pSignature;
 	}
 	if (UdsFlashProgramming_SendMessage(&message) == STATUS_SUCCESS) {
 		//  Negative Response with pending positive response
@@ -1453,6 +1505,7 @@ void RoutineControlRoutineCheckMemory( uint8_t * data, uint16_t* Msg_Size  )
 	} else {
 		// couldn't queue message
 		NegativeResponseMessage(RoutineControl,BusyRepeatRequest);
+		UdsFlashProgramming_ReturnBufferToPool(message.p_buffer);
 	}
 #else
 	// FLASH-140 serviceNotSupportedInActiceSession ECU is not in
@@ -1508,12 +1561,25 @@ void RoutineControlRoutineCheckCompatibilityDependencies( uint8_t * data, uint16
 
 	fl_message_t message;
 	message.ID = FL_MESS_COMPATIBILITY;
-	if (UdsFlashProgramming_SendMessage(&message) == STATUS_SUCCESS) {
-		//  Negative Response with pending positive response
-		NegativeResponseMessage(RoutineControl,RequestCorrectRecievedResponsePending);
-	} else {
-		// couldn't queue message
+	message.p_buffer = UdsFlashProgramming_GetBufferFromPool(*Msg_Size);
+	if(message.p_buffer != NULL)
+	{
+		memcpy(message.p_buffer->data, data, *Msg_Size);
+		message.p_buffer->data_size = *Msg_Size;
+		message.p_buffer->debug = FL_MESS_COMPATIBILITY;
+		if (UdsFlashProgramming_SendMessage(&message) == STATUS_SUCCESS) {
+			//  Negative Response with pending positive response
+			NegativeResponseMessage(RoutineControl,RequestCorrectRecievedResponsePending);
+		} else {
+			// couldn't queue message
+			NegativeResponseMessage(RoutineControl,BusyRepeatRequest);
+		}
+	}
+	else
+	{
+		//Couldn't get a buffer from the pool
 		NegativeResponseMessage(RoutineControl,BusyRepeatRequest);
+		return;
 	}
 #else
 	// FLASH-140 serviceNotSupportedInActiceSession ECU is not in
@@ -1526,7 +1592,7 @@ void RoutineControlRoutineCheckCompatibilityDependencies( uint8_t * data, uint16
 
 void PositiveResponseMessageDiagnosticSessionControl(uint8_t SubFunction)
 {
-	uint8_t *buf = UDS_GetIsotpLinkSendBuf( &g_phylink);
+	uint8_t *buf = UDS_GetIsotpLinkSendBuf( mySendLink);
 	buf[0]= 0x50;
 	buf[1]= SubFunction;
 	buf[2]= 0;
@@ -1534,27 +1600,26 @@ void PositiveResponseMessageDiagnosticSessionControl(uint8_t SubFunction)
 	buf[4]= 0;
 	buf[5]= 100; // 1000 mSec (lsb = 10mSec)
 	payload_size = 6;
-	ret = isotp_send(&g_phylink, buf, payload_size);
-	UDS_ReturnIsotpLinkSendBuf( &g_phylink);
+	ret = isotp_send_ts(mySendLink, buf, payload_size);
+	UDS_ReturnIsotpLinkSendBuf( mySendLink);
 }
 
-// VANTEON ADDED
 void PositiveResponseMessageSecurityAccessWithSeed(uint8_t SubFunction, uint16_t Seed)
 {
-	uint8_t *buf = UDS_GetIsotpLinkSendBuf( &g_phylink);
+	uint8_t *buf = UDS_GetIsotpLinkSendBuf( mySendLink);
 	buf[0]= 0x67;
 	buf[1]= SubFunction;
 	// NOTE: seed is sent high byte first
 	buf[2] = (uint8_t)((Seed & 0xFF00) >> 8) ;
 	buf[3] = (uint8_t)((Seed & 0x00FF)) ;
 	payload_size = 4;
-	ret = isotp_send(&g_phylink, buf, payload_size);
-	UDS_ReturnIsotpLinkSendBuf( &g_phylink);
+	ret = isotp_send_ts(mySendLink, buf, payload_size);
+	UDS_ReturnIsotpLinkSendBuf( mySendLink);
 }
 
 void PositiveResponseMessageBootloaderSecurityAccessWithSeed(uint8_t SubFunction, uint64_t Seed)
 {
-	uint8_t *buf = UDS_GetIsotpLinkSendBuf( &g_phylink);
+	uint8_t *buf = UDS_GetIsotpLinkSendBuf( mySendLink);
 	buf[0]= 0x67;
 	buf[1]= SubFunction;
 	// NOTE: seed is sent high byte first
@@ -1567,26 +1632,26 @@ void PositiveResponseMessageBootloaderSecurityAccessWithSeed(uint8_t SubFunction
 	buf[8] = (uint8_t)((Seed & 0x000000000000FF00) >>  8);
 	buf[9] = (uint8_t)((Seed & 0x00000000000000FF) >>  0);
 	payload_size = 10;
-	ret = isotp_send(&g_phylink, buf, payload_size);
-	UDS_ReturnIsotpLinkSendBuf( &g_phylink);
+	ret = isotp_send_ts(mySendLink, buf, payload_size);
+	UDS_ReturnIsotpLinkSendBuf( mySendLink);
 }
 
 void PositiveResponseMessageWriteDataByIdentifier( uint16_t dataIdentifier)
 {
-	uint8_t *buf = UDS_GetIsotpLinkSendBuf( &g_phylink);
+	uint8_t *buf = UDS_GetIsotpLinkSendBuf( mySendLink);
 	// requirements UDS 795, UDS 798
 	buf[0]= 0x6E;
 	// NOTE: dataIdentifier is sent high byte first
 	buf[1] = (uint8_t)((dataIdentifier & 0xFF00) >> 8) ;
 	buf[2] = (uint8_t)((dataIdentifier & 0x00FF)) ;
 	payload_size = 3;
-	ret = isotp_send(&g_phylink, buf, payload_size);
-	UDS_ReturnIsotpLinkSendBuf( &g_phylink);
+	ret = isotp_send_ts(mySendLink, buf, payload_size);
+	UDS_ReturnIsotpLinkSendBuf( mySendLink);
 }
 
 void PositiveResponseMessageReadDataByIdentifier( uint16_t dataIdentifier, uint8_t* data, int dataSize)
 {
-	uint8_t *buf = UDS_GetIsotpLinkSendBuf( &g_phylink);
+	uint8_t *buf = UDS_GetIsotpLinkSendBuf( mySendLink);
 	// requirements UDS 579
 	buf[0]= 0x62;
 	// NOTE: dataIdentifier is sent high byte first
@@ -1594,18 +1659,18 @@ void PositiveResponseMessageReadDataByIdentifier( uint16_t dataIdentifier, uint8
 	buf[2] = (uint8_t)((dataIdentifier & 0x00FF)) ;
 
 	// Perform some error checking around dataSize
-	if ((dataSize + 2) > UDS_GetIsotpLinkSendBufSize( &g_phylink)) {
-		dataSize = UDS_GetIsotpLinkSendBufSize( &g_phylink) - 2;
+	if ((dataSize + 2) > UDS_GetIsotpLinkSendBufSize( mySendLink)) {
+		dataSize = UDS_GetIsotpLinkSendBufSize( mySendLink) - 2;
 	}
 	memcpy(&buf[3],data,dataSize);
 	payload_size = 3 + dataSize;
-	ret = isotp_send(&g_phylink, buf, payload_size);
-	UDS_ReturnIsotpLinkSendBuf( &g_phylink);
+	ret = isotp_send_ts(mySendLink, buf, payload_size);
+	UDS_ReturnIsotpLinkSendBuf( mySendLink);
 }
 
 void PositiveResponseMessageRoutineControl( uint8_t subFunction, uint16_t routineIdentifier, uint8_t * status, uint8_t statusLen)
 {
-	uint8_t *buf = UDS_GetIsotpLinkSendBuf( &g_phylink);
+	uint8_t *buf = UDS_GetIsotpLinkSendBuf( mySendLink);
 	// requirements UDS 1452, UDS 887, UDS 888,
 	buf[0]= 0x71;
 	buf[1]= subFunction;
@@ -1614,25 +1679,32 @@ void PositiveResponseMessageRoutineControl( uint8_t subFunction, uint16_t routin
 	buf[3] = (uint8_t)((routineIdentifier & 0x00FF)) ;
 	payload_size = 4;
 	if (status != NULL) {
-		if (statusLen > (UDS_GetIsotpLinkSendBufSize( &g_phylink)-payload_size)) {
+		if (statusLen > (UDS_GetIsotpLinkSendBufSize( mySendLink)-payload_size)) {
 			// status too big trim
-			statusLen = UDS_GetIsotpLinkSendBufSize( &g_phylink)-payload_size;
+			statusLen = UDS_GetIsotpLinkSendBufSize( mySendLink)-payload_size;
 		}
 		for (int i=0; i < statusLen; i++){
 			buf[payload_size++] = status[i];
 		}
 	}
-	ret = isotp_send(&g_phylink, buf, payload_size);
-	UDS_ReturnIsotpLinkSendBuf( &g_phylink);
+	ret = isotp_send_ts(mySendLink, buf, payload_size);
+	UDS_ReturnIsotpLinkSendBuf( mySendLink);
 }
 
-void PositiveResponseMessageDownloadRequest( uint8_t LengthFormat, uint32_t MaxBlockLength)
+void PositiveResponseMessageDownloadRequest( void )
 {
+	// MaxBlockLength is the MAX length of the TransferData message that can be received
+	// MaxBlockLength the size of the whole message including header and data
+	// Format identifier is 0xn0 where n = number bytes used for MaxBlockLength
+	// Format Identifier 0x20 indicates 2 bytes for MaxBlockLength,
+	// NOTE: tester doens't seem to like more than 2 bytes for MaxBlockLength
+
+	uint8_t LengthFormat = 0x20;
 	uint8_t MaxBlockLengthSize = LengthFormat >> 4;
 	uint8_t shift;
 
-	uint8_t *buf = UDS_GetIsotpLinkSendBuf( &g_phylink);
-
+	uint8_t *buf = UDS_GetIsotpLinkSendBuf( mySendLink);
+	uint32_t MaxBlockLength = UDS_GetIsotpLinkSendBufSize( &g_phylink);
 	/* it seems tester like to keep it below 4090 */
 	if (MaxBlockLength > 4090) {
 		MaxBlockLength = 4090;
@@ -1649,13 +1721,13 @@ void PositiveResponseMessageDownloadRequest( uint8_t LengthFormat, uint32_t MaxB
 		buf[payload_size++] = (uint8_t)((MaxBlockLength >> shift) & 0xFF);
 		shift -= 8;
 	}
-	ret = isotp_send(&g_phylink, buf, payload_size);
-	UDS_ReturnIsotpLinkSendBuf( &g_phylink);
+	ret = isotp_send_ts(mySendLink, buf, payload_size);
+	UDS_ReturnIsotpLinkSendBuf( mySendLink);
 }
 
 void PositiveResponseMessageTransferData( uint8_t SequenceNumber, uint8_t * data, uint32_t DataLen)
 {
-	uint8_t *buf = UDS_GetIsotpLinkSendBuf( &g_phylink);
+	uint8_t *buf = UDS_GetIsotpLinkSendBuf( mySendLink);
 	// requirements UDS 998, 1004
 	buf[0]= 0x76;
 	buf[1]= SequenceNumber;
@@ -1670,65 +1742,41 @@ void PositiveResponseMessageTransferData( uint8_t SequenceNumber, uint8_t * data
 			buf[payload_size++] = data[i];
 		}
 	}
-	ret = isotp_send(&g_phylink, buf, payload_size);
-	UDS_ReturnIsotpLinkSendBuf( &g_phylink);
+	ret = isotp_send_ts(mySendLink, buf, payload_size);
+	UDS_ReturnIsotpLinkSendBuf( mySendLink);
 }
 void PositiveResponseMessageTransferExit( void )
 {
-	uint8_t *buf = UDS_GetIsotpLinkSendBuf( &g_phylink);
+	uint8_t *buf = UDS_GetIsotpLinkSendBuf( mySendLink);
 	// requirements UDS 1029
 	buf[0]= 0x77;
 	payload_size = 1;
-	ret = isotp_send(&g_phylink, buf, payload_size);
-	UDS_ReturnIsotpLinkSendBuf( &g_phylink);
+	ret = isotp_send_ts(mySendLink, buf, payload_size);
+	UDS_ReturnIsotpLinkSendBuf( mySendLink);
 }
 
 
 void NegativeResponseMessage( uint8_t SubFunction, uint8_t ResponseCode)
 {
-	uint8_t *buf = UDS_GetIsotpLinkSendBuf( &g_phylink);
+	uint8_t *buf = UDS_GetIsotpLinkSendBuf( mySendLink);
 	buf[0]= 0x7F;
 	buf[1]= SubFunction;
 	buf[2]= ResponseCode;
 	payload_size = 3;
-	ret = isotp_send(&g_phylink, buf, payload_size);
-	UDS_ReturnIsotpLinkSendBuf( &g_phylink);
+	ret = isotp_send_ts(mySendLink, buf, payload_size);
+	UDS_ReturnIsotpLinkSendBuf( mySendLink);
 }
 
 void PositiveResponseMessageSimple(uint8_t ServiceID, uint8_t SubFunction)
 {
-	uint8_t *buf = UDS_GetIsotpLinkSendBuf( &g_phylink);
+	uint8_t *buf = UDS_GetIsotpLinkSendBuf( mySendLink);
 	buf[0]= ServiceID;
 	buf[1]= SubFunction;
 	payload_size = 2;
-	ret = isotp_send(&g_phylink, buf, payload_size);
-	UDS_ReturnIsotpLinkSendBuf( &g_phylink);
+	ret = isotp_send_ts(mySendLink, buf, payload_size);
+	UDS_ReturnIsotpLinkSendBuf( mySendLink);
 }
 
-#ifdef FLASHLOADER
-//For testing purposes we are adding a test case here
-//to test the UDS parse functions we have setup.
-
-/* API call to send message to ECP_UDS task
- *
- * Function: UDS_SendMessage
- * Input: 	message - message to send
- * Return: 	0 if success, 1 if message couldn't be set
- * Notes: 	The message is copied upon success
- */
-int UDS_SendMessage(UDS_message_t* message)
-{
-	int ret_val = 1; // assume failure
-
-	if(UDS_message_queue != 0) {
-		if (xQueueSend( UDS_message_queue, &message, 0 ) == pdTRUE) {
-			ret_val = 0;
-			vTaskDelay(0); // let ECP_UDS task read the message
-		}
-	}
-	return ret_val;
-}
-#endif
 
 bool security_isAccessTypeRequestSeed(uint8_t accessType)
 {
@@ -1817,4 +1865,327 @@ bool isSystemLocked()
 	return securityAccess_isLocked(SA_LEVEL_ENGINEERING_DEVELOPMENT);
 #endif
 }
-// END VANTEON ADDED
+
+// DEBUG
+static volatile bool child1Response = false;
+static volatile bool child2Response = false;
+static volatile int  missedMessages = 0;
+
+/* UDS Parser for UDS response coming from children
+*
+ * Function: UDS_parse_response
+ * Input: 	data - pointer to the UDS message
+ * 			Msg_Size - pointer to size of data
+ * 			child - Child response came from
+ * Return: 	none
+ * Notes:
+ */
+void	UDS_parse_response (uint8_t * data, uint16_t *Msg_Size, WhatAmI_states child)
+{
+	uint16_t	ResponseServiceIdentifier;
+
+#ifdef FLASHLOADER
+	fl_message_t message;
+	message.ID = FL_MESS_NO_MESS;
+#endif
+
+	ResponseServiceIdentifier = data[0];
+	switch (ResponseServiceIdentifier)
+	{
+	// debug use tester present to kick off test task, this is used for debug
+	case TesterPresent:
+		break;
+	case DiagnosticSessionControlRSI:
+		break;
+	case EcuResetRSI:
+		break;
+	case ClearDiagnosticInformationRSI:
+		break;
+	case ReadDTCInformationRSI:
+		break;
+	case ReadDataByIdentifierRSI:
+		break;
+	case SecurityAccessRSI: manageSecurityAccessRSI(data, Msg_Size, child); break;
+		break;
+	case CommunicationControlRSI:
+		break;
+
+	case WriteDataByIdentifierRSI:
+		{
+			uint16_t DataIdentifier = ((uint16_t)data[1]) << 8 | ((uint16_t)data[2]);
+			if (DataIdentifier == WriteSWFingerPrint) {
+#ifdef FLASHLOADER
+				message.ID = FL_MESS_RSI_WRITE_FINGERPRINT;
+#endif
+				}
+		}
+	break;
+
+	case RoutineControlRSI:
+		{
+			uint16_t RoutineIdentifier = ((uint16_t)data[2]) << 8 | ((uint16_t)data[3]);
+			switch (RoutineIdentifier)
+			{
+#ifdef FLASHLOADER
+				case RoutineEraseMemory:
+					message.ID = FL_MESS_RSI_ERASE;
+					//DEBUG
+					if (child == child1) child1Response = true;
+					if (child == child2) child2Response = true;
+					break;
+				case RoutineCheckRoutine: message.ID = FL_MESS_RSI_CHECK; break;
+				case RoutineCheckMemory: message.ID = FL_MESS_RSI_CHECK; break;
+				case RoutineCheckCompatibilityDependencies: message.ID = FL_MESS_RSI_COMPATIBILITY; break;
+#endif
+				default: break;
+			}
+		}
+		break;
+	case RequestDownloadRSI:
+#ifdef FLASHLOADER
+		message.ID = FL_MESS_RSI_REQUEST_DOWNLOAD;
+#endif
+		break;
+	case TransferDataRSI:
+#ifdef FLASHLOADER
+		message.ID = FL_MESS_RSI_TRANSFER_DATA;
+#endif
+		break;
+	case RequestTransferExitRSI:
+#ifdef FLASHLOADER
+		message.ID = FL_MESS_RSI_TRANSFER_EXIT;
+#endif
+		break;
+	case TesterPresentRSI:
+	{
+		/*
+		 * Children will send TesterPresentRSI at about 1 second intervals until it hears from parent
+		 * so on first reception of TesterPresentRSI send the tester present command so child stops sending
+		 */
+		if (child == child1)
+		{
+			if (Child1Present == false)
+			{
+				sendTesterPresentToChild(child1);
+				Child1Present = true;
+			}
+		}
+		if (child == child2)
+		{
+			if (Child2Present == false)
+			{
+				sendTesterPresentToChild(child2);
+				Child2Present = true;
+			}
+		}
+	}
+		break;
+	case ControlDtcSettingRSI:
+		break;
+	case NegativeResponseSerivceID:
+		/* negative response
+		 * data[0] 0x7f
+		 */
+#ifdef FLASHLOADER
+		if (data[2])
+		message.ID = FL_MESS_RSI_NEGATIVE_RESPONSE;
+#endif
+		break;
+	default:
+		break;
+
+	}
+
+#ifdef FLASHLOADER
+	if ( message.ID != FL_MESS_NO_MESS) {
+		message.child = child;
+		message.p_buffer = UdsFlashProgramming_GetBufferFromPool(*Msg_Size);
+		if(message.p_buffer != NULL)
+		{
+			memcpy(message.p_buffer->data, data, *Msg_Size);
+			message.p_buffer->data_size = *Msg_Size;
+			message.p_buffer->debug = message.ID;
+			UdsFlashProgramming_SendMessage(&message);
+		} else {
+			/* buffer wasn't available */
+			missedMessages++;
+		}
+	}
+#endif
+}
+
+void manageSecurityAccessRSI(uint8_t * data, uint16_t *Msg_Size, WhatAmI_states child)
+{
+	/* This is either a returned seed, or it is a response about if the key we gave was correct. */
+	uint8_t accessType = data[1];
+	// Security Access sub-functions described in table found in 10746 section 11.2
+	if(true == security_isAccessTypeRequestSeed(accessType))
+	{
+		SecurityAccessTypes_t securityTypeEnum = security_AccessToSecurityAccessType(accessType);
+		//Is the seed 64 bits or 16 bits?
+		if(securityTypeEnum == SA_ECU_FLASH_MEMORY_REPROGRAMMING_FOR_SLP9)
+		{
+#ifdef FLASHLOADER
+			/*If the generated SEED is 0's that means the system is already
+			 * unlocked and a message doesn't need to be sent
+			 */
+			static uint8_t zeros[8] = {0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00};
+			if(strncmp((char *)zeros,(char *)&data[2],8) == 0)
+			{
+				/* Instead of sending a key to the child we will just set
+				 * the aggregate messages saying that this child has
+				 * been successfully unlocked.
+				 */
+				uint8_t tempGoodResponse[3] = {0x67, 0x06, 0x00};
+				tempGoodResponse[1] = data[1]+1; //Set the access Type in the positive response
+				aggregateAndSendSecurityResponse(tempGoodResponse);
+			}
+			else
+			{
+				uint32_t key = BootloaderSeedKey_GetKeyForChild(&data[2], child);
+				sendKeyToChild_32(accessType, key, child);
+			}
+/* No need for an ELSE here -- we should never get a SA_ECU_FLASH_MEMEORY request
+ * it should respond with a negative the moment it is requested above.
+ */
+#endif
+		}
+		else
+		{
+			/*If the generated SEED is 0's that means the system is already
+			 * unlocked and a message doesn't need to be sent
+			 */
+			static uint8_t zeros[4] = {0x00,0x00,0x00,0x00};
+			if(strncmp((char *)zeros,(char *)&data[2],4) == 0)
+			{
+				/* Instead of sending a key to the child we will just set
+				 * the aggregate messages saying that this child has
+				 * been successfully unlocked.
+				 */
+				uint8_t tempGoodResponse[3] = {0x67, 0x01, 0x00};
+				tempGoodResponse[1] = data[1]+1; //Set the access Type in the positive response
+				aggregateAndSendSecurityResponse(tempGoodResponse);
+			}
+			else
+			{
+				uint16_t key = Security_GetKeyForChild(accessType);
+				sendKeyToChild_16(accessType, key, child);
+			}
+		}
+	}
+	else /* Is this a response to sending a key? */
+	{
+		aggregateAndSendSecurityResponse(data);
+	}
+}
+
+void sendKeyToChild_32(uint8_t subFunction, uint32_t key, WhatAmI_states child)
+{
+	uint8_t *buf = NULL;
+	IsoTpLink * childLink = NULL;
+
+	if(child == child1) {
+		childLink = &g_Can2PtoC1Link;
+
+	} else {
+
+		childLink = &g_Can2PtoC2Link;
+	}
+
+
+	buf = UDS_GetIsotpLinkSendBuf( childLink);
+	buf[0]= SecurityAccess;
+	buf[1]= subFunction+1; //Note the plus 1 is to say the same access level, but here is the key
+	buf[2]= (uint8_t)((key&0xFF000000) >> 24);
+	buf[3]= (uint8_t)((key&0x00FF0000) >> 16);
+	buf[4]= (uint8_t)((key&0x0000FF00) >>  8);
+	buf[5]= (uint8_t)((key&0x000000FF) >>  0);
+	payload_size = 6;
+
+	isotpSendToChild(child, buf, payload_size);
+	UDS_ReturnIsotpLinkSendBuf( childLink);
+}
+
+void sendKeyToChild_16(uint8_t subFunction, uint32_t key, WhatAmI_states child)
+{
+	uint8_t *buf = NULL;
+	IsoTpLink * childLink = NULL;
+
+	if(child == child1) {
+		childLink = &g_Can2PtoC1Link;
+
+	} else {
+
+		childLink = &g_Can2PtoC2Link;
+	}
+
+
+	buf = UDS_GetIsotpLinkSendBuf( childLink);
+	if ( buf != NULL ) {
+		buf[0]= SecurityAccess;
+		buf[1]= subFunction+1; //Note the plus 1 is to say the same access level, but here is the key
+		buf[2]= (uint8_t)((key&0xFF00) >>  8);
+		buf[3]= (uint8_t)((key&0x00FF) >>  0);
+		payload_size = 4;
+
+		isotp_send_ts(childLink, buf, payload_size);
+		UDS_ReturnIsotpLinkSendBuf( childLink);
+	}
+}
+
+void sendTesterPresentToChild(WhatAmI_states child)
+{
+	uint8_t *buf = NULL;
+	IsoTpLink * childLink = NULL;
+
+	if(child == child1) {
+		childLink = &g_Can2PtoC1Link;
+
+	} else {
+
+		childLink = &g_Can2PtoC2Link;
+	}
+
+
+	buf = UDS_GetIsotpLinkSendBuf( childLink);
+	if ( buf != NULL ) {
+		buf[0]= TesterPresent;
+		buf[1]= 0;
+		payload_size = 2;
+
+		isotpSendToChild(child, buf, payload_size);
+		UDS_ReturnIsotpLinkSendBuf( childLink);
+	}
+}
+
+void aggregateAndSendSecurityResponse(uint8_t *data)
+{
+	//Either we get a positive or negative response.
+	if(data[0] == 0x67) /*Is positive response? */
+	{
+		securityAccessAgregator.numberOfPositiveResponses++;
+	}
+	/*We received a bad security message, we should
+	 * send this bad response to the tester, via CAN1
+	 */
+	else
+	{
+		securityAccessAgregator.numberOfNegativeResponses++;
+		/* Send the negative response only if this is the first negative response*/
+		if(securityAccessAgregator.numberOfNegativeResponses == 1)
+		{
+			NegativeResponseMessage(SecurityAccess,data[2]);
+		}
+	}
+
+	/*If this is the last positive response we need to send
+	 * a message back to the tester.
+	 */
+	if(securityAccessAgregator.numberOfPositiveResponses == securityAccessAgregator.requiredNumberOfPositiveResponses)
+	{
+		//SEND positive response to tester over CAN 1
+		PositiveResponseMessageSimple(0x67, data[1]);
+	}
+}
+
+

@@ -16,6 +16,7 @@
 #include "FreeRTOS.h"
 #include "task.h"
 #include "isotp_user.h"
+#include "isotp_link.h"
 
 //#include "SEGGER_RTT.h"
 
@@ -56,7 +57,7 @@ MemoryBlocks_t memoryBlocks[] = {
   recordData1,
   128,
   0x24650D57},
-{ 0x40200,
+/*{ 0x40200,
   512,
   NULL,
   0,
@@ -71,13 +72,83 @@ MemoryBlocks_t memoryBlocks[] = {
   NULL,
   0,
   0xA0292F1},
+  */
 };
 
 uint32_t overallcrc = 0x2F764F27;
 
-#define NUM_MEMORY_BLOCKS 4
+#define NUM_MEMORY_BLOCKS 1
 
 /******* END CODE GENERATE BY OCTAVE SCRIPT *********/
+
+#if 0
+/* this block contains code snippets that need to be added to ECP_UDS.c and rtos.c in order
+ * for the test task to send UDS messages as if the came from an external tester
+ */
+
+// 1. In ECP_UDS.c Define a message queue handle
+//For testing purposes we are adding a test case here
+//to test the UDS parse functions we have setup.
+static QueueHandle_t UDS_message_queue = 0;
+
+// 2. in the IMI_UDS() function create the queue before the for (;;) loop
+#ifdef FLASHLOADER
+	// TODO: remove when test task is no longer needed
+	//For testing purposes we are adding a test case here
+	//to test the UDS parse functions we have setup.
+	UDS_message_queue = xQueueCreate( 10, sizeof( void* ) );
+	if( UDS_message_queue == 0 )
+	{
+		// Queue was not created and must not be used.
+		while(1) {
+
+		}
+	}
+#endif
+
+
+// 3. In ECP_UDS.c Read messages from queue within the for (;;) loop
+#ifdef FLASHLOADER
+		//For testing purposes we are adding a test case here
+		//to test the UDS parse functions we have setup.
+		UDS_message_t *testMessage;
+		if(xQueueReceive(UDS_message_queue, &testMessage, 0 ) == pdTRUE)
+		{
+			UDS_parse(testMessage->data,&testMessage->size);
+		}
+
+#endif
+
+// 4. In ECP_UDS.c add function to send messages to queue
+#ifdef FLASHLOADER
+//For testing purposes we are adding a test case here
+//to test the UDS parse functions we have setup.
+
+/* API call to send message to ECP_UDS task
+ *
+ * Function: UDS_SendMessage
+ * Input: 	message - message to send
+ * Return: 	0 if success, 1 if message couldn't be set
+ * Notes: 	The message is copied upon success
+ */
+int UDS_SendMessage(UDS_message_t* message)
+{
+	int ret_val = 1; // assume failure
+
+	if(UDS_message_queue != 0) {
+		if (xQueueSend( UDS_message_queue, &message, 0 ) == pdTRUE) {
+			ret_val = 0;
+			vTaskDelay(0); // let ECP_UDS task read the message
+		}
+	}
+	return ret_val;
+}
+#endif
+
+// 5. in Flashloader rtos.c add task create for test task
+xTaskCreate(TestTask_main, "Test task Task", 256, NULL, 2, NULL);
+// end code snippets
+#endif
 
 #define DEFAULT_TRANSFER_BUFFER_SIZE 128
 
@@ -87,6 +158,9 @@ uint8_t crcTestData[] = "123456789";
 
 static UDS_message_t UdsMessage;
 
+volatile bool StartTest = false;
+volatile bool StartChild = false;
+
 void TestTask_SendMessage( UDS_message_t * UdsMessage )
 {
 #if 1
@@ -95,7 +169,7 @@ void TestTask_SendMessage( UDS_message_t * UdsMessage )
 	vTaskDelay(pdMS_TO_TICKS(10));
 #else
 	/* send over isotp link ( via CAN2) */
-	isotp_send(&g_C2BcastLink, UdsMessage->data, UdsMessage->size);
+	isotpSendToChild(child1, UdsMessage->data, UdsMessage->size);
 #endif
 }
 
@@ -108,9 +182,6 @@ void TestTask_SendMessage( UDS_message_t * UdsMessage )
  */
 void TestTask_main(void * argument)
 {
-	// wait a bit for other tasks to start
-	vTaskDelay(pdMS_TO_TICKS(1000));
-	//SEGGER_RTT_printf(0,"test task start\n");
 
 	// TEST code
 	uint32_t testCurrentAddress = 0x0000;
@@ -123,12 +194,79 @@ void TestTask_main(void * argument)
 	uint8_t transferSequenceNumber = 0;
 	uint32_t testBufferSize = DEFAULT_TRANSFER_BUFFER_SIZE;
 
-	// UDS_PARSE test code
-
-	// Securty request Seed
 	uint16_t p = 0;
 
+
+	// if a child send a tester present to kick off test
+
+	// delay to give other tasks a chance to start
+	vTaskDelay(pdMS_TO_TICKS(1000));
+
+
+	WhoAmI = utillities_GetEcpBankId();
+#if 1
+	if (WhoAmI == child1) {
+		p = 0;
+		UdsMessage.data[p++] = TesterPresentRSI;
+		UdsMessage.data[p++] = 0x0;
+		UdsMessage.size = p;
+		isotp_send_ts(&g_Can2PtoC1Link, UdsMessage.data, UdsMessage.size);
+	}
+	if (WhoAmI == child2) {
+		// Let Main_ecp know child is present
+		p = 0;
+		UdsMessage.data[p++] = TesterPresentRSI;
+		UdsMessage.data[p++] = 0x0;
+		UdsMessage.size = p;
+		isotp_send_ts(&g_Can2PtoC2Link, UdsMessage.data, UdsMessage.size);
+
+		while (StartChild == false);
+		// tell Main_ecp to start test
+		p = 0;
+		UdsMessage.data[p++] = TesterPresent;
+		UdsMessage.data[p++] = 0x0;
+		UdsMessage.size = p;
+		isotp_send_ts(&g_Can2PtoC2Link, UdsMessage.data, UdsMessage.size);
+	}
+#endif
+
+	if (WhoAmI == main_ecp) {
+		vTaskDelay(pdMS_TO_TICKS(3000));
+	}
+
+	// wait for a start flag from a child
+	while (StartTest == false)
+	{
+		p = 0;
+		vTaskDelay(pdMS_TO_TICKS(3000));
+		UdsMessage.data[p++] = TesterPresent;
+		UdsMessage.data[p++] = 0x0;
+		UdsMessage.size = p;
+
+		isotp_send_ts(&g_Can2PtoC1Link, UdsMessage.data, UdsMessage.size);
+
+		isotp_send_ts(&g_Can2PtoC2Link, UdsMessage.data, UdsMessage.size);
+
+	}
+
+
+	// UDS_PARSE test code
+
+	uint16_t tp_count = 0;
+
+	while (tp_count > 0) {
+
+		p = 0;
+		UdsMessage.data[p++] = TesterPresent;
+		UdsMessage.data[p++] = 0x0;
+		UdsMessage.size = p;
+		TestTask_SendMessage(&UdsMessage);
+		vTaskDelay(pdMS_TO_TICKS(2000));
+		tp_count--;
+	}
+
 	// 9/12/2019 updated to match Monaco logs
+	// Securty request Seed
 	p = 0;
 	UdsMessage.data[p++] = SecurityAccess;
 	//UdsMessage.data[p++] = SecurityAccessRequestSeedProgrammingPPR;
@@ -137,7 +275,7 @@ void TestTask_main(void * argument)
 	TestTask_SendMessage(&UdsMessage);
 
 	// give ECP_UDS task time to process the message
-	vTaskDelay(pdMS_TO_TICKS(1000));
+	vTaskDelay(pdMS_TO_TICKS(300));
 
 	// Security Send Key
 	p = 0;
@@ -152,7 +290,7 @@ void TestTask_main(void * argument)
 	TestTask_SendMessage(&UdsMessage);
 
 	// give ECP_UDS task time to process the message
-	vTaskDelay(pdMS_TO_TICKS(10));
+	vTaskDelay(pdMS_TO_TICKS(1000));
 
 	/* SEND FINGER PRINT */
 
@@ -178,11 +316,9 @@ void TestTask_main(void * argument)
 	UdsMessage.size = p;
 	TestTask_SendMessage(&UdsMessage);
 
-
-
-
 	// give ECP_UDS task time to process the message
-	vTaskDelay(pdMS_TO_TICKS(100));
+	vTaskDelay(pdMS_TO_TICKS(500));
+
 	// erase memory
 	p = 0;
 	UdsMessage.data[p++] = RoutineControl;
@@ -197,7 +333,7 @@ void TestTask_main(void * argument)
 	TestTask_SendMessage(&UdsMessage);
 
 	// give ECP_UDS task time to process the message
-	vTaskDelay(pdMS_TO_TICKS(10));
+	vTaskDelay(pdMS_TO_TICKS(1000));
 
 	while ( !UdsFlashProgramming_EraseComplete())
 	{
@@ -230,7 +366,7 @@ void TestTask_main(void * argument)
 		TestTask_SendMessage(&UdsMessage);
 
 		// give ECP_UDS task time to process the message
-		vTaskDelay(pdMS_TO_TICKS(10));
+		vTaskDelay(pdMS_TO_TICKS(500));
 
 		transferSequenceNumber = 1; // Start at 1 per spec
 		while (testCurrentAddress < testCurrentEndAddress) {
@@ -255,7 +391,7 @@ void TestTask_main(void * argument)
 			TestTask_SendMessage(&UdsMessage);
 
 			// give ECP_UDS task time to process the message
-			vTaskDelay(pdMS_TO_TICKS(100));
+			vTaskDelay(pdMS_TO_TICKS(1000));
 
 			while(!UdsFlashProgramming_TransferComplete()) {
 				//wait until transfer is complete
@@ -273,7 +409,7 @@ void TestTask_main(void * argument)
 		TestTask_SendMessage(&UdsMessage);
 
 		// give ECP_UDS task time to process the message
-		vTaskDelay(pdMS_TO_TICKS(10));
+		vTaskDelay(pdMS_TO_TICKS(200));
 	} // end for NUM_MEMORY_BLOCKS
 
 
@@ -306,7 +442,7 @@ void TestTask_main(void * argument)
 	TestTask_SendMessage(&UdsMessage);
 
 	// give ECP_UDS task time to process the message
-	vTaskDelay(pdMS_TO_TICKS(10));
+	vTaskDelay(pdMS_TO_TICKS(200));
 
 	// do compatibility
 	p = 0;
@@ -323,7 +459,7 @@ void TestTask_main(void * argument)
 	}
 
 
-	vTaskDelay(pdMS_TO_TICKS(10));
+	vTaskDelay(pdMS_TO_TICKS(200));
 
 	/* The session completes with a call for restart */
 //	p = 0;
@@ -333,11 +469,6 @@ void TestTask_main(void * argument)
 //	TestTask_SendMessage(&UdsMessage);
 	// *** end TEST code
 
-
-	//TODO: JASH: testing: We want a to send a command that will get a response larger than 1 message
-	// We expect the message will be sent once per 1 ms.
-	// Just call the ISOSEND STACK DIRECTLY.
-	// We could set the GPIO here to high and view the CAN bus to see when the messages are being sent out.
 
 	while(1)
 	{

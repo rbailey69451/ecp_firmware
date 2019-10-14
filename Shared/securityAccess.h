@@ -48,6 +48,7 @@ typedef enum
 	SA_POSITIVE_RESPONSE,
 	SA_INVALID_KEY,
 	SA_ACCESS_ALLOWED,
+	SA_INCORRECT_MSG_LENGTH,
 }SecurityAccessResponse_t;
 
 void securityAccess_Init();
@@ -55,5 +56,6 @@ uint16_t securityAccess_RequestSeed(SecurityAccessTypes_t accessType, SecurityAc
 SecurityAccessResponse_t securityAccess_SendKey(SecurityAccessTypes_t accessType, uint16_t givenKey);
 bool securityAccess_isLocked(SecurityLevel_t SecurityLevelRequired);
 void securityAccess_ResetSecurity();
+uint16_t Security_GetKeyForChild(SecurityAccessTypes_t accessType);
 
 #endif /* SRC_SECURITYACCESS_H_ */

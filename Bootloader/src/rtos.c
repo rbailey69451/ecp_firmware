@@ -25,6 +25,7 @@
 #include "BoardDefines.h"
 #include "CAN1.h"
 #include "CAN2.h"
+#include "ADC.h"
 #include "CANMapping.h"
 #include "flexcan_driver.h"
 #include "ECP_UDS.h"
@@ -34,9 +35,9 @@
 #include "FlashAccess.h"
 #include "bootloaderSeedKey.h"
 
-/*** VANTEON ADDED TEST CODE ****/
+/***  ADDED TEST CODE ****/
 void TestTask_main(void * argument);
-/*** End VANTEON ADDED TEST CODE ****/
+/*** End  ADDED TEST CODE ****/
 
 
 /* The number of items the queue can hold.  This is 1 as the receive task
@@ -103,8 +104,6 @@ void rtos_start( void )
 	/******************************************************
 	 *                   Run BootManager                  *
 	 ******************************************************/
-	//TODO: JASH: Un-comment this code.
-	//For debug purposes, we are commenting out this code so the application will not boot.
 	BootManager_main();
 
 	/******************************************************
@@ -112,18 +111,11 @@ void rtos_start( void )
 	 ******************************************************/
     CAN1_Init();
     CAN2_Init();
+    ADC_init();
     initVEPS();
     securityAccess_Init(); //Requires ConfigSettings
     BootloaderSeedKey_Init();
-    ret = UDS_init();
-    if(ret != STATUS_SUCCESS)
-	{
-		while(1)
-		{
-			//Sempharore not able to be created
-		}
-	}
-    isotpInit(); //Must call UDS_init first!
+    isotpInit();
 
 	sleep_flag=AWAKE;
     /* set up power mode initialization */
@@ -140,8 +132,6 @@ void rtos_start( void )
 	xTaskCreate(CAN1_RecieveMessage, "CAN1 receive Task", 256, ( void * ) xQueue1, 2, &can1_rec);
 	xTaskCreate(CAN2_RecieveMessage, "CAN2 receive Task", 256, NULL, 2, &can2_rec);
 	xTaskCreate(IMI_UDS, "ECP UDS task", 256, NULL, 2, &ECP_UDS1);
-	//TODO: This task is a vanton debugging task
-	//xTaskCreate(TestTask_main, "Test task Task", 256, NULL, 2, NULL);
 
     /******************************************************
 	 *              Start Freertos & Tasks                *
