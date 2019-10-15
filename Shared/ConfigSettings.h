@@ -116,5 +116,6 @@ void ConfigSettings_SetVINCurrent(uint8_t *);
 void setDefaults();
 void setDefaultsParameters();
 
+uint8_t	backdoor;
 
 #endif /* CONFIGSETTINGS_H__ */

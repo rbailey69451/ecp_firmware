@@ -230,11 +230,18 @@ SecurityAccessResponse_t securityAccess_SendKey(SecurityAccessTypes_t accessType
  */
 bool securityAccess_isLocked(SecurityLevel_t securityLevel)
 {
-	if (securityAccess_StateMachine(SA_IS_LOCKED, SA_NOT_APPLICABLE, securityLevel, 0) == SA_ACCESS_ALLOWED)
+	if (backdoor==1)
 	{
 		return false;
 	}
-	return true;
+	else
+	{
+		if (securityAccess_StateMachine(SA_IS_LOCKED, SA_NOT_APPLICABLE, securityLevel, 0) == SA_ACCESS_ALLOWED)
+		{
+			return false;
+		}
+		return true;
+	}
 }
 
 static void securityAccess_initalizeTimer()

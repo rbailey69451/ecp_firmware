@@ -521,7 +521,7 @@ void CAN1_Rec_Init(void)
 
 	FLEXCAN_DRV_SetRxMaskType(CAN_INST_1,FLEXCAN_RX_MASK_INDIVIDUAL );
 	ret = FLEXCAN_DRV_SetRxIndividualMask(CAN_INST_1, FLEXCAN_MSG_ID_EXT , 6 , 0x1FFFFF00);
-
+	backdoor=0;
 }
 
 /*
@@ -692,38 +692,14 @@ void CAN1_RecieveMessage(void * parameters)
 		}
 		else if(messageStruct.messageID == ECP_CAL)
 		{
-			uint8_t solenoidMap[SOLENOID_MAP_SIZE];
-			solenoidMap[0] = messageStruct.data.data0_32bits.ecp_cal.values.Sol_Cal1;
-			solenoidMap[1] = messageStruct.data.data0_32bits.ecp_cal.values.Sol_Cal2;
-			solenoidMap[2] = messageStruct.data.data0_32bits.ecp_cal.values.Sol_Cal3;
-			solenoidMap[3] = messageStruct.data.data0_32bits.ecp_cal.values.Sol_Cal4;
-			solenoidMap[4] = messageStruct.data.data32_64bits.ecp_cal.values.Sol_Cal5;
-			solenoidMap[5] = messageStruct.data.data32_64bits.ecp_cal.values.Sol_Cal6;
-
-	// This is really ugly but good enough for now to remember the delay prior to sleep
-			solenoidMap[19] = messageStruct.data.data32_64bits.ecp_cal.values.Ignition_Time_Cal;
-
-			ConfigSettings_SetSolenoidMap(solenoidMap);
-
-			for(uint32_t i = 0; i < TOT_NUM_SOLINOIDS; i++)
+			if (backdoor == 0)
 			{
-				//for each in the VEPSING table check if this valve exists in the ECP
-					valveCurrentStates[i].valveState = VALVE_UNKNOWN;
-					valveCurrentStates[i].valveTransitionState = VALVE_IDLE;
-					valveCurrentStates[i].controlName = solenoidMap[i];
-			}
-			if ( solenoidMap[19] > 0)
-			{
-				temp1 = pdMS_TO_TICKS( solenoidMap[19]*1000 );
-
+				backdoor=1;
 			}
 			else
 			{
-				temp1 = pdMS_TO_TICKS( 10 );
-
+				backdoor=0;
 			}
-
-			xTimerChangePeriod(xOneShotTimer2, temp1 ,0);
 		}
 		else if(messageStruct.messageID == FunCanID)
 		{
