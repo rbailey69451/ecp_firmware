@@ -92,6 +92,7 @@ void TestTask_SendMessage( UDS_message_t * UdsMessage )
 #if 1
 	/* send to local UDS parser */
 	UDS_SendMessage(UdsMessage);
+	vTaskDelay(pdMS_TO_TICKS(10));
 #else
 	/* send over isotp link ( via CAN2) */
 	isotp_send(&g_C2BcastLink, UdsMessage->data, UdsMessage->size);
@@ -275,23 +276,31 @@ void TestTask_main(void * argument)
 		vTaskDelay(pdMS_TO_TICKS(10));
 	} // end for NUM_MEMORY_BLOCKS
 
+
 	// do check
+	uint16_t numCRCbytes = 0; /* set to 4 to add CRC */
+	uint16_t numSignatureBytes = 0; /* set to 20 for class C or 128 for class CCC */
+
 	p = 0;
 	UdsMessage.data[p++] = RoutineControl;
 	UdsMessage.data[p++] = StartRoutinePPR;
-	UdsMessage.data[p++] = (RoutineCheckMemory >> 8) & 0xFF;
-	UdsMessage.data[p++] = (RoutineCheckMemory ) & 0xFF;
-	// add CRC number of bytes and CRC
-	UdsMessage.data[p++] = 0;
-	UdsMessage.data[p++] = 4;
-	for (int i = 0; i < 4; i++) {
-		UdsMessage.data[p++] =  (overallcrc >> (8*(3-i))) &0xFF;
+	UdsMessage.data[p++] = (RoutineCheckRoutine >> 8) & 0xFF;
+	UdsMessage.data[p++] = (RoutineCheckRoutine ) & 0xFF;
+	if (numCRCbytes > 0 ) {
+		// add CRC number of bytes and CRC
+		UdsMessage.data[p++] = (numCRCbytes >> 8) & 0xFF;
+		UdsMessage.data[p++] = numCRCbytes & 0xFF;
+		for (int i = 0; i < numCRCbytes; i++) {
+			UdsMessage.data[p++] =  (overallcrc >> (8*(3-i))) &0xFF;
+		}
 	}
 	// Add Signature number of bytes and Signature
-	UdsMessage.data[p++] = 0;
-	UdsMessage.data[p++] = 128;
-	for (int i = 0; i < 128; i++) {
-		UdsMessage.data[p++] =  0;
+	if (numSignatureBytes > 0 ) {
+		UdsMessage.data[p++] = (numSignatureBytes >> 8) & 0xFF;
+		UdsMessage.data[p++] = numSignatureBytes & 0xFF;
+		for (int i = 0; i < numSignatureBytes; i++) {
+			UdsMessage.data[p++] =  0;
+		}
 	}
 	UdsMessage.size = p;
 	TestTask_SendMessage(&UdsMessage);

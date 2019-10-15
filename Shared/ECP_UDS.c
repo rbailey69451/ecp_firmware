@@ -794,7 +794,9 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 				switch (RoutineIdentifier)
 				{
 					case RoutineEraseMemory: RoutineControlRoutineEraseMemory(data, Msg_Size); break;
+					/* note: RoutineCheckMemory and RoutineCheckRoutine use same process */
 					case RoutineCheckMemory: RoutineControlRoutineCheckMemory(data, Msg_Size); break;
+					case RoutineCheckRoutine: RoutineControlRoutineCheckMemory(data, Msg_Size); break;
 					case RoutineControlFailSafeReaction: RoutineControlRoutineControlFailSafeReaction(data, Msg_Size); break;
 					case RoutineCheckCompatibilityDependencies: RoutineControlRoutineCheckCompatibilityDependencies(data, Msg_Size); break;
 					case RoutineControlLimpHome: break; //TODO: I cannot find documentation for this command, however it is sent with data[1] == 0x81 so it needs no Positive Response
@@ -874,8 +876,8 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 					// MaxBlockLength is the MAX length of the TransferData message that can be received
 					// MaxBlockLength the size of the whole message including header and data
 					// Format identifier is 0xn0 where n = number bytes used for MaxBlockLength
-					// Format Identifier 0x40 indicates 4 bytes for MaxBlockLength
-					PositiveResponseMessageDownloadRequest((uint8_t)0x40, (uint32_t)UDS_GetIsotpLinkSendBufSize( &g_phylink));
+					// Format Identifier 0x20 indicates 2 bytes for MaxBlockLength, NOTE: tester doens't seem to like more than 2 bytes
+					PositiveResponseMessageDownloadRequest((uint8_t)0x20, (uint32_t)UDS_GetIsotpLinkSendBufSize( &g_phylink));
 					// ExpectedTransferDataSequenceNumber starts at 1  UDS 978, uDS 979
 					ExpectedTransferDataSequenceNumber = 1;
 					SameSequenceNumberCounter = 0;
@@ -1165,15 +1167,51 @@ void RoutineControlRoutineCheckMemory( uint8_t * data, uint16_t* Msg_Size  )
 	 * data[6-9]   - CRC value (high byte first)
 	 * data[10-11] - number of Signature bytes ( 128 for Class CCC )
 	 * data[12-n]  - signature
+	 *
+	 * Above shows both CRC present, message may contain neither, both or either one.
+	 * If both CRC is first
+	 * CRC is always 4 bytes
+	 * If just Signature Signature number of bytes starts at data[4]
+	 * Signature is either 20 bytes for Security class C or 128 bytes for Security Class CCC
 	 */
 
 #ifdef FLASHLOADER
 	uint8_t subFunction = data[1];
-	uint16_t numCrcBytes = ((uint16_t)data[4]) << 8 | ((uint16_t)data[5]);
-	uint16_t numSignatureBytes = ((uint16_t)data[10]) << 8 | ((uint16_t)data[11]);
+	uint16_t routineIdentifier = ((uint16_t)data[2]) << 8 | ((uint16_t)data[3]);
+	uint16_t numSignatureBytes = 0;
+	uint8_t * pSignature = NULL;
+	uint16_t numCrcBytes = 0;
+	uint8_t * pCRC = NULL;
+	uint16_t computedMsgSize = 4;  /* min Size is 4 bytes CRC and signature may not be there */
+
+	/*
+	 * Check to see if there is a CRC
+	 */
+	if (*Msg_Size > computedMsgSize) {
+		/* if CRC data[4] and data[5] should be value 4 */
+		numCrcBytes = ((uint16_t)data[4]) << 8 | ((uint16_t)data[5]);
+		if (numCrcBytes == 4) {
+			/* CRC is present */
+			computedMsgSize += 2 + numCrcBytes;
+			pCRC = &data[6];
+
+		} else {
+			/* extra data is a signature not CRC */
+			numCrcBytes = 0;
+		}
+	}
+	/*
+	 * Check for presence of Signature.
+	 */
+	if (*Msg_Size > computedMsgSize ) {
+		numSignatureBytes = ((uint16_t)data[computedMsgSize]) << 8 | ((uint16_t)data[computedMsgSize+1]);
+		pSignature = &data[computedMsgSize+2];
+		computedMsgSize += 2 + numSignatureBytes;
+	}
 
 	//UDS 848: If the length of the request message is incorrect the ECU shall respond with the negative response code [13 hex] - Incorrect Message Length / Invalid Format.
-	if (*Msg_Size != (8 + numCrcBytes + numSignatureBytes)) {
+	// Basic check memory + 2 for size of CRC + 2 for size of sig. + numCrcBytes + numSignatureBytes
+	if (*Msg_Size != computedMsgSize) {
 		NegativeResponseMessage(RoutineControl, IncorrectMessageLengthOrInvalidFormat);
 		return;
 	}
@@ -1196,13 +1234,14 @@ void RoutineControlRoutineCheckMemory( uint8_t * data, uint16_t* Msg_Size  )
 
 	fl_message_t message;
 	message.ID = FL_MESS_CHECK;
+	message.payload.checkMemory.routineIdentifier = routineIdentifier;
 	message.payload.checkMemory.numCrcBytes = numCrcBytes;
-	if ( numCrcBytes > 0 ) {
-		memcpy(message.payload.checkMemory.CrcBytes, &data[6], numCrcBytes);
+	if (( numCrcBytes > 0 ) && (pCRC != NULL)) {
+		memcpy(message.payload.checkMemory.CrcBytes, pCRC, numCrcBytes);
 	}
 	message.payload.checkMemory.numSignatureBytes = numSignatureBytes;
-	if (numSignatureBytes > 0 ) {
-		memcpy(message.payload.checkMemory.signatureBytes, &data[12], numSignatureBytes);
+	if ((numSignatureBytes > 0 ) && (pSignature != NULL)) {
+		memcpy(message.payload.checkMemory.signatureBytes, pSignature, numSignatureBytes);
 	}
 	if (UdsFlashProgramming_SendMessage(&message) == STATUS_SUCCESS) {
 		//  Negative Response with pending positive response
@@ -1389,6 +1428,12 @@ void PositiveResponseMessageDownloadRequest( uint8_t LengthFormat, uint32_t MaxB
 	uint8_t shift;
 
 	uint8_t *buf = UDS_GetIsotpLinkSendBuf( &g_phylink);
+
+	/* it seems tester like to keep it below 4090 */
+	if (MaxBlockLength > 4090) {
+		MaxBlockLength = 4090;
+	}
+
 	// requirements UDS 926, 929,
 	// table 86 in 10747 defines LengthFromat
 	buf[0]= 0x74;

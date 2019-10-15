@@ -314,6 +314,8 @@ typedef union
 		uint32_t TGB_HiRngPrtSol_Stat_ECP: 2;
 		uint32_t TGB_NeuRngPrtSol_Stat_ECP: 2;
 		uint32_t TwoSpdAxleSol_Stat_ECP : 2;
+		uint32_t OptAirSol1_Stat_ECP : 2;
+		uint32_t OptAirSol2_Stat_ECP : 2;
 		uint32_t : 0; //fill the other bits with the rest
 	} values;
 	uint32_t data_reg;
@@ -542,6 +544,7 @@ void CAN1_RecieveMessage(void * argument);
 
 TaskHandle_t	can1_send;
 TaskHandle_t	can1_rec;
+TaskHandle_t	can2_rec;
 TaskHandle_t	convert_acd;
 TaskHandle_t	valve_tran;
 TaskHandle_t	valve_state;

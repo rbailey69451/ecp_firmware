@@ -88,7 +88,7 @@ struct channel
 
 
 struct adcValues analogValues;
-struct discreteInputStates inputStates;
+//struct discreteInputStates inputStates;
 bool init_adc;
 
 extern SemaphoreHandle_t xAdcMutex;

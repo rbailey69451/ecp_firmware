@@ -11,6 +11,7 @@
 #include "status.h"
 #include "ECP_UDS.h"
 #include "crc_util.h"
+#include "UdsFlashProgramming.h"
 
 /** DEFINES **/
 #define APP_START_ADDRESS 0x00040000
@@ -41,6 +42,7 @@ int BootManager_main()
 		// TODO probably need a different return code
 		return STATUS_SUCCESS;
 	}
+
 
 	if(false == isProgrammingRequestSet())
 	{
@@ -85,8 +87,9 @@ bool isApplicationValid()
 	bool ret = false;
 
 	//TODO: Check the other bits too
-	uint8_t status = ConfigSettings_GetLogicalBlock1_StatusInformation();
-	if((status & 0x1) == 0x1)
+	uint8_t status = ConfigSettings_StatusInformation(MemoryAddressIndexApplication);
+	// Software Programmed and Valid && No SW Missmatch && No Hardware Mismatch
+	if((status & 0x1) == 0x1 && (status & 0x2) == 0x0 && (status & 0x4) == 0x0)
 	{
 		ret = true;
 	}

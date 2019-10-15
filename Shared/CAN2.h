@@ -19,13 +19,12 @@
 #define	STATUS1_CYCLE_TIME			100			/*Cycle time in ms for the ECP status update*/
 
 // IMI CAN messages from children
-#define IMI_ID_00	0x10ffff00
-#define IMI_ID_01	0x10ffff01
-#define IMI_ID_02	0x10ffff02
-#define IMI_ID_03	0x10ffff03
+#define IMI_ID_00	0x10ffff00	//child 1
+#define IMI_ID_01	0x10ffff01	//child 2
+
 // IMI CAN messages to children
-#define IMI_ID_04	0x10ffff04
-#define IMI_ID_05	0x10ffff05
+#define IMI_ID_04	0x10ffff04	//child 1
+#define IMI_ID_05	0x10ffff05	//child 2
 
 // Vanteon CAN messages from children
 #define VAN_ID_00	0x1affff00
@@ -54,8 +53,17 @@
 AppStatusTypeDef CAN2_Init(void);
 void CAN2_Rec_Init(void);
 void CAN2_RecieveMessage(void * argument);
+void CAN2_SendChild1Message(uint8_t , uint8_t);
+void CAN2_SendParentFromChild1Message(uint8_t ,uint8_t);
 
 
+TaskHandle_t	can1_send;
+TaskHandle_t	can1_rec;
+TaskHandle_t	can2_rec;
+TaskHandle_t	convert_acd;
+TaskHandle_t	valve_tran;
+TaskHandle_t	valve_state;
+TaskHandle_t	ECP_UDS1;
 
 /*Structure Defines*/
 

@@ -102,6 +102,7 @@ static bool downloadActive = false;
 static bool transferActive = false;
 static uint8_t transferSequenceNumber;
 static bool memoryCheckActive = false;
+static uint16_t memoryCheckRoutineId = 0;
 static bool memoryCheckComplete = false;
 static uint32_t memoryCheckCRC = 0;
 static uint8_t  memoryCheckStatus = 0;
@@ -313,7 +314,7 @@ void UdsFlashProgramming_main(void * argument)
 						CRCUtil_Init();
 					}
 
-					if (eraseSurpressPPR)
+					if (!eraseSurpressPPR)
 					{
 						PositiveResponseMessageRoutineControl(StartRoutinePPR, RoutineEraseMemory, &status, sizeof(status));
 					}
@@ -472,6 +473,7 @@ void UdsFlashProgramming_main(void * argument)
 
 					isMessageConsumed = true;
 					memoryCheckActive = true;
+					memoryCheckRoutineId = messageIn.payload.checkMemory.routineIdentifier;
 					memoryCheckCRC = 0;
 					for (int i = 0; i < messageIn.payload.checkMemory.numCrcBytes; i++) {
 						// assumes length is 4
@@ -488,13 +490,22 @@ void UdsFlashProgramming_main(void * argument)
 						// Clear flash failure bit
 						memoryCheckStatus &= ~CHECK_VERIF_READ_WRITE_MEM_FAILURE;
 						ConfigSettings_SetStatusInformation(MemoryAddressIndexApplication, LogicalBlk_SetSoftwareValid);
+						//TODO: With Monaco the check hardware compatability state is never called, so we need to set these positive here
+						ConfigSettings_SetStatusInformation(MemoryAddressIndexApplication, LogicalBlk_SetHardwareNoMismatch);
+						ConfigSettings_SetStatusInformation(MemoryAddressIndexApplication, LogicalBlk_SetSoftwareNoMismatch);
 					}
+
+					//TODO: Find proof that this needs to be here
+					/* If we dont change the session, than we will stay in boot mode
+					 * and keep booting into the FlashLoader
+					 */
+					ConfigSettings_SetSessionControl(DefaultSession);
 
 					// Send positive response
 					// Positive response status table 73 in A0010023099_2018_07
-					uint8_t status[1];
-					status[0] = memoryCheckStatus;
-					PositiveResponseMessageRoutineControl(StartRoutinePPR, RoutineCheckMemory, status, sizeof(status));
+					uint8_t status;
+					status = memoryCheckStatus;
+					PositiveResponseMessageRoutineControl(StartRoutinePPR, memoryCheckRoutineId, &status, sizeof(status));
 
 					memoryCheckActive = false;
 					currentState = FL_STATE_READY_FOR_COMPATIBILITY;
@@ -531,6 +542,7 @@ void UdsFlashProgramming_main(void * argument)
 					isMessageConsumed = true;
 					//TODO: Perform hardware Software compatibility check here
 
+					//TODO: With Monaco this state is never called, so we need to set these positive above, and turn them negative here
 					ConfigSettings_SetStatusInformation(MemoryAddressIndexApplication, LogicalBlk_SetHardwareNoMismatch);
 					ConfigSettings_SetStatusInformation(MemoryAddressIndexApplication, LogicalBlk_SetSoftwareNoMismatch);
 					// Send positive response
@@ -539,11 +551,7 @@ void UdsFlashProgramming_main(void * argument)
 					status[0] = compatiblityCheckStatus;
 					PositiveResponseMessageRoutineControl(StartRoutinePPR, RoutineCheckCompatibilityDependencies, status, sizeof(status));
 
-					//TODO: Find proof that this needs to be here
-					/* If we dont change the session, than we will stay in boot mode
-					 * and keep booting into the FlashLoader
-					 */
-					ConfigSettings_SetSessionControl(DefaultSession);
+
 
 					currentState = FL_STATE_READY_FOR_ERASE;
 					waitTime = IDLE_WAIT_TIME_MS;
@@ -784,6 +792,42 @@ static MemoryIndexMap * UdsFlashProgramming_GetMemoryMap( uint16_t index)
 	return found;
 }
 
+static bool isBufferFree = true;
+static uint8_t udsBuffer[4096];
+/**
+ * Get access to a private buffer that allows UDS to not have to worry
+ * about other tasks overwriting the data.
+ *
+ * Return: wasBufferReturned? true if the caller has access to the buffer
+ *  false if not.
+ */
+bool UdsFlashProgramming_getBuffer(void * p_buffer)
+{
+	if(isBufferFree)
+	{
+		p_buffer = udsBuffer;
+		isBufferFree = false;
+		return true;
+	}
+	return false;
+}
+
+/**
+ * Return the buffer to the pool so getBuffer
+ * can give another buffer.
+ *
+ * Return: Is this system within sequence?
+ */
+bool UdsFlashProgramming_returnBuffer(void * uint32_t)
+{
+	if(isBufferFree == false)
+	{
+		isBufferFree = true;
+		return true;
+	}
+	return false;
+}
+
 /******************************** PRIVATE FUNCTIONS *********************************/
 
 /**
@@ -847,10 +891,6 @@ void checkMemoryCRC(uint16_t numberCRCBytes)
 	} else {
 		result = CRCUtil_ValidateApplicationCRC();
 	}
-
-	// DEBUG - force true as CRC is not working
-	result = true;
-
 
 	if ( result) {
 		// Clear CRC failure bit

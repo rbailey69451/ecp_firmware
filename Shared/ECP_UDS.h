@@ -217,6 +217,7 @@ typedef enum {
 */
 typedef enum {
 	RoutineEraseMemory = 0xFF00,
+	RoutineCheckRoutine = 0xFF01,
 	RoutineCheckMemory = 0xFF04,
 	RoutineControlFailSafeReaction = 0xFF05,
 	RoutineCheckCompatibilityDependencies = 0xFF06,

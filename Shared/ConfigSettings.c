@@ -13,11 +13,14 @@
 #include "flash1.h"
 #include "ECP_UDS.h" // DiagnosticSessionTypes
 
+/* #Defines */
+#define MAX_EEPROM_SIZE 4096
+
 /* Private Structure */
 typedef struct __attribute__ ((packed))
 {
 	uint8_t EEPromVersion;
-	uint8_t EEPromSize;
+	uint16_t EEPromSize;
 	uint8_t solenoidMap[SOLENOID_MAP_SIZE];
 	uint8_t uds_nmTiming[TIMING_SIZE];
 	uint8_t Security_FalseAccessAttempt; //DPRS 1352
@@ -186,9 +189,9 @@ void ConfigSettings_SetSessionControl(DiagnosticSessionTypes value)
  *
  * @return The extra seed value
  */
-uint8_t ConfigSettings_GetLogicalBlock1_StatusInformation()
+uint8_t ConfigSettings_StatusInformation(uint32_t logicalBlk)
 {
-	return EEPROMData.FingerPrint[1].statusInformation;
+	return EEPROMData.FingerPrint[logicalBlk].statusInformation;
 }
 
 
@@ -308,7 +311,7 @@ uint16_t ConfigSettings_GetReprogrammingAttemptCounter()
 void readEEPROM()
 {
 	int address = FlashAccess_GetEmulatedEEPROMStartAddress();
-	if(EEPROMData.EEPromSize != 0xFFFF)
+	if(EEPROMData.EEPromSize != 0xFFFF && EEPROMData.EEPromSize < MAX_EEPROM_SIZE)
 	{
 		memcpy(&EEPROMData,(void *)address,EEPROMData.EEPromSize);
 	}

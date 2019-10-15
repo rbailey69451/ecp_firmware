@@ -44,9 +44,6 @@ void CRCUtil_Init( void )
 {
 	crc_user_config_t crc1_InitConfig0;
 
-	// DEBUG - return as CRC is not working
-	return;
-
 	CRC_DRV_GetDefaultConfig(&crc1_InitConfig0);
 	CRC_DRV_Init(INST_CRC1, &crc1_InitConfig0);
 
@@ -80,11 +77,7 @@ void CRCUtil_Init( void )
  */
 void CRCUtil_WriteData( uint8_t * data, uint32_t dataSize )
 {
-	// DEBUG - return as CRC is not working
-	return;
-
 	CRC_DRV_WriteData(INST_CRC1, data, dataSize);
-
 }
 
 /* CRC This function returns the current result of the CRC calculation.
@@ -98,9 +91,6 @@ void CRCUtil_WriteData( uint8_t * data, uint32_t dataSize )
  */
 uint32_t CRCUtil_GetResult( void )
 {
-	// DEBUG - return as CRC is not working
-	return 0;
-
 	return CRC_DRV_GetCrcResult (INST_CRC1);
 }
 
@@ -123,10 +113,6 @@ uint32_t CRCUtil_ComputeCRCLogiclBlock( uint8_t *startAddress, uint8_t *endAddre
 	uint8_t *currentAddress = startAddress;
 	uint8_t *CRCAddress = startAddress + 0x410;
 	uint32_t IncAddress = 8;
-
-	// DEBUG - return as CRC is not working
-	return 0;
-
 
 	GPIO_DEBUG_CRC_CHECK_APP_START;
 	CRCUtil_Init();

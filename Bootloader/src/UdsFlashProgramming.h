@@ -62,6 +62,7 @@ typedef struct  {
 #define MAX_CRC_BYTES  4
 #define MAX_SIGNATURE_BYTES 128
 typedef struct {
+	uint16_t routineIdentifier;
 	uint16_t numCrcBytes;
 	uint8_t CrcBytes[MAX_CRC_BYTES];
 	uint16_t numSignatureBytes;

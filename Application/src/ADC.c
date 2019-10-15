@@ -13,7 +13,7 @@
 #define HIGH_THREASHOLD 3500
 #define ERROR_DIF		500
 
-
+struct discreteInputStates inputStates;
 
 pdb_timer_config_t PDB_setup_config =
 {

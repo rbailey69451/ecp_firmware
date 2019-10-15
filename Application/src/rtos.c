@@ -30,7 +30,7 @@
 #include "CANMapping.h"
 #include "flexcan_driver.h"
 #include "Valves.h"
-//#include "CAN2.h"
+#include "CAN2.h"
 #include "pwm_pal.h"
 #include "ECP_UDS.h"
 #include "IMI_NM.h"
@@ -54,12 +54,13 @@ the queue empty. */
 
 TaskHandle_t	can1_send = NULL;
 TaskHandle_t	can1_rec = NULL;
+TaskHandle_t	can2_rec = NULL;
 TaskHandle_t	convert_acd = NULL;
 TaskHandle_t	valve_tran = NULL;
 TaskHandle_t	valve_state = NULL;
 TaskHandle_t	ECP_UDS1 = NULL;
 
-uint8_t sleep_flag = GO_TO_SLEEP;
+uint8_t sleep_flag = AWAKE;
 
 /**********************************************************************************************
  	 	 	 	 	 	 	 	 NXP Hardware set up
@@ -83,6 +84,7 @@ SemaphoreHandle_t xAdcMutex = NULL;
 
 ***********************************************************************************************/
 
+
 void rtos_start( void )
 {
 	uint32_t	ddd;
@@ -93,7 +95,17 @@ void rtos_start( void )
 	SEGGER_RTT_Init();
 
 	FlashAccess_Init(); //Intialize the Flash hardware including EEPROM
+    int ret = ConfigSettings_init();
+	if(ret != STATUS_SUCCESS)
+	{
+		while(1)
+		{
+		//Major error with EEPROM
+		}
+	}
+    pFlashStorage_init();
     CAN1_Init();
+    CAN2_Init();
     IMI_NM_Init();
     ADC_init();
     initVEPS();
@@ -107,15 +119,7 @@ void rtos_start( void )
  */
     POWER_SYS_Init(&powerConfigsArr, POWER_MANAGER_CONFIG_CNT, &powerStaticCallbacksConfigsArr, POWER_MANAGER_CALLBACK_CNT);
 
-    int ret = ConfigSettings_init();
-	if(ret != STATUS_SUCCESS)
-	{
-		while(1)
-		{
-		//Major error with EEPROM
-		}
-	}
-    pFlashStorage_init();
+
     ret = UDS_init();
     if(ret != STATUS_SUCCESS)
 	{
@@ -147,6 +151,8 @@ void rtos_start( void )
 /*															       */
 
 	xTaskCreate(CAN1_RecieveMessage, "CAN1 receive", 256, ( void * ) xQueue1, 2, &can1_rec);
+
+	xTaskCreate(CAN2_RecieveMessage, "CAN2 receive", 256, ( void * ) xQueue1, 2, &can2_rec);
 
 	/* start the Valve task
 	** pass the Valve queue as a parameter into this task
