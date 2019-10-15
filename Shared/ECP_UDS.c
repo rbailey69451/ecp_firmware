@@ -646,14 +646,15 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 					}
 					case FreightlinerECUIdentificationHWPartNumber:
 					{
-						//0004480078001
-						uint8_t ECUDSI[13] = {'0','0','0','4','4','8','0','0','7','8','0','0','1'};
+
+						uint8_t ECUDSI[13] = {'0', '6', '-', '9', '6', '3', '6', '3', '-', '0', '0', '0', ' '};
 						PositiveResponseMessageReadDataByIdentifier(DataIdentifier, ECUDSI, 13);
 						break;
 					}
 					case FreightlinerECUIdentificationSWPartNumber:
 					{
-						uint8_t ECUDSI[13] = {'0', '6', '-', '9', '6', '3', '6', '3', '-', '0', '0', '0', ' '};
+						//0004480078001
+						uint8_t ECUDSI[13] = {'0','0','0','4','4','8','0','0','7','8','0','0','1'};
 						PositiveResponseMessageReadDataByIdentifier(DataIdentifier, ECUDSI, 13);
 						break;
 					}
@@ -1384,8 +1385,8 @@ void RoutineControlRoutineEraseMemory( uint8_t * data, uint16_t* Msg_Size  )
 	}
 #else
 	// FLASH-137 serviceNotSupportedInActiceSession ECU is not in
-	// a) BootMode – ExtendedDiagnosticSession or
-	// b) BootMode – ProgrammingSession
+	// a) BootMode ï¿½ ExtendedDiagnosticSession or
+	// b) BootMode ï¿½ ProgrammingSession
 	NegativeResponseMessage(RoutineControl,ServiceNotSupportedInActiveSession);
 
 #endif
@@ -1487,7 +1488,7 @@ void RoutineControlRoutineCheckMemory( uint8_t * data, uint16_t* Msg_Size  )
 		return;
 	}
 
-	// FLASH - 140  sequenceError - No diagnostic service request “RequestTransferExit” was received in the past.
+	// FLASH - 140  sequenceError - No diagnostic service request ï¿½RequestTransferExitï¿½ was received in the past.
 	if (UdsFlashProgramming_DownloadActive()) {
 		NegativeResponseMessage(RoutineControl, RequestSequenceError);
 		UdsFlashProgramming_ReturnBufferToPool(message.p_buffer);
@@ -1513,8 +1514,8 @@ void RoutineControlRoutineCheckMemory( uint8_t * data, uint16_t* Msg_Size  )
 	}
 #else
 	// FLASH-140 serviceNotSupportedInActiceSession ECU is not in
-	// a) BootMode – ExtendedDiagnosticSession or
-	// b) BootMode – ProgrammingSession
+	// a) BootMode ï¿½ ExtendedDiagnosticSession or
+	// b) BootMode ï¿½ ProgrammingSession
 	NegativeResponseMessage(RoutineControl,ServiceNotSupportedInActiveSession);
 
 #endif
@@ -1558,7 +1559,7 @@ void RoutineControlRoutineCheckCompatibilityDependencies( uint8_t * data, uint16
 		return;
 	}
 
-	// FLASH - 143  sequenceError - No diagnostic service request RoutineControl – Start Routine – CheckMemory" was received in the past..
+	// FLASH - 143  sequenceError - No diagnostic service request RoutineControl ï¿½ Start Routine ï¿½ CheckMemory" was received in the past..
 	if (UdsFlashProgramming_MemoryCheckComplete()) {
 		NegativeResponseMessage(RoutineControl, RequestSequenceError);
 	}
@@ -1587,8 +1588,8 @@ void RoutineControlRoutineCheckCompatibilityDependencies( uint8_t * data, uint16
 	}
 #else
 	// FLASH-140 serviceNotSupportedInActiceSession ECU is not in
-	// a) BootMode – ExtendedDiagnosticSession or
-	// b) BootMode – ProgrammingSession
+	// a) BootMode ï¿½ ExtendedDiagnosticSession or
+	// b) BootMode ï¿½ ProgrammingSession
 	NegativeResponseMessage(RoutineControl,ServiceNotSupportedInActiveSession);
 
 #endif
