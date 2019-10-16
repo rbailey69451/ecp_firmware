@@ -11,7 +11,7 @@
 ;     dddd..    = data
 
 ; NOTE: The waits are waiting for PR (postive Response)
-: if there is a negative response the script will pause
+; if there is a negative response the script will pause
 ;
 ; NOTE: Application image in this file is old and application goes to sleep
 
