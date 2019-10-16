@@ -33,9 +33,10 @@ uint8_t	UDSMode,ComMode,TesterPresentStat,DTCSetting;
 
 /* Diagnostic Session Types */
 typedef enum {
-	DefaultSession,
-	ProgrammingSession,
-	ExtendedDiagnosticSession,
+	DefaultSession = 0x01,
+	ProgrammingSession = 0x02,
+	ExtendedDiagnosticSession = 0x03,
+	StandBySession = 0x49
 } DiagnosticSessionTypes;
 
 /* Negative Response Message Definition - Diagnostic Session Control types table 122 in 10747*/
@@ -235,6 +236,8 @@ typedef enum {
 	RoutineControlFailSafeReaction = 0xFF05,
 	RoutineCheckCompatibilityDependencies = 0xFF06,
 	RoutineControlLimpHome = 0x022B,
+	RoutineReloadOriginalSupplierConfiguration = 0x0223,
+	RoutineReloadSupplierDeliveryState = 0x0224,
 }UdsRoutineIdentifier;
 
 typedef enum {

@@ -37,6 +37,7 @@
 #include "ConfigSettings.h"
 #include "FlashAccess.h"
 #include "pFlashStorage.h"
+#include "securityAccess.h"
 
 #include "SEGGER_SYSVIEW.h"
 #include "SEGGER_RTT.h"
@@ -100,7 +101,7 @@ void rtos_start( void )
     initVEPS();
     valveInit();
     isotpInit();
-
+    securityAccess_Init(); //Requires ConfigSettings
 
 /*
  * set up power mode initialization

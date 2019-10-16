@@ -641,21 +641,22 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 						uint8_t ECUDSI[4];
 						ECUDSI[0] = utillities_Get_StatusOfECU_states();
 						ECUDSI[1] = 0x00;
-						ECUDSI[2] = 0x00;
-						ECUDSI[2] = ConfigSettings_GetSessionControl();
+						ECUDSI[2] = 0x01; // This is the diagnostic version??? according to jeremiah.west@daimler.com should be starting at 0x01
+						ECUDSI[3] = ConfigSettings_GetSessionControl();
 						PositiveResponseMessageReadDataByIdentifier(DataIdentifier, ECUDSI, 4);
 						break;
 					}
 					case FreightlinerECUIdentificationHWPartNumber:
 					{
-						//0004480078001
-						uint8_t ECUDSI[13] = {'0','0','0','4','4','8','0','0','7','8','0','0','1'};
+
+						uint8_t ECUDSI[13] = {'0', '6', '-', '9', '6', '3', '6', '3', '-', '0', '0', '0', ' '};
 						PositiveResponseMessageReadDataByIdentifier(DataIdentifier, ECUDSI, 13);
 						break;
 					}
 					case FreightlinerECUIdentificationSWPartNumber:
 					{
-						uint8_t ECUDSI[13] = {'0', '6', '-', '9', '6', '3', '6', '3', '-', '0', '0', '0', ' '};
+						//0004480078001
+						uint8_t ECUDSI[13] = {'0','0','0','4','4','8','0','0','7','8','0','0','1'};
 						PositiveResponseMessageReadDataByIdentifier(DataIdentifier, ECUDSI, 13);
 						break;
 					}
@@ -872,6 +873,8 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 						case RoutineControlFailSafeReaction: RoutineControlRoutineControlFailSafeReaction(data, Msg_Size); break;
 						case RoutineCheckCompatibilityDependencies: RoutineControlRoutineCheckCompatibilityDependencies(data, Msg_Size); break;
 						case RoutineControlLimpHome: break; //TODO: I cannot find documentation for this command, however it is sent with data[1] == 0x81 so it needs no Positive Response
+						case RoutineReloadOriginalSupplierConfiguration: RoutineControlRoutineReloadOriginalSupplierConfiguration(data, Msg_Size); break;
+						case RoutineReloadSupplierDeliveryState: RoutineControlRoutineReloadSupplierDeliveryState(data, Msg_Size); break;
 						default:   NegativeResponseMessage(RoutineControl,RequestOutOfRange); break;
 					}
 				}
@@ -1126,7 +1129,7 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 			break; // end case RequestTransferExit
 
 		default:
-			NegativeResponseMessage(TesterPresent,SubFunctionNotSupported);
+			NegativeResponseMessage(ServiceIdentifier,SubFunctionNotSupported);
 			break;
 	}
 }
@@ -1283,6 +1286,36 @@ void ReadDataByIdentifierReadConfigurationFingerPrint( uint8_t * data, uint16_t 
 	PositiveResponseMessageReadDataByIdentifier(dataIdentifier, buffer, size);
 }
 
+void RoutineControlRoutineReloadOriginalSupplierConfiguration( uint8_t * data, uint16_t* Msg_Size  )
+{
+	/* Routine Control Erase Memory Record definition
+	 * See 10746 table 82 section 8.12 and A0010023099 Table 65 section 6.2
+	 * data[0]   - Routine Control
+	 * data[1]   - subfunction
+	 * data[2-3] - RoutineIdentifier
+	 */
+	uint8_t subFunction = data[1];
+	uint16_t routineIdentifier = ((uint16_t)data[2]) << 8 | ((uint16_t)data[3]);
+	setDefaultsParameters();
+	PositiveResponseMessageRoutineControl(subFunction,routineIdentifier, NULL, 0);
+}
+
+
+void RoutineControlRoutineReloadSupplierDeliveryState( uint8_t * data, uint16_t* Msg_Size  )
+{
+	/* Routine Control Erase Memory Record definition
+	 * See 10746 table 82 section 8.12 and A0010023099 Table 65 section 6.2
+	 * data[0]   - Routine Control
+	 * data[1]   - subfunction
+	 * data[2-3] - RoutineIdentifier
+	 */
+	uint8_t subFunction = data[1];
+	uint16_t routineIdentifier = ((uint16_t)data[2]) << 8 | ((uint16_t)data[3]);
+	setDefaults();
+	PositiveResponseMessageRoutineControl(subFunction, routineIdentifier, NULL, 0);
+}
+
+
 
 void RoutineControlRoutineEraseMemory( uint8_t * data, uint16_t* Msg_Size  )
 {
@@ -1354,8 +1387,8 @@ void RoutineControlRoutineEraseMemory( uint8_t * data, uint16_t* Msg_Size  )
 	}
 #else
 	// FLASH-137 serviceNotSupportedInActiceSession ECU is not in
-	// a) BootMode – ExtendedDiagnosticSession or
-	// b) BootMode – ProgrammingSession
+	// a) BootMode â€“ ExtendedDiagnosticSession or
+	// b) BootMode â€“ ProgrammingSession
 	NegativeResponseMessage(RoutineControl,ServiceNotSupportedInActiveSession);
 
 #endif
@@ -1457,7 +1490,7 @@ void RoutineControlRoutineCheckMemory( uint8_t * data, uint16_t* Msg_Size  )
 		return;
 	}
 
-	// FLASH - 140  sequenceError - No diagnostic service request “RequestTransferExit” was received in the past.
+	// FLASH - 140  sequenceError - No diagnostic service request â€œRequestTransferExitâ€ was received in the past.
 	if (UdsFlashProgramming_DownloadActive()) {
 		NegativeResponseMessage(RoutineControl, RequestSequenceError);
 		UdsFlashProgramming_ReturnBufferToPool(message.p_buffer);
@@ -1483,8 +1516,8 @@ void RoutineControlRoutineCheckMemory( uint8_t * data, uint16_t* Msg_Size  )
 	}
 #else
 	// FLASH-140 serviceNotSupportedInActiceSession ECU is not in
-	// a) BootMode – ExtendedDiagnosticSession or
-	// b) BootMode – ProgrammingSession
+	// a) BootMode â€“ ExtendedDiagnosticSession or
+	// b) BootMode â€“ ProgrammingSession
 	NegativeResponseMessage(RoutineControl,ServiceNotSupportedInActiveSession);
 
 #endif
@@ -1528,7 +1561,7 @@ void RoutineControlRoutineCheckCompatibilityDependencies( uint8_t * data, uint16
 		return;
 	}
 
-	// FLASH - 143  sequenceError - No diagnostic service request RoutineControl – Start Routine – CheckMemory" was received in the past..
+	// FLASH - 143  sequenceError - No diagnostic service request RoutineControl â€“ Start Routine â€“ CheckMemory" was received in the past..
 	if (UdsFlashProgramming_MemoryCheckComplete()) {
 		NegativeResponseMessage(RoutineControl, RequestSequenceError);
 	}
@@ -1557,8 +1590,8 @@ void RoutineControlRoutineCheckCompatibilityDependencies( uint8_t * data, uint16
 	}
 #else
 	// FLASH-140 serviceNotSupportedInActiceSession ECU is not in
-	// a) BootMode – ExtendedDiagnosticSession or
-	// b) BootMode – ProgrammingSession
+	// a) BootMode â€“ ExtendedDiagnosticSession or
+	// b) BootMode â€“ ProgrammingSession
 	NegativeResponseMessage(RoutineControl,ServiceNotSupportedInActiveSession);
 
 #endif
