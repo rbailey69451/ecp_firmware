@@ -1127,7 +1127,7 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 			break; // end case RequestTransferExit
 
 		default:
-			NegativeResponseMessage(TesterPresent,SubFunctionNotSupported);
+			NegativeResponseMessage(ServiceIdentifier,SubFunctionNotSupported);
 			break;
 	}
 }
