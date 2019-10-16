@@ -33,9 +33,10 @@ uint8_t	UDSMode,ComMode,TesterPresentStat,DTCSetting;
 
 /* Diagnostic Session Types */
 typedef enum {
-	DefaultSession,
-	ProgrammingSession,
-	ExtendedDiagnosticSession,
+	DefaultSession = 0x01,
+	ProgrammingSession = 0x02,
+	ExtendedDiagnosticSession = 0x03,
+	StandBySession = 0x49
 } DiagnosticSessionTypes;
 
 /* Negative Response Message Definition - Diagnostic Session Control types table 122 in 10747*/
