@@ -13,6 +13,7 @@
 #include "ECP_UDS.h"
 
 #define SOLENOID_MAP_SIZE 20
+#define DISCRETE_MAP_SIZE 18
 #define TIMING_SIZE 10
 #define FINGERPRINT_SIZE 20
 #define SERIAL_NUMBER_SIZE 10
@@ -84,6 +85,8 @@ int ConfigSettings_GetExtraSeedValueForRand();
 void ConfigSettings_SetExtraSeedValueForRand(int value);
 void ConfigSettings_GetSolenoidMap(uint8_t* solenoidMap);
 void ConfigSettings_SetSolenoidMap(uint8_t* solenoidMap);
+void ConfigSettings_GetDiscreteMap(uint8_t* solenoidMap);
+void ConfigSettings_SetDiscreteMap(uint8_t* solenoidMap);
 DiagnosticSessionTypes ConfigSettings_GetSessionControl();
 void ConfigSettings_SetSessionControl(DiagnosticSessionTypes value);
 uint8_t ConfigSettings_StatusInformation(uint32_t logicalBlk);

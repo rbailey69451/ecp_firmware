@@ -49,6 +49,7 @@ typedef struct __attribute__ ((packed))
 	FingerPrint_t ConfigurationFingerPrint;
 	uint8_t	VINCurrent[VIN_SIZE];
 	uint8_t	VINOriginal[VIN_SIZE];
+	uint8_t discreteMap[DISCRETE_MAP_SIZE];
 
 
 	/******** READ ME: ***********
@@ -182,6 +183,28 @@ void ConfigSettings_GetSolenoidMap(uint8_t* solenoidMap)
 void ConfigSettings_SetSolenoidMap(uint8_t* solenoidMap)
 {
 	memcpy(EEPROMData.solenoidMap, solenoidMap, SOLENOID_MAP_SIZE);
+	writeEEPROM();
+}
+
+/**
+ * get the Discrete Map from the EEPROM
+ *
+ * @param solenoidMap this is the output value for the solenoid map.
+ */
+void ConfigSettings_GetDiscreteMap(uint8_t* solenoidMap)
+{
+	memcpy(solenoidMap, EEPROMData.discreteMap, DISCRETE_MAP_SIZE);
+}
+
+/**
+ * Set the discrete map to EEPROM
+ *
+ * @param discreteMap This is the input for the
+ * storing data in the EEPROM.
+ */
+void ConfigSettings_SetDiscreteMap(uint8_t* solenoidMap)
+{
+	memcpy(EEPROMData.discreteMap, solenoidMap, DISCRETE_MAP_SIZE);
 	writeEEPROM();
 }
 
