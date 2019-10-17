@@ -545,6 +545,18 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 						// TODO: See FLASH 258 through 262 chapter 15 10761 Richard Question
 						break;
 
+					case MapingTable:
+					{
+						uint8_t solenoidMap[DISCRETE_MAP_SIZE];
+						ConfigSettings_GetDiscreteMap(solenoidMap);
+
+						memcpy (solenoidMap,&data[3],(size_t)(*Msg_Size-3));
+
+						ConfigSettings_SetDiscreteMap(solenoidMap);
+
+						PositiveResponseMessageWriteDataByIdentifier(DataIdentifier);
+						break;
+					}
 					case VESPTable:
 					{
 						uint8_t solenoidMap[SOLENOID_MAP_SIZE];
@@ -564,7 +576,6 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 						PositiveResponseMessageWriteDataByIdentifier(DataIdentifier);
 						break;
 					}
-
 							/*
 							 * VIN code start here
 							 */
@@ -839,7 +850,22 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 								break;
 							}
 
+							case VESPTable:
+							{
+								uint8_t solenoidMap[SOLENOID_MAP_SIZE];
+								ConfigSettings_GetSolenoidMap(solenoidMap);
 
+								PositiveResponseMessageReadDataByIdentifier(DataIdentifier, solenoidMap, 18);
+								break;
+							}
+							case MapingTable:
+							{
+								uint8_t solenoidMap[DISCRETE_MAP_SIZE];
+								ConfigSettings_GetDiscreteMap(solenoidMap);
+
+								PositiveResponseMessageReadDataByIdentifier(DataIdentifier, solenoidMap, 18);
+								break;
+							}
 					case ReadSoftwareFingerprint:
 						ReadDataByIdentifierReadSoftwareFingerPrint( data, Msg_Size );
 						break;
