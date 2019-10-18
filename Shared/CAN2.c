@@ -25,6 +25,7 @@
 #include "IMI_NM.h"
 #include "ECP_UDS.h"
 #include "utilities.h"
+#include "isotp_link.h"
 
 /*--Defines--*/
 
@@ -168,8 +169,8 @@ AppStatusTypeDef CAN2_Init(void)
 
     MCALstatus = FLEXCAN_DRV_ConfigTxMb(CAN_INST_2, STATUS1_TX_MB, &CstatData1, IMI_ID_04);
     MCALstatus = FLEXCAN_DRV_ConfigTxMb(CAN_INST_2, STATUS2_TX_MB, &CstatData2, IMI_ID_05);
-    MCALstatus = FLEXCAN_DRV_ConfigTxMb(CAN_INST_2, STATUS3_TX_MB, &CstatData3, VAN_ID_04);
-    MCALstatus = FLEXCAN_DRV_ConfigTxMb(CAN_INST_2, STATUS4_TX_MB, &CstatData4, VAN_ID_05);
+    MCALstatus = FLEXCAN_DRV_ConfigTxMb(CAN_INST_2, STATUS3_TX_MB, &CstatData3, PARENT_CHILD1_ID);
+    MCALstatus = FLEXCAN_DRV_ConfigTxMb(CAN_INST_2, STATUS4_TX_MB, &CstatData4, PARENT_CHILD2_ID);
 
 	/*init using NXP libraries*/
 	MCALstatus = FLEXCAN_DRV_Init(CAN_INST_2, &canCom2_State, &canCom2_InitConfig0);
@@ -179,6 +180,8 @@ AppStatusTypeDef CAN2_Init(void)
 	{
 		AppStatus = APP_ERROR;
 	}
+	CAN2_Rec_Init();
+
 	return AppStatus;
 }
 
@@ -215,30 +218,30 @@ void CAN2_Rec_Init(void)
 			{
 					.isRemoteFrame = 0U,
 					.isExtendedFrame = true,
-					.id = VAN_ID_00
+					.id = CHILD1_PARENT_ID
 			},
 			{
 					.isRemoteFrame = 0U,
 					.isExtendedFrame = true,
-					.id = VAN_ID_01
+					.id = CHILD2_PARENT_ID
 			},
 
 			{
 					.isRemoteFrame = 0U,
 					.isExtendedFrame = true,
-					.id = VAN_ID_02
+					.id = PARENT_CHILD1_ID
 			},
 			{
 					.isRemoteFrame = 0U,
 					.isExtendedFrame = true,
-					.id = PARENT_BROADCAST_ID
+					.id = PARENT_CHILD2_ID
 			}
 
 	};
 
 
 	FLEXCAN_DRV_ConfigRxFifo(CAN_INST_2, FLEXCAN_RX_FIFO_ID_FORMAT_A, IDTable2);
-	//We would like to use a mask for ALL NM messages, but need t oknow the range
+	//We would like to use a mask for ALL NM messages, but need to know the range
 	//And how the masking works on this chip before we use it...
 	//FLEXCAN_DRV_SetRxIndividualMask(CAN_INST_1,FLEXCAN_MSG_ID_EXT , );
 
@@ -265,7 +268,7 @@ void CAN2_RecieveMessage(void * parameters)
 *
 **************************************************/
 
-	CAN2_Rec_Init();
+
 
 	for( ;; )
 	{
@@ -292,9 +295,30 @@ void CAN2_RecieveMessage(void * parameters)
 		memcpy (&messageStruct.data,&recievedData.data,8);
 
 
-		if(messageStruct.messageID == PARENT_BROADCAST_ID)
+		if(messageStruct.messageID == PARENT_CHILD1_ID)
 		{
-			isotp_on_can_message(&g_C2BcastLink, (uint8_t*)&recievedData.data, 8);
+			if (WhoAmI == child1 ) {
+				isotp_on_can_message_ts(&g_Can2PtoC1Link, (uint8_t*)&recievedData.data, 8);
+			}
+		}
+		if(messageStruct.messageID == PARENT_CHILD2_ID)
+		{
+			if (WhoAmI == child2 ) {
+				isotp_on_can_message_ts(&g_Can2PtoC2Link, (uint8_t*)&recievedData.data, 8);
+			}
+		}
+		else if(messageStruct.messageID == CHILD1_PARENT_ID)
+		{
+
+			if (WhoAmI == main_ecp) {
+				isotp_on_can_message_ts(&g_Can2PtoC1Link, (uint8_t*)&recievedData.data, 8);
+			}
+		}
+		else if(messageStruct.messageID == CHILD2_PARENT_ID)
+		{
+			if (WhoAmI == main_ecp) {
+				isotp_on_can_message_ts(&g_Can2PtoC2Link, (uint8_t*)&recievedData.data, 8);
+			}
 		}
 		else if(messageStruct.messageID == IMI_ID_04 && WhoAmI == child1 )	//child 1
 		{
@@ -324,7 +348,8 @@ void CAN2_SendChild1Message(uint8_t ValveID , uint8_t ValveDirection)
 	status_t result= STATUS_BUSY;
 	payloadChild[0] = ValveID;
 	payloadChild[1] = ValveDirection;
-		while(result == STATUS_BUSY)
+		i=0;
+		while((result == STATUS_BUSY) && (i < 200))
 		{
 				result = FLEXCAN_DRV_Send(CAN_INST_2,STATUS1_TX_MB,&CstatData1,IMI_ID_04,payloadChild);
 				i=i+1;
@@ -337,7 +362,8 @@ void CAN2_SendChild2Message(uint8_t ValveID , uint8_t ValveDirection)
 	status_t result= STATUS_BUSY;
 	payloadChild[0] = ValveID;
 	payloadChild[1] = ValveDirection;
-		while(result == STATUS_BUSY)
+		i=0;
+		while((result == STATUS_BUSY) && (i < 200))
 		{
 				result = FLEXCAN_DRV_Send(CAN_INST_2,STATUS1_TX_MB,&CstatData1,IMI_ID_05,payloadChild);
 				i=i+1;
@@ -382,3 +408,28 @@ void CAN2_SendStatus(void * argument)
 }
 
 
+int CAN2_SendUdsMessage(const uint32_t arbitration_id,
+		 const uint8_t* data, const uint8_t size)
+{
+	status_t result= STATUS_BUSY;
+	uint8_t send_mb_idx = STATUS3_TX_MB;  // child 1 MB
+	flexcan_data_info_t * send_mb_status = &CstatData3;
+	int ret_val = ISOTP_RET_OK;
+
+	if ((arbitration_id == CHILD2_PARENT_ID) ||(arbitration_id == PARENT_CHILD2_ID)) {
+		send_mb_idx = STATUS4_TX_MB; // child 2 MB
+		send_mb_status = &CstatData4;
+	}
+
+	while(result == STATUS_BUSY)
+	{
+		result = FLEXCAN_DRV_Send(
+					CAN_INST_2,
+					send_mb_idx,
+					send_mb_status,
+					arbitration_id,
+					data);
+	}
+
+	return ret_val;
+}

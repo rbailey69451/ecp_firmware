@@ -37,6 +37,7 @@
 #include "ConfigSettings.h"
 #include "FlashAccess.h"
 #include "pFlashStorage.h"
+#include "securityAccess.h"
 
 #include "SEGGER_SYSVIEW.h"
 #include "SEGGER_RTT.h"
@@ -106,30 +107,17 @@ void rtos_start( void )
     pFlashStorage_init();
     CAN1_Init();
     CAN2_Init();
-    IMI_NM_Init();
+    //IMI_NM_Init();
     ADC_init();
     initVEPS();
     valveInit();
-
-
-
+    isotpInit();
+    securityAccess_Init(); //Requires ConfigSettings
 
 /*
  * set up power mode initialization
  */
     POWER_SYS_Init(&powerConfigsArr, POWER_MANAGER_CONFIG_CNT, &powerStaticCallbacksConfigsArr, POWER_MANAGER_CALLBACK_CNT);
-
-
-    ret = UDS_init();
-    if(ret != STATUS_SUCCESS)
-	{
-		while(1)
-		{
-			//Sempharore not able to be created
-		}
-	}
-    isotpInit(); //Must call UDS_init first!l
-
 
 
 	/*
@@ -269,6 +257,7 @@ void vApplicationIdleHook( void )
 // enable and initialize the CAN interface
 		MCALstatus = FLEXCAN_DRV_Init(CAN_INST_1, &canCom1_State, &canCom1_InitConfig0);
 		CAN1_Rec_Init();
+
 
 // and finally resume the receive CAN task
 		taskENTER_CRITICAL();

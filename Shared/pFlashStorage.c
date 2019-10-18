@@ -22,7 +22,6 @@ pFLashData_t bootData;
 extern uint32_t __CRC_START, __CRC_END;
 
 /*Store data into PFLASH*/
-//TODO: Put this structure in shared code, but use #defines that are separated by projects
 const pFLashData_t pFlashData __attribute__((section(".flash_buffer"))) =
 {
 	.dataStruct =

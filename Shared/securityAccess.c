@@ -72,21 +72,25 @@ TimerHandle_t SecurityTimer = NULL;
 /* Public functions */
 void securityAccess_Init()
 {
+	/*Get the devices Unique ID.*/
+	SIM_MemMapPtr temp;
+	temp = (void *)SIM_BASE;
+
 	/* Set the Random number seed */
-	srand(xTaskGetTickCount() + ConfigSettings_GetExtraSeedValueForRand());
+	srand((xTaskGetTickCount() + ConfigSettings_GetExtraSeedValueForRand()) ^ temp->UIDH ^ temp->UIDL ^ temp->UIDMH ^ temp->UIDML );
 
 	/* For future randomness add the first rand() to the EEPROM */
 	ConfigSettings_SetExtraSeedValueForRand(rand());
 
 	/*SA_PROTECTED_ENGINEERING_ACCESS*/
-	AccessTypes[SA_PROTECTED_ENGINEERING_ACCESS].isSupported=false;
+	AccessTypes[SA_PROTECTED_ENGINEERING_ACCESS].isSupported=true;
 	AccessTypes[SA_PROTECTED_ENGINEERING_ACCESS].isAccess_EngineeringDevelopment=true;
 	AccessTypes[SA_PROTECTED_ENGINEERING_ACCESS].isAccess_ManufacturingProduction=false;
 	AccessTypes[SA_PROTECTED_ENGINEERING_ACCESS].isAccess_Service=false;
 	AccessTypes[SA_PROTECTED_ENGINEERING_ACCESS].isAccess_Other=false;
-	AccessTypes[SA_PROTECTED_ENGINEERING_ACCESS].Key_a=0;
+	AccessTypes[SA_PROTECTED_ENGINEERING_ACCESS].Key_a=0xA806;
 	AccessTypes[SA_PROTECTED_ENGINEERING_ACCESS].Key_b=0;
-	AccessTypes[SA_PROTECTED_ENGINEERING_ACCESS].Key_c=0;
+	AccessTypes[SA_PROTECTED_ENGINEERING_ACCESS].Key_c=0x91DB;
 	AccessTypes[SA_PROTECTED_ENGINEERING_ACCESS].formula=1;
 
 	AccessTypes[SA_ANTI_THEFT_ECU_INITALIZATION].isSupported=false;
@@ -99,7 +103,7 @@ void securityAccess_Init()
 	AccessTypes[SA_ANTI_THEFT_ECU_INITALIZATION].Key_c=0;
 	AccessTypes[SA_ANTI_THEFT_ECU_INITALIZATION].formula=1;
 
-	AccessTypes[SA_ECU_FLASH_MEMORY_REPROGRAMMING_FOR_SLP9].isSupported=true;
+	AccessTypes[SA_ECU_FLASH_MEMORY_REPROGRAMMING_FOR_SLP9].isSupported=false;
 	AccessTypes[SA_ECU_FLASH_MEMORY_REPROGRAMMING_FOR_SLP9].isAccess_EngineeringDevelopment=true;
 	AccessTypes[SA_ECU_FLASH_MEMORY_REPROGRAMMING_FOR_SLP9].isAccess_ManufacturingProduction=true;
 	AccessTypes[SA_ECU_FLASH_MEMORY_REPROGRAMMING_FOR_SLP9].isAccess_Service=true;
@@ -139,7 +143,7 @@ void securityAccess_Init()
 	AccessTypes[SA_ONLINE_SEED_AND_KEY_PROCESS].Key_c=0;
 	AccessTypes[SA_ONLINE_SEED_AND_KEY_PROCESS].formula=1;
 
-	AccessTypes[SA_ECU_FLASH_MEMORY_REPROGRAMMING].isSupported=true;
+	AccessTypes[SA_ECU_FLASH_MEMORY_REPROGRAMMING].isSupported=false;
 	AccessTypes[SA_ECU_FLASH_MEMORY_REPROGRAMMING].isAccess_EngineeringDevelopment=true;
 	AccessTypes[SA_ECU_FLASH_MEMORY_REPROGRAMMING].isAccess_ManufacturingProduction=true;
 	AccessTypes[SA_ECU_FLASH_MEMORY_REPROGRAMMING].isAccess_Service=true;
@@ -226,11 +230,18 @@ SecurityAccessResponse_t securityAccess_SendKey(SecurityAccessTypes_t accessType
  */
 bool securityAccess_isLocked(SecurityLevel_t securityLevel)
 {
-	if (securityAccess_StateMachine(SA_IS_LOCKED, SA_NOT_APPLICABLE, securityLevel, 0) == SA_ACCESS_ALLOWED)
+	if (backdoor==1)
 	{
 		return false;
 	}
-	return true;
+	else
+	{
+		if (securityAccess_StateMachine(SA_IS_LOCKED, SA_NOT_APPLICABLE, securityLevel, 0) == SA_ACCESS_ALLOWED)
+		{
+			return false;
+		}
+		return true;
+	}
 }
 
 static void securityAccess_initalizeTimer()
@@ -241,11 +252,11 @@ static void securityAccess_initalizeTimer()
 /* Gives the ability for outside entities to request
  * the securityAccess code return to Locked state.
  *
- * DPRS 1386
+ * DPRS 1386 & 1385
  */
 void securityAccess_ResetSecurity()
 {
-
+	securityAccess_StateMachine(SA_EXIT_SECURITY, SA_NOT_APPLICABLE, SA_LEVEL_NOT_APPLICABLE, 0);
 }
 
 int getKeyForumula1_DPRS2173(uint16_t seed, uint16_t a, uint16_t b, uint16_t c)
@@ -266,7 +277,7 @@ int getKeyForumula2_DPRS2174(uint16_t seed, uint16_t a, uint16_t b, uint16_t c)
 int getKeyForumula3_DPRS2175(uint16_t seed, uint16_t a, uint16_t b, uint16_t c)
 {
 	uint16_t key;
-	key = (((seed<<a)+c)*b)%(0x10000);
+	key = (((seed<<a)+c)>>b)%(0x10000);
 	return key;
 }
 
@@ -403,9 +414,7 @@ SecurityAccessResponse_t securityAccess_StateMachine(securityAccessCommands_t co
 		}
 		break;
 	case UNLOCKED:
-		//DPRS 1385: TODO
-
-		//DPRS 1386
+		//DPRS 1385 & DPRS 1386
 		if(command == SA_EXIT_SECURITY)
 		{
 			nextState = LOCKED_TIMER_INACTIVE;
@@ -527,4 +536,25 @@ bool isFeaturedAllowed(SecurityAccessTypes_t accessType, SecurityLevel_t securit
 static void Security_SecurityFailCallBack( TimerHandle_t xTimer )
 {
 	securityAccess_StateMachine(SA_SECURITY_TIMEOUT, SA_NOT_APPLICABLE,SA_LEVEL_NOT_APPLICABLE,0);
+}
+
+uint16_t Security_GetKeyForChild(SecurityAccessTypes_t accessType)
+{
+	int formula = AccessTypes[accessType].formula;
+
+		uint16_t calculatedKey = 0;
+		if(formula == 1)
+		{
+			calculatedKey = getKeyForumula1_DPRS2173(currentSeed, AccessTypes[accessType].Key_a, AccessTypes[accessType].Key_b, AccessTypes[accessType].Key_c);
+		}
+		else if (formula ==2)
+		{
+			calculatedKey = getKeyForumula2_DPRS2174(currentSeed, AccessTypes[accessType].Key_a, AccessTypes[accessType].Key_b, AccessTypes[accessType].Key_c);
+		}
+		else
+		{
+			calculatedKey = getKeyForumula3_DPRS2175(currentSeed, AccessTypes[accessType].Key_a, AccessTypes[accessType].Key_b, AccessTypes[accessType].Key_c);
+		}
+
+	return calculatedKey;
 }

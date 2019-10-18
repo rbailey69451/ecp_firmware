@@ -13,6 +13,7 @@
 #include "ECP_UDS.h"
 
 #define SOLENOID_MAP_SIZE 20
+#define DISCRETE_MAP_SIZE 18
 #define TIMING_SIZE 10
 #define FINGERPRINT_SIZE 20
 #define SERIAL_NUMBER_SIZE 10
@@ -25,6 +26,7 @@
 #define NUMBER_OF_LOGICAL_BLOCKS 2
 
 #define MAX_REPROGRAM_ATTEMPT 0xFFFF
+#define VIN_SIZE	17
 
 typedef enum
 {
@@ -56,7 +58,7 @@ typedef enum
 
 typedef struct __attribute__ ((packed))
 {
-	uint16_t SupplierIdentification;
+	uint8_t SupplierIdentification[2];
 	uint8_t Year;
 	uint8_t Month;
 	uint8_t Day;
@@ -83,6 +85,8 @@ int ConfigSettings_GetExtraSeedValueForRand();
 void ConfigSettings_SetExtraSeedValueForRand(int value);
 void ConfigSettings_GetSolenoidMap(uint8_t* solenoidMap);
 void ConfigSettings_SetSolenoidMap(uint8_t* solenoidMap);
+void ConfigSettings_GetDiscreteMap(uint8_t* solenoidMap);
+void ConfigSettings_SetDiscreteMap(uint8_t* solenoidMap);
 DiagnosticSessionTypes ConfigSettings_GetSessionControl();
 void ConfigSettings_SetSessionControl(DiagnosticSessionTypes value);
 uint8_t ConfigSettings_StatusInformation(uint32_t logicalBlk);
@@ -100,5 +104,21 @@ RestartReason_t ConfigSettings_GetReasonForRestart();
 
 bool ConfigSettings_IncrementReprogrammingAttemptCounter();
 uint16_t ConfigSettings_GetReprogrammingAttemptCounter();
+
+void ConfigSettings_SetConfigFingerPrint(uint8_t * buffer);
+void ConfigSettings_GetConfigFingerPrint(uint8_t * buffer);
+
+void	ConfigSettings_GetVINCurrent(uint8_t *);
+void	ConfigSettings_GetVINOriginal(uint8_t *);
+uint8_t ConfigSettings_GetVINOdometerCounterLimit(void);
+uint8_t ConfigSettings_GetVINOdometerCounter(void);
+void ConfigSettings_SetVINOdometerCounterLimit(uint8_t *);
+void ConfigSettings_SetVINOdometerCounter(uint8_t *);
+void ConfigSettings_SetVINOriginal(uint8_t *);
+void ConfigSettings_SetVINCurrent(uint8_t *);
+void setDefaults();
+void setDefaultsParameters();
+
+uint8_t	backdoor;
 
 #endif /* CONFIGSETTINGS_H__ */

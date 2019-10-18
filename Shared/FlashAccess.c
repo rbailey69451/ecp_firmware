@@ -21,7 +21,7 @@ int FlashAccess_Init()
 	/* Config FlexRAM as EEPROM if it is currently used as traditional RAM */
 	if (flashSSDConfig.EEESize == 0u)
 	{
-#if 0 /* disable erasing all PFlash
+#if 0 /* disable erasing all PFlash */
 	        /* First, erase all Flash blocks if code is placed in RAM to ensure
 	         * the IFR region is blank before partitioning FLexNVM and FlexRAM */
 	        ret = FLASH_DRV_EraseAllBlock(&flashSSDConfig);

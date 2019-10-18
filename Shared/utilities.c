@@ -20,18 +20,20 @@
 
 extern struct discreteInputStates inputStates;
 
-
-
 /*--Code--*/
+ActiveDiagnosticStatusOfECU_states	utillities_Get_StatusOfECU_states ()
+{
+#ifdef FLASHLOADER
+	return inBootMode;
+#else
+	return inApplicationMode;
+#endif
+}
 
 WhatAmI_states	utillities_GetEcpBankId ()
-
-
 {
 	WhatAmI_states	whoami;
-
 	whoami = DontKnow;
-
 	if (inputStates.input_6==LOW)
 	{
 		whoami = child2;
@@ -42,9 +44,8 @@ WhatAmI_states	utillities_GetEcpBankId ()
 	}
 	else if (inputStates.input_6==FLOAT)
 	{
-		whoami = main;
+		whoami = main_ecp;
 	}
-
 
 	return whoami;
 }

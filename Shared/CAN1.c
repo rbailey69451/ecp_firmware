@@ -16,6 +16,7 @@
 #include "FreeRTOS.h"
 #include "flexcan_driver.h"
 #include "CAN1.h"
+#include "CAN2.h"
 #include "ADC.h"
 #include "utilities.h"
 #include "ECP_MASTER_DEFS.h"
@@ -27,11 +28,10 @@
 #include "pwrMan1.h"
 #include "timers.h"
 #include "flash_driver.h"
-#include "isotp_user.h"
-#include "isotp.h"
 #include "IMI_NM.h"
 #include "ECP_UDS.h"
 #include "SEGGER_SYSVIEW.h"
+#include "isotp_link.h"
 
 
 /*--Defines--*/
@@ -47,7 +47,6 @@
 
 #define mainONE_SHOT_TIMER_PERIOD pdMS_TO_TICKS( 5000 )
 #define mainONE_SHOT_TIMER_PERIOD2 pdMS_TO_TICKS( 2000 )
-#define mainmMtimerPeriod pdMS_TO_TICKS( 1 )
 /*
  * flash variables declared here
  */
@@ -92,7 +91,6 @@ uint8_t payload1[8], payload2[8], payload3[8];
  * Global variables - task handles
  */
 
-static uint32_t msTimer_time;
 /*
 TaskHandle_t	can1_send;
 TaskHandle_t	can1_rec;
@@ -226,11 +224,6 @@ static void prvOneShotTimerCallback( TimerHandle_t xTimer )
 #endif
 }
 
-void prvMsTimerCallback( TimerHandle_t mstimer )
-{
-	msTimer_time++;
-}
-
 
 void GoToSleep(void)
 {
@@ -253,6 +246,7 @@ void GoToSleep(void)
 
 	// kill the CAN interface
 	MCALstatus = FLEXCAN_DRV_Deinit(CAN_INST_1);
+	MCALstatus = FLEXCAN_DRV_Deinit(CAN_INST_2);
 
 	//Put the CAN Transceivers into standby mode before enabling the IRQ
 	//If it is on, noise on the line fires the RX pin IRQ
@@ -294,60 +288,6 @@ void GoToSleep(void)
 }
 
 
-/*
- *
- */
-
-void	isotpInit() {
-
-	// Initialize the isotp links
-
-	// Physical link
-	uint8_t *sendBuf = UDS_GetIsotpLinkSendBuf(&g_phylink);
-	uint8_t *recvBuf = UDS_GetIsotpLinkRecvBuf(&g_phylink);
-    isotp_init_link(&g_phylink, PhyCanRspID,
-    				sendBuf, UDS_GetIsotpLinkSendBufSize(&g_phylink),
-					recvBuf, UDS_GetIsotpLinkRecvBufSize(&g_phylink));
-    UDS_ReturnIsotpLinkSendBuf(&g_phylink);
-    UDS_ReturnIsotpLinkRecvBuf(&g_phylink);
-    // function link
-    sendBuf = UDS_GetIsotpLinkSendBuf(&g_funclink);
-	recvBuf = UDS_GetIsotpLinkRecvBuf(&g_funclink);
-    isotp_init_link(&g_funclink, PhyCanRspID,
-    				sendBuf, UDS_GetIsotpLinkSendBufSize(&g_funclink),
-					recvBuf, UDS_GetIsotpLinkRecvBufSize(&g_funclink));
-    UDS_ReturnIsotpLinkSendBuf(&g_funclink);
-    UDS_ReturnIsotpLinkRecvBuf(&g_funclink);
-    // Can2 Braodcast link
-    sendBuf = UDS_GetIsotpLinkSendBuf(&g_C2BcastLink);
-	recvBuf = UDS_GetIsotpLinkRecvBuf(&g_C2BcastLink);
-    isotp_init_link(&g_C2BcastLink, PARENT_BROADCAST_ID,
-    				sendBuf, UDS_GetIsotpLinkSendBufSize(&g_C2BcastLink),
-					recvBuf, UDS_GetIsotpLinkRecvBufSize(&g_C2BcastLink));
-    UDS_ReturnIsotpLinkSendBuf(&g_C2BcastLink);
-    UDS_ReturnIsotpLinkRecvBuf(&g_C2BcastLink);
-
-
-    /*
-     * ms timer for ISO-TP
-     */
-
-	/* Create the one shot timer, storing the handle to the created timer in xOneShotTimer. */
-	mstimer = xTimerCreate(
-		/* Text name for the software timer - not used by FreeRTOS. */
-		"mstimer",
-		/* The software timer's period in ticks. */
-		mainmMtimerPeriod,
-		/* Setting uxAutoRealod to pdTRUE creates a continuous software timer. */
-		pdTRUE,
-		/* This example does not use the timer id. */
-		0,
-		/* The callback function to be used by the software timer being created. */
-		prvMsTimerCallback );
-	xTimerStart(mstimer,0);
-
-}
-
 
 /*
  * Function: CAN1_Init
@@ -360,7 +300,6 @@ AppStatusTypeDef CAN1_Init(void)
 {
 	AppStatusTypeDef AppStatus = APP_OK;
 	status_t MCALstatus;
-	BaseType_t RTOSstatus;
 
 	beenhere1 = 0;
 	beenhere2 = 0;
@@ -582,7 +521,7 @@ void CAN1_Rec_Init(void)
 
 	FLEXCAN_DRV_SetRxMaskType(CAN_INST_1,FLEXCAN_RX_MASK_INDIVIDUAL );
 	ret = FLEXCAN_DRV_SetRxIndividualMask(CAN_INST_1, FLEXCAN_MSG_ID_EXT , 6 , 0x1FFFFF00);
-
+	backdoor=0;
 }
 
 /*
@@ -594,7 +533,6 @@ void CAN1_Rec_Init(void)
  */
 void CAN1_RecieveMessage(void * parameters)
 {
-	status_t rxStatus2;
 	xQueue1 = ( QueueHandle_t) parameters;
 
 	canMessageType messageStruct;
@@ -754,46 +692,22 @@ void CAN1_RecieveMessage(void * parameters)
 		}
 		else if(messageStruct.messageID == ECP_CAL)
 		{
-			uint8_t solenoidMap[SOLENOID_MAP_SIZE];
-			solenoidMap[0] = messageStruct.data.data0_32bits.ecp_cal.values.Sol_Cal1;
-			solenoidMap[1] = messageStruct.data.data0_32bits.ecp_cal.values.Sol_Cal2;
-			solenoidMap[2] = messageStruct.data.data0_32bits.ecp_cal.values.Sol_Cal3;
-			solenoidMap[3] = messageStruct.data.data0_32bits.ecp_cal.values.Sol_Cal4;
-			solenoidMap[4] = messageStruct.data.data32_64bits.ecp_cal.values.Sol_Cal5;
-			solenoidMap[5] = messageStruct.data.data32_64bits.ecp_cal.values.Sol_Cal6;
-
-	// This is really ugly but good enough for now to remember the delay prior to sleep
-			solenoidMap[19] = messageStruct.data.data32_64bits.ecp_cal.values.Ignition_Time_Cal;
-
-			ConfigSettings_SetSolenoidMap(solenoidMap);
-
-			for(uint32_t i = 0; i < TOT_NUM_SOLINOIDS; i++)
+			if (backdoor == 0)
 			{
-				//for each in the VEPSING table check if this valve exists in the ECP
-					valveCurrentStates[i].valveState = VALVE_UNKNOWN;
-					valveCurrentStates[i].valveTransitionState = VALVE_IDLE;
-					valveCurrentStates[i].controlName = solenoidMap[i];
-			}
-			if ( solenoidMap[19] > 0)
-			{
-				temp1 = pdMS_TO_TICKS( solenoidMap[19]*1000 );
-
+				backdoor=1;
 			}
 			else
 			{
-				temp1 = pdMS_TO_TICKS( 10 );
-
+				backdoor=0;
 			}
-
-			xTimerChangePeriod(xOneShotTimer2, temp1 ,0);
 		}
 		else if(messageStruct.messageID == FunCanID)
 		{
-			isotp_on_can_message(&g_funclink, (uint8_t*)&recievedData.data, 8);
+			isotp_on_can_message_ts(&g_funclink, (uint8_t*)&recievedData.data, 8);
 		}
 		else if(messageStruct.messageID == PhyCanReqID)
 		{
-			isotp_on_can_message(&g_phylink, (uint8_t*)&recievedData.data, 8);
+			isotp_on_can_message_ts(&g_phylink, (uint8_t*)&recievedData.data, 8);
 		}
 
 		//A value of zero allows another task to run, but will come back to this one the others are done.
@@ -810,7 +724,6 @@ void CAN1_RecieveMessage(void * parameters)
 void checkForValve(uint8_t bitFieldValue, controlTypeNames commandName)
 {
 
-	controlTypeNames solenoidControlName;
 	valveStartParam controlMessage;
 	BaseType_t sent;
 
@@ -935,7 +848,7 @@ void initVEPS()
 	}
 	else
 	{
-		temp1 = pdMS_TO_TICKS( 10 );
+		temp1 = pdMS_TO_TICKS( 1000 );
 
 	}
 
@@ -1080,39 +993,6 @@ twobitValueDefines	get_status(controlTypeNames controlName)
 	}
 
 
-    /* required, this must send a single CAN message with the given arbitration
-     * ID (i.e. the CAN message ID) and data. The size will never be more than 8
-     * bytes. */
-    int  isotp_user_send_can(const uint32_t arbitration_id,
-                             const uint8_t* data, const uint8_t size)
-    {
-
-    	if ((arbitration_id == FunCanID) || ( arbitration_id == PhyCanRspID)) {
-    		return FLEXCAN_DRV_Send(
-    				CAN_INST_1,
-    				STATUS3_TX_MB,
-    			    &statData3,
-					arbitration_id,
-					data);
-    	} else {
-    		return FLEXCAN_DRV_Send(
-    				CAN_INST_2,
-    				STATUS3_TX_MB,
-    			    &statData3,
-					arbitration_id,
-					data);
-    	}
-    }
-
-    /* required, return system tick, unit is millisecond */
-    uint32_t isotp_user_get_ms(void) {
-        return  msTimer_time;
-    }
-
-    /* optional, provide to receive debugging log messages */
-    void isotp_user_debug(const char* message, ...) {
-        // ...
-    }
 
 int SendNmMessage(uint8_t MmMode , uint8_t DestinationID, uint8_t OpCodePt2)
     {
@@ -1131,3 +1011,15 @@ int SendNmMessage(uint8_t MmMode , uint8_t DestinationID, uint8_t OpCodePt2)
 		payload3);
 
     }
+
+int SendUdsMessageCAN1(const uint32_t arbitration_id,
+		 const uint8_t* data, const uint8_t size)
+{
+	return FLEXCAN_DRV_Send(
+			CAN_INST_1,
+			STATUS3_TX_MB,
+			&statData3,
+			arbitration_id,
+			data);
+}
+

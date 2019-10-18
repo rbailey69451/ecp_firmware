@@ -42,7 +42,6 @@ SET(SRC
 	src/osif_freertos.c
 	src/UdsFlashProgramming.c
     src/bootloaderSeedKey.c
-    src/TestTask.c
     src/BootManager.c
     src/MD5.c
     src/HMAC.c
@@ -73,6 +72,9 @@ SET(SRC
     ${SHRD}/pFlashStorage.c
     ${SHRD}/S32K144_Functions.c
     ${SHRD}/securityAccess.c
+    ${SHRD}/utilities.c
+    ${SHRD}/ADC.c
+    ${SHRD}/isotp_link.c
 	)
 
 include_directories(
@@ -152,6 +154,8 @@ set(SRC
 	${DRIVERS}/interrupt/interrupt_manager.c
 	${DRIVERS}/mpu/mpu_driver.c
 	${DRIVERS}/mpu/mpu_hw_access.c
+	${DRIVERS}/pdb/pdb_driver.c
+	${DRIVERS}/pdb/pdb_hw_access.c
 	${DRIVERS}/pins/pins_driver.c
 	${DRIVERS}/pins/pins_port_hw_access.c
 	${DRIVERS}/power/power_manager.c
@@ -252,8 +256,18 @@ ADD_CUSTOM_COMMAND(TARGET ${APPLICATION_BIN} POST_BUILD COMMAND ${OBJCOPY} ARGS 
 #   *  8 bytes are reserved for CRC as that is the smallest programmable flash size
 #   *  There is an expected warning about a hole in the CRC due to excluding the CRC memory location
 #        This is handled in the code that computes the CRC 
+   
 ADD_CUSTOM_COMMAND(TARGET ${APPLICATION_BIN} 
-	COMMAND ../../tools/Srecord/srec_cat ECP_C_sample.srec -exclude 0x410 0x418 -crc32-l-e 0x410 -fill 0x00 0x414 0x418 -output ECP_C_sample_CRC.srec -line-length=46
-	COMMENT "Adding CRC32 to Srec file\nIgnore expected warning 5333 about a hole in the data for the CRC. This is expected and handled"
-	VERBATIM
-	)
+       COMMAND ../../tools/Srecord/srec_cat ECP_C_sample.srec -exclude 0x410 0x418 -crc32-l-e 0x410 -fill 0x00 0x414 0x418 -output ECP_C_sample_CRC.srec -line-length=46
+       COMMENT "Adding CRC32 to Srec file\nIgnore expected warning 5333 about a hole in the data for the CRC. This is expected and handled"
+       VERBATIM
+       )
+       
+############################################################################################
+# Combine Bootloader and application into one srec file
+
+ADD_CUSTOM_COMMAND(TARGET ${APPLICATION_BIN} 
+       COMMAND ../../tools/Srecord/srec_cat ECP_C_sample_CRC.srec ../../Application/debug/ECP_C_sample_CRC.srec -output ECP_C_AllInOne.srec -line-length=46
+       COMMENT "Combine the SREC from bootloader and application"
+       VERBATIM
+       )

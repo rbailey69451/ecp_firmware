@@ -41,7 +41,6 @@ SET(SRC
 	src/Valves.c
 	src/rtos.c
 	src/osif_freertos.c
-	src/ADC.c
 )
 
 include_directories(
@@ -69,6 +68,8 @@ SET(SRC
     ${SHRD}/pFlashStorage.c
     ${SHRD}/S32K144_Functions.c
     ${SHRD}/securityAccess.c
+    ${SHRD}/isotp_link.c
+    ${SHRD}/ADC.c
 	)
 
 include_directories(

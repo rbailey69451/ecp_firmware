@@ -15,15 +15,23 @@
 
 typedef enum
 {
-	main,
+	main_ecp,
 	child1,
 	child2,
 	DontKnow,
 } WhatAmI_states;
 
+
 WhatAmI_states	WhoAmI;
 WhatAmI_states	utillities_GetEcpBankId (void);
 
 
+typedef enum
+{
+	inApplicationMode,
+	inBootMode,
+} ActiveDiagnosticStatusOfECU_states;
+
+ActiveDiagnosticStatusOfECU_states	utillities_Get_StatusOfECU_states (void);
 
 #endif /* SHARED_UTILITIES_H_ */

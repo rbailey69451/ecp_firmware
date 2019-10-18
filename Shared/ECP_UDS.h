@@ -33,18 +33,18 @@ uint8_t	UDSMode,ComMode,TesterPresentStat,DTCSetting;
 
 /* Diagnostic Session Types */
 typedef enum {
-	DefaultSession,
-	ProgrammingSession,
-	ExtendedDiagnosticSession,
+	DefaultSession = 0x01,
+	ProgrammingSession = 0x02,
+	ExtendedDiagnosticSession = 0x03,
+	StandBySession = 0x49
 } DiagnosticSessionTypes;
 
-/* Negative Response Message Definition - Diagnostic Session Control types */
+/* Negative Response Message Definition - Diagnostic Session Control types table 122 in 10747*/
 typedef enum {
 	SubFunctionNotSupported = 0x12,
 	IncorrectMessageLengthOrInvalidFormat = 0x13,
 	ConditionsNotCorrect = 0x22,
 	RequestOutOfRange = 0x31,
-	// VANTEON ADDED
 	BusyRepeatRequest = 0x21,
 	RequestSequenceError =0x24,
 	SecurityAccessDenied = 0x33,
@@ -56,7 +56,6 @@ typedef enum {
 	WrongBlockSequenceNumber = 0x73,
 	RequestCorrectRecievedResponsePending = 0x78,
 	ServiceNotSupportedInActiveSession = 0x7F,
-	// end VANTEON ADDED
 } DiagnosticSessionControlNegativeResponseTroubleCode;
 
 
@@ -109,7 +108,7 @@ typedef enum {
 
 
 	VESPTable = 0x200,	// EEPROM Solenoid Map
-	WaitForSleep = 0x201,
+	MapingTable = 0x201,
 } DataIdentifierTypes;
 
 /* Control DTC Setting */
@@ -135,6 +134,25 @@ typedef enum {
 	TesterPresent = 0x3e,
 	ControlDtcSetting = 0x85,
 } UdsSidCodes;
+
+/* UDS Response Service IDs */
+typedef enum {
+	DiagnosticSessionControlRSI = 0x50,
+	EcuResetRSI = 0x51,
+	ClearDiagnosticInformationRSI = 0x54,
+	ReadDTCInformationRSI = 0x59,
+	ReadDataByIdentifierRSI = 0x62,
+	SecurityAccessRSI = 0x67,
+	CommunicationControlRSI = 0x68,
+	WriteDataByIdentifierRSI = 0x6E,
+	RoutineControlRSI = 0x71,
+	RequestDownloadRSI = 0x74,
+	TransferDataRSI = 0x76,
+	RequestTransferExitRSI = 0x77,
+	TesterPresentRSI = 0x7E,
+	ControlDtcSettingRSI = 0xC5,
+	NegativeResponseSerivceID = 0x7F,
+}UdsRsiCodes;
 
 /*
  * 	UDS Sub Functions
@@ -176,17 +194,13 @@ typedef enum {
 	ControlDTCSettingOnNPPR = 0x81,
 	ControlDTCSettingOffNPPR = 0x82,
 
-	// VANTEON ADDED
 	SecurityAccessRequestSeedProgrammingPPR = 0x11,
 	SecurityAccessSendKeyProgrammingPPR = 0x12,
 	StopRoutinePPR  = 0x02,
 	RequestRoutineResults = 0x03,
 	StopRoutineNPPR  = 0x82,
-	// End VANTEON ADDED
 
 } UdsSubFunctions;
-
-// VANTEON ADDED
 
 #ifdef FLASHLOADER
 typedef struct{
@@ -222,6 +236,8 @@ typedef enum {
 	RoutineControlFailSafeReaction = 0xFF05,
 	RoutineCheckCompatibilityDependencies = 0xFF06,
 	RoutineControlLimpHome = 0x022B,
+	RoutineReloadOriginalSupplierConfiguration = 0x0223,
+	RoutineReloadSupplierDeliveryState = 0x0224,
 }UdsRoutineIdentifier;
 
 typedef enum {
@@ -234,34 +250,26 @@ typedef enum {
 
 } UdsRoutineStatus;
 
-// end VANTEON ADDED
 
-/* Alloc IsoTpLink  */
-extern IsoTpLink g_phylink, g_funclink;
-extern IsoTpLink g_C2BcastLink, g_C2P2C1Link, g_C2P2C2Link;
-
-
-int UDS_init();
 void IMI_UDS(void * argument);
-// exported buffer access fucntions
-int UDS_GetIsotpLinkSendBufSize(IsoTpLink * link);
-uint8_t * UDS_GetIsotpLinkSendBuf(IsoTpLink * link);
-void UDS_ReturnIsotpLinkSendBuf(IsoTpLink * link);
-int UDS_GetIsotpLinkRecvBufSize(IsoTpLink * link);
-uint8_t * UDS_GetIsotpLinkRecvBuf(IsoTpLink * link);
-void UDS_ReturnIsotpLinkRecvBuf(IsoTpLink * link);
 
 
-//VANTEON ADDED
 // exported Response functions
+void PositiveResponseMessageWriteDataByIdentifier( uint16_t dataIdentifier);
+void PositiveResponseMessageDownloadRequest(void);
 void PositiveResponseMessageRoutineControl( uint8_t SubFunction, uint16_t RoutineIdentifier, uint8_t * status, uint8_t statusLen);
 void PositiveResponseMessageTransferData( uint8_t SequenceNumber, uint8_t * data, uint32_t DataSize);
+void PositiveResponseMessageTransferExit( void );
 void NegativeResponseMessage( uint8_t SubFunction, uint8_t ResponseCode);
 
+// child tracking
+bool UDS_isChild1Present( void );
+bool UDS_isChild2Present( void );
+int UDS_numberOfChildrenPresent( void );
+void UDS_sendToChildren(const uint8_t payload[], uint16_t size);
 
 #ifdef FLASHLOADER
 int UDS_SendMessage(UDS_message_t* message);
 #endif
-//END VANTEON ADDED
 
 #endif /* SOURCES_ECP_UDS_H_ */
