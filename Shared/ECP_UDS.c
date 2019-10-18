@@ -580,7 +580,7 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 							case VINCurrent:
 							{
 								uint8_t ECUDVer[VIN_SIZE]; //size of VIN
-								ConfigSettings_SetVINOriginal(&data[3]);
+								ConfigSettings_SetVINCurrent(&data[3]);
 								PositiveResponseMessageWriteDataByIdentifier(DataIdentifier);
 								break;
 							}
