@@ -8,10 +8,10 @@
 #ifndef SRC_BOOTLOADERDEFINES_H_
 #define SRC_BOOTLOADERDEFINES_H_
 
-#define VERSION_NUMBER 					5
+#define VERSION_NUMBER 					6
 #define MIN_HARDWARE_VERSION_SUPPORTED 	2
 #define BUILD_YEAR 						19
-#define BUILD_WEEK 						32
-#define BUILD_PATCH_NUMBER 				12
+#define BUILD_WEEK 						43
+#define BUILD_PATCH_NUMBER 				1
 
 #endif /* SRC_BOOTLOADERDEFINES_H_ */
