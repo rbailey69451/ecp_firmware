@@ -1413,8 +1413,8 @@ void RoutineControlRoutineEraseMemory( uint8_t * data, uint16_t* Msg_Size  )
 	}
 #else
 	// FLASH-137 serviceNotSupportedInActiceSession ECU is not in
-	// a) BootMode – ExtendedDiagnosticSession or
-	// b) BootMode – ProgrammingSession
+	// a) BootMode - ExtendedDiagnosticSession or
+	// b) BootMode - ProgrammingSession
 	NegativeResponseMessage(RoutineControl,ServiceNotSupportedInActiveSession);
 
 #endif
@@ -1631,7 +1631,7 @@ void PositiveResponseMessageDiagnosticSessionControl(uint8_t SubFunction)
 	buf[2]= 0;
 	buf[3]= 50;  // 50 mSec (lsb = 1mSec)
 	buf[4]= 0;
-	buf[5]= 100; // 1000 mSec (lsb = 10mSec)
+	buf[5]= 600; // 6000 mSec (lsb = 10mSec)
 	payload_size = 6;
 	ret = isotp_send_ts(mySendLink, buf, payload_size);
 	UDS_ReturnIsotpLinkSendBuf( mySendLink);
