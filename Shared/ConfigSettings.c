@@ -482,7 +482,7 @@ void setDefaults()
 	EEPROMData.ECUConfiguration =0;
 	EEPROMData.DiagnosticSpecificationInformation =0;
 	memset(EEPROMData.ECUSerialNumber,0, SERIAL_NUMBER_SIZE);
-	memset(EEPROMData.VINCurrent,0, VIN_SIZE);
+	memset(EEPROMData.VINCurrent,0x41, VIN_SIZE);
 	memset(EEPROMData.VINOriginal,0x41, VIN_SIZE);
 }
 

@@ -582,7 +582,7 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 							case VINCurrent:
 							{
 								uint8_t ECUDVer[VIN_SIZE]; //size of VIN
-								ConfigSettings_SetVINOriginal(&data[3]);
+								ConfigSettings_SetVINCurrent(&data[3]);
 								PositiveResponseMessageWriteDataByIdentifier(DataIdentifier);
 								break;
 							}
@@ -1737,7 +1737,7 @@ void PositiveResponseMessageDownloadRequest( void )
 	uint8_t shift;
 
 	uint8_t *buf = UDS_GetIsotpLinkSendBuf( mySendLink);
-	uint32_t MaxBlockLength = UDS_GetIsotpLinkSendBufSize( &g_phylink);
+	uint32_t MaxBlockLength = UDS_GetIsotpLinkRecvBufSize( &g_phylink);
 	/* it seems tester like to keep it below 4090 */
 	if (MaxBlockLength > 4090) {
 		MaxBlockLength = 4090;
