@@ -12,6 +12,6 @@
 #define MIN_HARDWARE_VERSION_SUPPORTED 	2
 #define BUILD_YEAR 						19
 #define BUILD_WEEK 						43
-#define BUILD_PATCH_NUMBER 				1
+#define BUILD_PATCH_NUMBER 				2
 
 #endif /* SRC_APPLICATIONDEFINES_H_ */

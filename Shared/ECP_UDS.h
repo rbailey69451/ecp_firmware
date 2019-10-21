@@ -108,7 +108,7 @@ typedef enum {
 
 
 	VESPTable = 0x200,	// EEPROM Solenoid Map
-	WaitForSleep = 0x201,
+	MapingTable = 0x201,
 } DataIdentifierTypes;
 
 /* Control DTC Setting */

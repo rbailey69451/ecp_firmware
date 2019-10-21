@@ -543,6 +543,18 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 						// TODO: See FLASH 258 through 262 chapter 15 10761 Richard Question
 						break;
 
+					case MapingTable:
+					{
+						uint8_t solenoidMap[DISCRETE_MAP_SIZE];
+						ConfigSettings_GetDiscreteMap(solenoidMap);
+
+						memcpy (solenoidMap,&data[3],(size_t)(*Msg_Size-3));
+
+						ConfigSettings_SetDiscreteMap(solenoidMap);
+
+						PositiveResponseMessageWriteDataByIdentifier(DataIdentifier);
+						break;
+					}
 					case VESPTable:
 					{
 						uint8_t solenoidMap[SOLENOID_MAP_SIZE];
@@ -562,14 +574,13 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 						PositiveResponseMessageWriteDataByIdentifier(DataIdentifier);
 						break;
 					}
-
 							/*
 							 * VIN code start here
 							 */
 							case VINCurrent:
 							{
 								uint8_t ECUDVer[VIN_SIZE]; //size of VIN
-								ConfigSettings_SetVINOriginal(&data[3]);
+								ConfigSettings_SetVINCurrent(&data[3]);
 								PositiveResponseMessageWriteDataByIdentifier(DataIdentifier);
 								break;
 							}
@@ -837,7 +848,22 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 								break;
 							}
 
+							case VESPTable:
+							{
+								uint8_t solenoidMap[SOLENOID_MAP_SIZE];
+								ConfigSettings_GetSolenoidMap(solenoidMap);
 
+								PositiveResponseMessageReadDataByIdentifier(DataIdentifier, solenoidMap, 18);
+								break;
+							}
+							case MapingTable:
+							{
+								uint8_t solenoidMap[DISCRETE_MAP_SIZE];
+								ConfigSettings_GetDiscreteMap(solenoidMap);
+
+								PositiveResponseMessageReadDataByIdentifier(DataIdentifier, solenoidMap, 18);
+								break;
+							}
 					case ReadSoftwareFingerprint:
 						ReadDataByIdentifierReadSoftwareFingerPrint( data, Msg_Size );
 						break;
@@ -1709,7 +1735,7 @@ void PositiveResponseMessageDownloadRequest( void )
 	uint8_t shift;
 
 	uint8_t *buf = UDS_GetIsotpLinkSendBuf( mySendLink);
-	uint32_t MaxBlockLength = UDS_GetIsotpLinkSendBufSize( &g_phylink);
+	uint32_t MaxBlockLength = UDS_GetIsotpLinkRecvBufSize( &g_phylink);
 	/* it seems tester like to keep it below 4090 */
 	if (MaxBlockLength > 4090) {
 		MaxBlockLength = 4090;
