@@ -1516,7 +1516,7 @@ void RoutineControlRoutineCheckMemory( uint8_t * data, uint16_t* Msg_Size  )
 		return;
 	}
 
-	// FLASH - 140  sequenceError - No diagnostic service request “RequestTransferExit” was received in the past.
+	// FLASH - 140  sequenceError - No diagnostic service request RequestTransferExit was received in the past.
 	if (UdsFlashProgramming_DownloadActive()) {
 		NegativeResponseMessage(RoutineControl, RequestSequenceError);
 		UdsFlashProgramming_ReturnBufferToPool(message.p_buffer);
@@ -1631,7 +1631,7 @@ void PositiveResponseMessageDiagnosticSessionControl(uint8_t SubFunction)
 	buf[2]= 0;
 	buf[3]= 50;  // 50 mSec (lsb = 1mSec)
 	buf[4]= 0;
-	buf[5]= 600; // 6000 mSec (lsb = 10mSec)
+	buf[5]= 250; // 2500 mSec (lsb = 10mSec)
 	payload_size = 6;
 	ret = isotp_send_ts(mySendLink, buf, payload_size);
 	UDS_ReturnIsotpLinkSendBuf( mySendLink);
