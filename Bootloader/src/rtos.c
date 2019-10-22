@@ -69,7 +69,7 @@ static void prvSetupHardware( void );
 /* The queue used by both tasks. */
 
 static QueueHandle_t xQueue1 = NULL;
-
+SemaphoreHandle_t xAdcMutex = NULL;
 
 /*-----------------------------------------------------------*/
 /**********************************************************************************************
