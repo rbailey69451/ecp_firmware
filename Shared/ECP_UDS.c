@@ -270,6 +270,8 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 		{
 			UDS_sendToChildren(data, *Msg_Size);
 			bool resetRequired = false;
+			// set resetRequired to be true when reset is needed
+			// See 10761 figure 15.3-1 and 15.3-2
 			switch (data[1])
 			{
 				case DefaultSessionPPR:
@@ -1411,8 +1413,8 @@ void RoutineControlRoutineEraseMemory( uint8_t * data, uint16_t* Msg_Size  )
 	}
 #else
 	// FLASH-137 serviceNotSupportedInActiceSession ECU is not in
-	// a) BootMode � ExtendedDiagnosticSession or
-	// b) BootMode � ProgrammingSession
+	// a) BootMode - ExtendedDiagnosticSession or
+	// b) BootMode - ProgrammingSession
 	NegativeResponseMessage(RoutineControl,ServiceNotSupportedInActiveSession);
 
 #endif
@@ -1514,7 +1516,7 @@ void RoutineControlRoutineCheckMemory( uint8_t * data, uint16_t* Msg_Size  )
 		return;
 	}
 
-	// FLASH - 140  sequenceError - No diagnostic service request �RequestTransferExit� was received in the past.
+	// FLASH - 140  sequenceError - No diagnostic service request RequestTransferExit was received in the past.
 	if (UdsFlashProgramming_DownloadActive()) {
 		NegativeResponseMessage(RoutineControl, RequestSequenceError);
 		UdsFlashProgramming_ReturnBufferToPool(message.p_buffer);
@@ -1540,8 +1542,8 @@ void RoutineControlRoutineCheckMemory( uint8_t * data, uint16_t* Msg_Size  )
 	}
 #else
 	// FLASH-140 serviceNotSupportedInActiceSession ECU is not in
-	// a) BootMode � ExtendedDiagnosticSession or
-	// b) BootMode � ProgrammingSession
+	// a) BootMode – ExtendedDiagnosticSession or
+	// b) BootMode – ProgrammingSession
 	NegativeResponseMessage(RoutineControl,ServiceNotSupportedInActiveSession);
 
 #endif
@@ -1585,7 +1587,7 @@ void RoutineControlRoutineCheckCompatibilityDependencies( uint8_t * data, uint16
 		return;
 	}
 
-	// FLASH - 143  sequenceError - No diagnostic service request RoutineControl � Start Routine � CheckMemory" was received in the past..
+	// FLASH - 143  sequenceError - No diagnostic service request RoutineControl – Start Routine – CheckMemory" was received in the past..
 	if (UdsFlashProgramming_MemoryCheckComplete()) {
 		NegativeResponseMessage(RoutineControl, RequestSequenceError);
 	}
@@ -1614,8 +1616,8 @@ void RoutineControlRoutineCheckCompatibilityDependencies( uint8_t * data, uint16
 	}
 #else
 	// FLASH-140 serviceNotSupportedInActiceSession ECU is not in
-	// a) BootMode � ExtendedDiagnosticSession or
-	// b) BootMode � ProgrammingSession
+	// a) BootMode – ExtendedDiagnosticSession or
+	// b) BootMode – ProgrammingSession
 	NegativeResponseMessage(RoutineControl,ServiceNotSupportedInActiveSession);
 
 #endif
@@ -1629,7 +1631,7 @@ void PositiveResponseMessageDiagnosticSessionControl(uint8_t SubFunction)
 	buf[2]= 0;
 	buf[3]= 50;  // 50 mSec (lsb = 1mSec)
 	buf[4]= 0;
-	buf[5]= 100; // 1000 mSec (lsb = 10mSec)
+	buf[5]= 250; // 2500 mSec (lsb = 10mSec)
 	payload_size = 6;
 	ret = isotp_send_ts(mySendLink, buf, payload_size);
 	UDS_ReturnIsotpLinkSendBuf( mySendLink);
