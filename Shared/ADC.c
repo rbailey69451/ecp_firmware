@@ -71,6 +71,23 @@ void ADC_init(void)
 
 	ADC_config_init();
 	PDB_config_init();
+
+
+	//This is required to ensure the Board knows what its pin states (thus ID) are at boot.
+	convertAdcChan();
+
+	bool isrunning = check_is_adc_running();
+	uint32_t timeout = 0;
+	while(isrunning && (timeout < 0xeffffff) )
+	{
+		isrunning = check_is_adc_running();
+		 timeout++;
+	}
+
+		//read the current adc registers into the channel structure
+		read_adc_chx();
+
+
 }
 
 
