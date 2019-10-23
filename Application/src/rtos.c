@@ -128,9 +128,9 @@ void rtos_start( void )
 
 /*															       */
 
-	xTaskCreate(CAN1_RecieveMessage, "CAN1 receive", 256, ( void * ) xQueue1, 2, &can1_rec);
+	xTaskCreate(CAN1_RecieveMessage, "CAN1 receive", 256, ( void * ) xQueue1, 1, &can1_rec);
 
-	xTaskCreate(CAN2_RecieveMessage, "CAN2 receive", 256, ( void * ) xQueue1, 2, &can2_rec);
+	xTaskCreate(CAN2_RecieveMessage, "CAN2 receive", 256, ( void * ) xQueue1, 1, &can2_rec);
 
 	/* start the Valve task
 	** pass the Valve queue as a parameter into this task
