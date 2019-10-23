@@ -74,6 +74,7 @@ static void prvSetupHardware( void );
 /* The queue used by both tasks. */
 
 static QueueHandle_t xQueue1 = NULL;
+SemaphoreHandle_t xAdcMutex = NULL;
 
 void rtos_start( void )
 {
@@ -116,13 +117,14 @@ void rtos_start( void )
     ddd=sizeof(valveStartParam);
 
 	xQueue1 = xQueueCreate( mainQUEUE_LENGTH, sizeof(valveStartParam) );
+	xAdcMutex = xSemaphoreCreateMutex();
 
 /*          start the can sends status task                                     */
 	xTaskCreate(CAN1_SendStatus, "CAN1_SendStatus", 256, NULL, 2, &can1_send);
 
 
 /*          start the ADC task                                     */
-	xTaskCreate(runADC_convert, "runADC_convert", 256, NULL, 2, &convert_acd);
+	xTaskCreate(runADC_convert, "runADC_convert", 256, NULL, 3, &convert_acd);
 
 /*															       */
 
@@ -133,10 +135,10 @@ void rtos_start( void )
 	/* start the Valve task
 	** pass the Valve queue as a parameter into this task
 	*/
-	xTaskCreate(valveTransition, "valve control", 256, ( void * ) xQueue1, 2, &valve_tran);
+	xTaskCreate(valveTransition, "valve control", 256, ( void * ) xQueue1, 3, &valve_tran);
 
 	/*			start the Valve transition monitoring task             */
-	xTaskCreate(checkForValveStateChange, "valve Monitor", 256, NULL, 3, &valve_state);
+	//xTaskCreate(checkForValveStateChange, "valve Monitor", 256, NULL, 3, &valve_state);
 
 	/*			start the Valve transition monitoring task             */
 	xTaskCreate(IMI_UDS, "ECP UDS task", 256, NULL, 2, &ECP_UDS1);

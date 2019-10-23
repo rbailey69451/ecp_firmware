@@ -71,15 +71,6 @@ void ADC_init(void)
 
 	ADC_config_init();
 	PDB_config_init();
-
-	/* do first conversion and read */
-	convertAdcChan();
-    //check if the ADC's are currently running (conversion is progress)
-	uint32_t count = 0;
-	while(check_is_adc_running() && (count++ < 10000));
-
-	//read the current adc registers into the channel structure
-	read_adc_chx();
 }
 
 
@@ -209,6 +200,8 @@ void runADC_convert(void *parameters)
 	for( ;; )
 	{
 
+		if(xSemaphoreTake(xAdcMutex, pdMS_TO_TICKS(5)))
+		{
 				bool isrunning = check_is_adc_running();
 				//check if the ADC's are currently running (conversion is progress)
 				if(!isrunning)
@@ -224,7 +217,8 @@ void runADC_convert(void *parameters)
 				{
 					convertAdcChan();
 				}
-
+				xSemaphoreGive(xAdcMutex);
+		}
 		vTaskDelay(1);
 	}
 }
@@ -241,6 +235,12 @@ bool check_is_adc_running(void)
 	//returns running if either ADC is current running || == 0
 	return !((ADC0->SC1[7] & ADC_SC1_COCO_MASK) || (ADC1->SC1[7] & ADC_SC1_COCO_MASK));
 }
+
+bool is_adc_done(void)
+{
+	return (0!=(ADC1->SC1[7] & ADC_SC1_COCO_MASK));
+}
+
 
 
 /*

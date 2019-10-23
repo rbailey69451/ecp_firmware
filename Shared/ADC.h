@@ -8,6 +8,8 @@
 /*--Includes--*/
 #include "S32K144.h"
 #include <stdbool.h>
+#include "FreeRTOS.h"
+#include "semphr.h"
 #ifndef SOURCES_ADC_H_
 #define SOURCES_ADC_H_
 
@@ -89,6 +91,8 @@ struct adcValues analogValues;
 //struct discreteInputStates inputStates;
 bool init_adc;
 
+extern SemaphoreHandle_t xAdcMutex;
+
 /* define all the channels on the adc's (8 total for each ADC)  */
 /* ADC0 defines											   		*/
 struct channel channel1;
@@ -129,6 +133,10 @@ void convertAdcChan();
  * @brief checks if either ADC is currently converting an analog value
  */
 bool check_is_adc_running(void);
+
+bool is_adc_done(void);
+
+
 /*!
  * @brief reads the current adc value into the correct channel variable (uses the channel struct)
  */

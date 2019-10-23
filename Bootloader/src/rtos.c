@@ -69,7 +69,7 @@ static void prvSetupHardware( void );
 /* The queue used by both tasks. */
 
 static QueueHandle_t xQueue1 = NULL;
-
+SemaphoreHandle_t xAdcMutex = NULL;
 
 /*-----------------------------------------------------------*/
 /**********************************************************************************************
@@ -128,6 +128,7 @@ void rtos_start( void )
     //From the FlashLoader we will not be sending status messages, we want to keep
     //the CAN line as clean as possible.
 	//xTaskCreate(CAN1_SendStatus, "CAN1_SendStatus", 256, NULL, 2, &can1_send);
+    xAdcMutex = xSemaphoreCreateMutex();
 	xTaskCreate(UdsFlashProgramming_main, "Flash programming Main Task", 256, NULL, 2, &UdsFlashProgram);
 	xTaskCreate(CAN1_RecieveMessage, "CAN1 receive Task", 256, ( void * ) xQueue1, 2, &can1_rec);
 	xTaskCreate(CAN2_RecieveMessage, "CAN2 receive Task", 256, NULL, 2, &can2_rec);
