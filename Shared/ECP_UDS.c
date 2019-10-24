@@ -91,7 +91,8 @@ void sendTesterPresentToChild (WhatAmI_states child);
 void aggregateAndSendSecurityResponse(uint8_t *data);
 void manageSecurityAccessRSI(uint8_t * data, uint16_t *Msg_Size, WhatAmI_states child);
 bool isSystemLocked();
-
+void RoutineControlRoutineReloadOriginalSupplierConfiguration(uint8_t * data, uint16_t* Msg_Size  );
+void RoutineControlRoutineReloadSupplierDeliveryState( uint8_t * data, uint16_t* Msg_Size  );
 /*--Private Structures--*/
 struct
 {

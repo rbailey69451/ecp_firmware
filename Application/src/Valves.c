@@ -343,19 +343,19 @@ void setPWMModulation()
 
 	if (500 > modulation >0 )
 	{
-		FTM_DRV_SetChnCountVal(FTM0_BASE, 0, (500-modulation));
+		FTM_DRV_SetChnCountVal(FTM0, 0, (500-modulation));
 	}
 	else if(modulation >= 500)
 	{
 		//This is an error...
-		FTM_DRV_SetChnCountVal(FTM0_BASE, 0, 1);
+		FTM_DRV_SetChnCountVal(FTM0, 0, 1);
 	}
 	else
 	{
-		FTM_DRV_SetChnCountVal(FTM0_BASE, 0, 500);
+		FTM_DRV_SetChnCountVal(FTM0, 0, 500);
 	}
 
-	FTM_DRV_SetSoftwareTriggerCmd(FTM0_BASE, true);
+	FTM_DRV_SetSoftwareTriggerCmd(FTM0, true);
 
 
 }
@@ -584,8 +584,8 @@ void valveTest(void)
 
 	//Set PWM to a Safely short setting
 	turnOffPWM();
-	FTM_DRV_SetChnCountVal(FTM0_BASE, 0, 500);
-	FTM_DRV_SetSoftwareTriggerCmd(FTM0_BASE, true);
+	FTM_DRV_SetChnCountVal(FTM0, 0, 500);
+	FTM_DRV_SetSoftwareTriggerCmd(FTM0, true);
 	clearValvePins();
 
 
@@ -697,6 +697,6 @@ void valveTest(void)
 		//Error getting ADC Mutex
 	}
 	//Set PWM back to normal strength
-	FTM_DRV_SetChnCountVal(FTM0_BASE, 0, 2500);
-	FTM_DRV_SetSoftwareTriggerCmd(FTM0_BASE, true);
+	FTM_DRV_SetChnCountVal(FTM0, 0, 2500);
+	FTM_DRV_SetSoftwareTriggerCmd(FTM0, true);
 }
