@@ -5,4 +5,15 @@
  *      Author: RBailey
  */
 
+#include "UDS_DTC.h"
 
+
+
+void boardTestStatus(bool pass)
+{
+
+}
+void valveTestStatus(bool pass, uint8_t valve)
+{
+
+}
