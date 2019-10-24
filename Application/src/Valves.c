@@ -51,7 +51,7 @@ void selectGPIOValve(uint32_t valveIndex);
 void clearValvePins(void);
 void endValveTransition(bool isEarlyEnd);
 void clearValvesPWM(void);
-bool valveCurrentGood (uint32_t inputCurrent0, uint32_t inputCurrent1);
+bool AdcInputGood (uint32_t inputCurrent0, uint32_t inputCurrent1, uint32_t allowedError);
 uint32_t valveCurrentAverage (void);
 void valveTest(void);
 
@@ -324,8 +324,37 @@ void valveTransition(void * parameters)
  * Return: 	none
  * Notes: 	TODO : sets the PWM modulation value based off the current battery voltage
  */
-void setPWMModulation(uint32_t modulation)
+void setPWMModulation()
 {
+	uint32_t batt0 = analogValues.BATT_VALUE0;
+	uint32_t batt1 = analogValues.BATT_VALUE1;
+
+	if (!AdcInputGood(batt0,batt1,CURRENT_ERROR_DIF))
+	{
+		//Throw an error that the ADC values don't match
+	}
+	uint32_t battAvg = ((batt0+batt1)/2);
+	//1672 counts = ~9Volts
+	//2958 counts = ~16volts
+
+	int16_t modulation = (battAvg - 1650)/6;
+
+	if (500 > modulation >0 )
+	{
+		FTM_DRV_SetChnCountVal(FTM0_BASE, 0, (500-modulation));
+	}
+	else if(modulation >= 500)
+	{
+		//This is an error...
+		FTM_DRV_SetChnCountVal(FTM0_BASE, 0, 1);
+	}
+	else
+	{
+		FTM_DRV_SetChnCountVal(FTM0_BASE, 0, 500);
+	}
+
+	FTM_DRV_SetSoftwareTriggerCmd(FTM0_BASE, true);
+
 
 }
 
@@ -345,10 +374,6 @@ AppStatusTypeDef startValveTransition(ValveIdTypeDef Valve, ValveStateTypeDef Va
 
 		selectGPIOValve(valveIndex); //select the valve to transition
 
-
-		//TODO set the PWM clock modulation based off the Battery Voltage
-		uint32_t modulation = 0;
-		setPWMModulation(modulation); //this is currently a blank function
 		turnOnPWM();
 
 
@@ -490,46 +515,7 @@ void endValveTransition(bool isEarlyEnd)
 	}
 }
 
-/* RTOS task that constantly checks to see if a valve that is in transition
-** has finished transition, remove the task when complete
-*/
-/*
- * Function: checkForValveStateChange
- * Input: 	RTOS parameters (none)
- * Return: 	none
- * Notes: 	checks valve current to check for valve transition completion
- */
-void checkForValveStateChange(void * parameters)
-{
-	for( ;; )
-	{
 
-		//check if a valve is currently transitioning, if so, do check
-		if(valveTransitionCheck.isTransitioning)
-		{
-			int valveTransitionIndex = valveTransitionCheck.valveIndex;
-			bool isTransitioning = valveTransitionCheck.isTransitioning;
-
-			uint32_t valveCurrent = 0;
-			valveCurrentCheck(&valveCurrent);
-
-			//this needs to be changed
-			uint32_t currentTransitionLimit = 6000;
-
-			//valve currently in transition and valve current indicates valve is in position
-			if(valveCurrent > currentTransitionLimit)
-			{
-				//end transition
-				endValveTransition(false);
-			}
-			SEGGER_RTT_printf(0, "Valve %u ", valveTransitionCheck.valveIndex );
-			SEGGER_RTT_printf(0,"ADC %u, %u \n", analogValues.CURRENT_VALUE0, analogValues.CURRENT_VALUE1 );
-		}
-
-		//A value of zero allows another task to run, but will come back to this one the others are done.
-		vTaskDelay(1);
-	}
-}
 
 /*
  * Function: valveElectroCheck
@@ -560,12 +546,12 @@ AppStatusTypeDef valveElectroCheck(void)
 }
 
 
-bool valveCurrentGood (uint32_t inputCurrent0, uint32_t inputCurrent1)
+bool AdcInputGood (uint32_t inputCurrent0, uint32_t inputCurrent1, uint32_t allowedError)
 {
 
 		int32_t currentDif = (inputCurrent0-inputCurrent1);
 		uint32_t difAbs = currentDif * ((currentDif>0)-(currentDif>0));
-		if(CURRENT_ERROR_DIF <= difAbs)
+		if(allowedError <= difAbs)
 			{
 				return false;
 			}
@@ -576,7 +562,7 @@ uint32_t valveCurrentAverage (void)
 {
 	uint32_t current0 = analogValues.CURRENT_VALUE0;
 	uint32_t current1 = analogValues.CURRENT_VALUE1;
-	if (!valveCurrentGood(current0,current1))
+	if (!AdcInputGood(current0,current1,CURRENT_ERROR_DIF))
 	{
 		//Throw an error that the ADC values don't match
 	}
@@ -617,6 +603,7 @@ void valveTest(void)
 			selectGPIOValve(v-1);
 		}
 		valveDirectionSet(VALVE_OPEN);
+		setPWMModulation();
 		turnOnPWM();
 		vTaskDelay(2);
 		convertAdcChan();
