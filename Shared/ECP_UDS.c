@@ -1630,8 +1630,8 @@ void PositiveResponseMessageDiagnosticSessionControl(uint8_t SubFunction)
 	buf[1]= SubFunction;
 	buf[2]= 0;
 	buf[3]= 50;  // 50 mSec (lsb = 1mSec)
-	buf[4]= 0;
-	buf[5]= 250; // 2500 mSec (lsb = 10mSec)
+	buf[4]= 0x02;	// bu4 and buf5 is one unit16_t
+	buf[5]= 0x58; // 0x258 = 6000mSec (lsb = 10mSec)
 	payload_size = 6;
 	ret = isotp_send_ts(mySendLink, buf, payload_size);
 	UDS_ReturnIsotpLinkSendBuf( mySendLink);
