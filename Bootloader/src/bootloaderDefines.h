@@ -12,6 +12,6 @@
 #define MIN_HARDWARE_VERSION_SUPPORTED 	2
 #define BUILD_YEAR 						19
 #define BUILD_WEEK 						43
-#define BUILD_PATCH_NUMBER 				6
+#define BUILD_PATCH_NUMBER 				7
 
 #endif /* SRC_BOOTLOADERDEFINES_H_ */
