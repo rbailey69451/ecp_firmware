@@ -351,7 +351,7 @@ void UdsFlashProgramming_main(void * argument)
 								waitForChildResponses = false;
 								/* set child responses to positive for later testing */
 								child1ResponseCode = SuccessfullyRunToCompletion;
-								child1ResponseCode = SuccessfullyRunToCompletion;
+								child2ResponseCode = SuccessfullyRunToCompletion;
 							}
 
 							eraseAddress = eraseMemoryMap->StartAddress;
@@ -604,7 +604,7 @@ void UdsFlashProgramming_main(void * argument)
 							waitForChildResponses = false;
 							/* set child responses to 0 */
 							child1ResponseCode = 0;
-							child1ResponseCode = 0;
+							child2ResponseCode = 0;
 						}
 						currentState = FL_STATE_WRITE;
 						stateEnterTime = isotp_user_get_ms();
@@ -635,7 +635,7 @@ void UdsFlashProgramming_main(void * argument)
 						waitForChildResponses = false;
 						/* set child responses to RequestCorrectRecievedResponsePending */
 						child1ResponseCode = RequestCorrectRecievedResponsePending;
-						child1ResponseCode = RequestCorrectRecievedResponsePending;
+						child2ResponseCode = RequestCorrectRecievedResponsePending;
 					}
 					downloadActive = false;
 					exitTransferData();
@@ -895,7 +895,7 @@ void UdsFlashProgramming_main(void * argument)
 						waitForChildResponses = false;
 						/* set child responses to 0 */
 						child1ResponseCode = 0;
-						child1ResponseCode = 0;
+						child2ResponseCode = 0;
 					}
 					// release buffer
 					UdsFlashProgramming_ReturnBufferToPool(dataBufferDataTransfer);
@@ -1023,7 +1023,7 @@ void UdsFlashProgramming_main(void * argument)
 						waitForChildResponses = false;
 						/* set child responses to 0 */
 						child1ResponseCode = DEPENDENCIES_CHECK_PASSED;
-						child1ResponseCode = DEPENDENCIES_CHECK_PASSED;
+						child2ResponseCode = DEPENDENCIES_CHECK_PASSED;
 					}
 
 					// The Monaco external tester never send the compatibility check, so we need to set these positive above, and turn them negative here
