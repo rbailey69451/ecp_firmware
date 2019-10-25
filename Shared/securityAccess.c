@@ -538,23 +538,27 @@ static void Security_SecurityFailCallBack( TimerHandle_t xTimer )
 	securityAccess_StateMachine(SA_SECURITY_TIMEOUT, SA_NOT_APPLICABLE,SA_LEVEL_NOT_APPLICABLE,0);
 }
 
-uint16_t Security_GetKeyForChild(SecurityAccessTypes_t accessType)
+uint16_t Security_GetKeyForChild(uint8_t *seedArray, SecurityAccessTypes_t accessType)
 {
 	int formula = AccessTypes[accessType].formula;
 
-		uint16_t calculatedKey = 0;
-		if(formula == 1)
-		{
-			calculatedKey = getKeyForumula1_DPRS2173(currentSeed, AccessTypes[accessType].Key_a, AccessTypes[accessType].Key_b, AccessTypes[accessType].Key_c);
-		}
-		else if (formula ==2)
-		{
-			calculatedKey = getKeyForumula2_DPRS2174(currentSeed, AccessTypes[accessType].Key_a, AccessTypes[accessType].Key_b, AccessTypes[accessType].Key_c);
-		}
-		else
-		{
-			calculatedKey = getKeyForumula3_DPRS2175(currentSeed, AccessTypes[accessType].Key_a, AccessTypes[accessType].Key_b, AccessTypes[accessType].Key_c);
-		}
+
+	uint16_t seed = (((uint16_t)seedArray[0]) << 8);
+	seed = (((uint16_t)seedArray[1]) << 0)  | seed;
+
+	uint16_t calculatedKey = 0;
+	if(formula == 1)
+	{
+		calculatedKey = getKeyForumula1_DPRS2173(seed, AccessTypes[accessType].Key_a, AccessTypes[accessType].Key_b, AccessTypes[accessType].Key_c);
+	}
+	else if (formula ==2)
+	{
+		calculatedKey = getKeyForumula2_DPRS2174(seed, AccessTypes[accessType].Key_a, AccessTypes[accessType].Key_b, AccessTypes[accessType].Key_c);
+	}
+	else
+	{
+		calculatedKey = getKeyForumula3_DPRS2175(seed, AccessTypes[accessType].Key_a, AccessTypes[accessType].Key_b, AccessTypes[accessType].Key_c);
+	}
 
 	return calculatedKey;
 }

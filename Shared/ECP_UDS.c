@@ -2020,6 +2020,10 @@ void	UDS_parse_response (uint8_t * data, uint16_t *Msg_Size, WhatAmI_states chil
 		/* negative response
 		 * data[0] 0x7f
 		 */
+		if(data[1] == SecurityAccess)
+		{
+			aggregateAndSendSecurityResponse(data);
+		}
 #ifdef FLASHLOADER
 		if (data[2])
 		message.ID = FL_MESS_RSI_NEGATIVE_RESPONSE;
@@ -2102,7 +2106,7 @@ void manageSecurityAccessRSI(uint8_t * data, uint16_t *Msg_Size, WhatAmI_states 
 			}
 			else
 			{
-				uint16_t key = Security_GetKeyForChild(accessType);
+				uint16_t key = Security_GetKeyForChild(&data[2], accessType);
 				sendKeyToChild_16(accessType, key, child);
 			}
 		}
