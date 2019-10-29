@@ -113,86 +113,8 @@ AppStatusTypeDef valveInit(void)
 	 */
 
 	AppStatusTypeDef AppStatus = APP_OK;
-	//Do an electrical check on the current status
-	AppStatus = valveElectroCheck();
 
-	return AppStatus;
-}
-
-/*
- * Function: battVoltageCheck
- * Input: 	uint32_t pointer
- * Return: 	uint32_t of batteery voltage, represented in mV
- * 			App Status
- * Notes: 	Pulls battery voltage value from ADCs
- * 			Compares 2 ADC values for safety/sanity check.
- */
-AppStatusTypeDef battVoltageCheck(uint32_t* returnBattVolt)
-{
-	uint32_t battVolt1, battVolt2, battVoltDiff;
-	AppStatusTypeDef AppStatus = APP_OK;
-
-	*returnBattVolt = 0;
-
-	battVolt1 = analogValues.BATT_VALUE0;
-	battVolt2 = analogValues.BATT_VALUE1;
-
-	battVoltDiff = battVolt1 - battVolt2;
-	//if difference is negative make positive (absolute)
-	if(battVoltDiff < 0)
-	{
-		battVoltDiff = battVoltDiff * (-1);
-	}
-
-	if(battVoltDiff < ADC_TOLERANCE)
-	{
-		//current is an average between ADC1 and 2 measurements
-		*returnBattVolt = (battVolt1 + battVolt2)/2;
-	}
-	else
-	{
-		AppStatus = APP_ADC_FAIL;
-	}
-
-	return AppStatus;
-}
-
-/*
- * Function: valveCurrentCheck
- * Input: 	uint32_t pointer
- * Return: 	uint32_t of valve current, represented in mA
- * 			App Status
- * Notes: 	Pulls valve current value from ADCs
- * 			Compares 2 ADC values for safety/sanity check.
- */
-AppStatusTypeDef valveCurrentCheck(uint32_t* returnCurrent)
-{
-	uint32_t valveCurrent1, valveCurrent2;
-	int32_t	valveCurrentDif;
-	AppStatusTypeDef AppStatus = APP_OK;
-
-	*returnCurrent = 0;
-
-	valveCurrent1 = analogValues.CURRENT_VALUE0;
-	valveCurrent2 = analogValues.CURRENT_VALUE1;
-
-	valveCurrentDif = valveCurrent1 - valveCurrent2;
-	//if difference is negative make positive (absolute)
-	if(valveCurrentDif < 0)
-	{
-		valveCurrentDif = valveCurrentDif * (-1);
-	}
-
-	if(valveCurrentDif < ADC_TOLERANCE)
-	{
-		//current is an average between ADC1 and 2 measurements
-		*returnCurrent = (valveCurrent1 + valveCurrent2)/2;
-	}
-	else
-	{
-		AppStatus = APP_ADC_FAIL;
-	}
-
+	//Do a valve test?
 
 	return AppStatus;
 }
@@ -280,26 +202,23 @@ void valveTransition(void * parameters)
 				valveTransitionCheck.valveIndex = Valve;
 				valveTransitionCheck.isTransitioning = true;
 
-				AppStatus = valveElectroCheck();
+
 				//Run the valve test code
 				valveTest();
-				if(APP_OK == AppStatus)
-				{
-					AppStatus = valveDirectionSet(ValveDir);
-				}
-				if(APP_OK == AppStatus)
-				{
-					AppStatus = startValveTransition(Valve, ValveDir);
-				}
-				if(APP_OK == AppStatus)
-				{
-					/*
-					 ** delay the rest of this function till later
-					 ** if the time has passed before a detected transition end,
-					 ** then this will end the transition early
-					 */
-					vTaskDelay(VALVE_HIT_TIME);
-				}
+
+
+				AppStatus = valveDirectionSet(ValveDir);
+
+
+				AppStatus = startValveTransition(Valve, ValveDir);
+
+				/*
+				 ** delay the rest of this function till later
+				 ** if the time has passed before a detected transition end,
+				 ** then this will end the transition early
+				 */
+				vTaskDelay(VALVE_HIT_TIME);
+
 
 				//Todo: add error condition handling for if any of the above fails.
 			}
@@ -518,34 +437,6 @@ void endValveTransition(bool isEarlyEnd)
 }
 
 
-
-/*
- * Function: valveElectroCheck
- * Input: 	none
- * Return: 	AppStatus - check if there were any electrical failures and bad inputs..
- * Notes: 	Performs check on valve control electronics
- */
-AppStatusTypeDef valveElectroCheck(void)
-{
-	AppStatusTypeDef AppStatus = APP_OK;
-	uint32_t valveCurrent = 0;
-
-	if(APP_OK == AppStatus)
-	{
-		/*Set PWM for low - no intended motion*/
-		turnOffPWM();
-		AppStatus = valveCurrentCheck(&valveCurrent);
-	}
-	if(APP_OK == AppStatus)
-	{
-		if(ALLOWABLE_VALVE_LEAKAGE < valveCurrent)
-		{
-			AppStatus = APP_VALVE_ELECT_FAIL;
-		}
-	}
-	AppStatus = APP_OK;
-	return AppStatus;
-}
 
 
 bool AdcInputGood (uint32_t inputCurrent0, uint32_t inputCurrent1, uint32_t allowedError)
