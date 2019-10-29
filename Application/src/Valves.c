@@ -43,7 +43,6 @@ void clearValvesPWM(void);
 bool AdcInputGood (uint32_t inputCurrent0, uint32_t inputCurrent1, uint32_t allowedError);
 uint32_t valveCurrentAverage (void);
 void valveTest(void);
-uint8_t solenoidSafetyState;
 
 
 /* Code */
@@ -72,7 +71,6 @@ AppStatusTypeDef valveInit(void)
 
 	uint8_t solenoidMap[SOLENOID_MAP_SIZE];
 	ConfigSettings_GetSolenoidMap(solenoidMap);
-	solenoidSafetyState = ConfigSettings_GetSolenoidSafetyState;
 
 	/*
 	 ** intitialize/map all the valve states,
