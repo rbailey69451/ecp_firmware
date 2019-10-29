@@ -50,6 +50,7 @@ typedef struct __attribute__ ((packed))
 	uint8_t	VINCurrent[VIN_SIZE];
 	uint8_t	VINOriginal[VIN_SIZE];
 	uint8_t discreteMap[DISCRETE_MAP_SIZE];
+	uint8_t solenoidSafetyState;
 
 
 	/******** READ ME: ***********
@@ -173,6 +174,7 @@ void ConfigSettings_GetSolenoidMap(uint8_t* solenoidMap)
 {
 	memcpy(solenoidMap, EEPROMData.solenoidMap, SOLENOID_MAP_SIZE);
 }
+
 
 /**
  * Set the solenoid map to EEPROM
@@ -423,6 +425,30 @@ void ConfigSettings_GetConfigFingerPrint(uint8_t *buffer)
 	memcpy(buffer, &EEPROMData.ConfigurationFingerPrint, sizeof(FingerPrint_t));
 }
 
+
+/**
+ * Get the solenoid Safety State of the Valve items
+ *
+ * @return the solenoidSafetyState value
+ */
+uint8_t ConfigSettings_GetSolenoidSafetyState(void)
+{
+	return (uint8_t)EEPROMData.solenoidSafetyState;
+}
+
+/**
+ * set the solenoid Safety State of the Valve items
+ *
+ * @param value the solenoidSafetyState value
+ */
+void ConfigSettings_SetSolenoidSafetyState(uint8_t value)
+{
+	EEPROMData.solenoidSafetyState = (uint8_t)value;
+	writeEEPROM();
+}
+
+
+
 /* Private Function implementations */
 
 /**
@@ -484,6 +510,7 @@ void setDefaults()
 	memset(EEPROMData.ECUSerialNumber,0, SERIAL_NUMBER_SIZE);
 	memset(EEPROMData.VINCurrent,0x41, VIN_SIZE);
 	memset(EEPROMData.VINOriginal,0x41, VIN_SIZE);
+	EEPROMData.solenoidSafetyState =0;
 }
 
 void setDefaultsParameters()

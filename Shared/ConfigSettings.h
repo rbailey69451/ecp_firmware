@@ -21,7 +21,7 @@
 #define VERSION_AND_SIZE_SIZE 3
 /* In production update this version number so if in the future you
  * need to rearrange the system, you know what EEPROM storage they have */
-#define EEPROM_VERSION 1
+#define EEPROM_VERSION 2
 
 #define NUMBER_OF_LOGICAL_BLOCKS 2
 
@@ -118,6 +118,8 @@ void ConfigSettings_SetVINOriginal(uint8_t *);
 void ConfigSettings_SetVINCurrent(uint8_t *);
 void setDefaults();
 void setDefaultsParameters();
+uint8_t ConfigSettings_GetSolenoidSafetyState(void);
+void ConfigSettings_SetSolenoidSafetyState(uint8_t value);
 
 uint8_t	backdoor;
 
