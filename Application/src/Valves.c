@@ -1,21 +1,10 @@
 /*
  * Valves.c
  *
- * Edited by R. Bailey
- * 3/21/19
  *
- *Edit:  Last edit, Michael B
+ notes :
+ * This file includes code used to control the solenoid valves installed to the ECP base.
  *
- *
- *
- *TODO notes :
- *
- *    Notes: This file includes code used to control the solenoid valves installed to the ECP base.
- *
- *		TODO: Valve Setup (partially done)
- *		TODO: Valve Electronics Check (needs checking)
- *		TODO: More Testing On this entire module
- *		TODO: PWM Set Clock Modulation
  *
  */
 
@@ -40,8 +29,6 @@
 
 /*--Variables--*/
 AppStatusTypeDef AppStatus = APP_OK;
-/* RTOS task for checking if solenoid valve has completed transition (NULL by default) */
-TaskHandle_t xValveCheckTask = NULL;
 
 /*--Prototypes--*/
 
@@ -105,12 +92,6 @@ AppStatusTypeDef valveInit(void)
 	bridgeCurrentSelect.pinPointer = PTD;
 	bridgeCurrentSelect.selChannel = 5;
 
-	/*
-	 ** TODO
-	 ** Figure out what to do at startup with the valves
-	 ** Loop through each solenoid and attempt to close? When a transition is detected then
-	 ** set the state as closed
-	 */
 
 	AppStatusTypeDef AppStatus = APP_OK;
 
@@ -220,7 +201,7 @@ void valveTransition(void * parameters)
 				vTaskDelay(VALVE_HIT_TIME);
 
 
-				//Todo: add error condition handling for if any of the above fails.
+
 			}
 		}
 		else
