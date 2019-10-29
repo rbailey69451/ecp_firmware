@@ -58,7 +58,7 @@ TaskHandle_t	can1_rec = NULL;
 TaskHandle_t	can2_rec = NULL;
 TaskHandle_t	convert_acd = NULL;
 TaskHandle_t	valve_tran = NULL;
-TaskHandle_t	valve_state = NULL;
+
 TaskHandle_t	ECP_UDS1 = NULL;
 
 uint8_t sleep_flag = AWAKE;
@@ -137,8 +137,6 @@ void rtos_start( void )
 	*/
 	xTaskCreate(valveTransition, "valve control", 256, ( void * ) xQueue1, 3, &valve_tran);
 
-	/*			start the Valve transition monitoring task             */
-	//xTaskCreate(checkForValveStateChange, "valve Monitor", 256, NULL, 3, &valve_state);
 
 	/*			start the Valve transition monitoring task             */
 	xTaskCreate(IMI_UDS, "ECP UDS task", 256, NULL, 2, &ECP_UDS1);
