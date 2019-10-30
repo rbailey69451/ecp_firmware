@@ -55,25 +55,7 @@ typedef struct
 }valveCurrentDef;
 
 valveCurrentDef valveIndexCurrentDef [7];
-/*
-typedef struct
-{
-	uint32_t noValveOpen;
-	uint32_t noValveClose;
-	uint32_t valve1Open;
-	uint32_t vavle1Close;
-	uint32_t valve2Open;
-	uint32_t vavle2Close;
-	uint32_t valve3Open;
-	uint32_t vavle3Close;
-	uint32_t valve4Open;
-	uint32_t vavle4Close;
-	uint32_t valve5Open;
-	uint32_t vavle5Close;
-	uint32_t valve6Open;
-	uint32_t vavle6Close;
-}valveTestData;
-*/
+
 
 typedef enum ValveState{
 	VALVE_OPEN = 0x00U,

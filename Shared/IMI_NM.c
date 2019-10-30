@@ -168,13 +168,15 @@ void IMI_NM_can( canMessageType* message)
 		{
 		// its a wake-up command. resume all scheduler tasks and set the sleep flag to awake
 			taskENTER_CRITICAL();
-			vTaskResume(can1_send);
-		    CAN2_Init();
+			CAN2_Init();
+
 			vTaskResume(can2_rec);
+			vTaskResume(can1_send);
 			vTaskResume(convert_acd);
 			vTaskResume(valve_tran);
-			vTaskResume(valve_state);
+
 			vTaskResume(ECP_UDS1);
+			vTaskResume(istopSendChildTask);
 			sleep_flag=AWAKE;
 			xTimerStop(xOneShotTimer,0);
 			xTimerStop(xOneShotTimer2,0);

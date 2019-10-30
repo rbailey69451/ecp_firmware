@@ -87,17 +87,6 @@ flexcan_data_info_t statData1, statData2, statData3, statData4;
 uint8_t payload1[8], payload2[8], payload3[8];
 
 
-/*
- * Global variables - task handles
- */
-
-/*
-TaskHandle_t	can1_send;
-TaskHandle_t	can1_rec;
-TaskHandle_t	convert_acd;
-TaskHandle_t	valve_tran;
-TaskHandle_t	valve_state;
-*/
 
 
 const flexcan_user_config_t canCom1_Config_freez = {
@@ -190,7 +179,7 @@ static void prvOneShotTimerCallback2( TimerHandle_t xTimer )
 		vTaskSuspend(can1_send);
 		vTaskSuspend(convert_acd);
 		vTaskSuspend(valve_tran);
-		vTaskSuspend(valve_state);
+		vTaskSuspend(istopSendChildTask);
 		vTaskSuspend(can1_rec);
 		vTaskSuspend(can2_rec);
 		vTaskSuspend(ECP_UDS1);
@@ -215,7 +204,7 @@ static void prvOneShotTimerCallback( TimerHandle_t xTimer )
 		vTaskSuspend(can1_send);
 		vTaskSuspend(convert_acd);
 		vTaskSuspend(valve_tran);
-		vTaskSuspend(valve_state);
+		vTaskSuspend(istopSendChildTask);
 		vTaskSuspend(can1_rec);
 		vTaskSuspend(can2_rec);
 		vTaskSuspend(ECP_UDS1);
