@@ -6,14 +6,220 @@
  */
 
 #include "UDS_DTC.h"
-
+#include "string.h"
+#include "FreeRTOS.h"
+#include "flexcan_driver.h"
+#include "CAN1.h"
+#include "CAN2.h"
+#include "ADC.h"
+#include "utilities.h"
+#include "ECP_MASTER_DEFS.h"
+#include "canCom1.h"
+#include "pins_driver.h"
+#include "CANMapping.h"
+#include "ConfigSettings.h"
+#include "Valves.h"
+#include "pwrMan1.h"
+#include "timers.h"
+#include "flash_driver.h"
+#include "IMI_NM.h"
+#include "ECP_UDS.h"
+#include "SEGGER_SYSVIEW.h"
+#include "isotp_link.h"
 
 
 void boardTestStatus(bool pass)
 {
+	if(main_ecp == utillities_GetEcpBankId())
+	{
+		if (DTCRAMRecord[0].DTCStatus.values.TestFailed == 0 && ((uint8_t) !pass) == 1)
+		{
+			DTCRAMRecord[0].FrequencyCounter++;
+		}
+		DTCRAMRecord[0].DTCStatus.values.TestFailed = (uint8_t) !pass;
+		DTCRAMRecord[0].DTCStatus.values.TestFailed = DTCRAMRecord[0].DTCStatus.values.TestFailed | (uint8_t) !pass;
+		DTCRAMRecord[0].DTCStatus.values.ConfirmedDTC = DTCRAMRecord[0].DTCStatus.values.ConfirmedDTC | (uint8_t) !pass;
+		DTCRAMRecord[0].DTCStatus.values.TestNotCompletedSinceLastClear = 0;
+		DTCRAMRecord[0].DTCStatus.values.TestFailedSinceLastClear = DTCRAMRecord[0].DTCStatus.values.TestFailedSinceLastClear | (uint8_t) !pass;
+		DTCRAMRecord[0].DTCStatus.values.TestNotCompletedThisOperationCycle = 0;
+	}
 
 }
+
+void boardTestStatusChild(WhatAmI_states WhoAmI, bool pass)
+{
+	if(WhoAmI == child1)
+	{
+		if (DTCRAMRecord[1].DTCStatus.values.TestFailed == 0 && ((uint8_t) !pass) == 1)
+		{
+			DTCRAMRecord[1].FrequencyCounter++;
+		}
+		DTCRAMRecord[1].DTCStatus.values.TestFailed = (uint8_t) !pass;
+		DTCRAMRecord[1].DTCStatus.values.TestFailed = DTCRAMRecord[0].DTCStatus.values.TestFailed | (uint8_t) !pass;
+		DTCRAMRecord[1].DTCStatus.values.ConfirmedDTC = DTCRAMRecord[0].DTCStatus.values.ConfirmedDTC | (uint8_t) !pass;
+		DTCRAMRecord[1].DTCStatus.values.TestNotCompletedSinceLastClear = 0;
+		DTCRAMRecord[1].DTCStatus.values.TestFailedSinceLastClear = DTCRAMRecord[0].DTCStatus.values.TestFailedSinceLastClear | (uint8_t) !pass;
+		DTCRAMRecord[1].DTCStatus.values.TestNotCompletedThisOperationCycle = 0;
+	}
+	else
+	{
+		if (DTCRAMRecord[2].DTCStatus.values.TestFailed == 0 && ((uint8_t) !pass) == 1)
+		{
+			DTCRAMRecord[2].FrequencyCounter++;
+		}
+		DTCRAMRecord[2].DTCStatus.values.TestFailed = (uint8_t) !pass;
+		DTCRAMRecord[2].DTCStatus.values.TestFailed = DTCRAMRecord[0].DTCStatus.values.TestFailed | (uint8_t) !pass;
+		DTCRAMRecord[2].DTCStatus.values.ConfirmedDTC = DTCRAMRecord[0].DTCStatus.values.ConfirmedDTC | (uint8_t) !pass;
+		DTCRAMRecord[2].DTCStatus.values.TestNotCompletedSinceLastClear = 0;
+		DTCRAMRecord[2].DTCStatus.values.TestFailedSinceLastClear = DTCRAMRecord[0].DTCStatus.values.TestFailedSinceLastClear | (uint8_t) !pass;
+		DTCRAMRecord[2].DTCStatus.values.TestNotCompletedThisOperationCycle = 0;
+	}
+}
+
+
 void valveTestStatus(bool pass, uint8_t valve)
 {
+	uint8_t	record;
+	uint32_t ValveDTC;
+	ValveDTC = ValveDTCMapping[valve];
+	record = Get_Valve_Record(ValveDTC);
+	if (record <21)
+	{
+		if (DTCRAMRecord[record].DTCStatus.values.TestFailed == 0 && ((uint8_t) !pass) == 1)
+		{
+			DTCRAMRecord[record].FrequencyCounter++;
+		}
+		DTCRAMRecord[record].DTCStatus.values.TestFailed = (uint8_t) !pass;
+		DTCRAMRecord[record].DTCStatus.values.TestFailed = DTCRAMRecord[0].DTCStatus.values.TestFailed | (uint8_t) !pass;
+		DTCRAMRecord[record].DTCStatus.values.ConfirmedDTC = DTCRAMRecord[0].DTCStatus.values.ConfirmedDTC | (uint8_t) !pass;
+		DTCRAMRecord[record].DTCStatus.values.TestNotCompletedSinceLastClear = 0;
+		DTCRAMRecord[record].DTCStatus.values.TestFailedSinceLastClear = DTCRAMRecord[0].DTCStatus.values.TestFailedSinceLastClear | (uint8_t) !pass;
+		DTCRAMRecord[record].DTCStatus.values.TestNotCompletedThisOperationCycle = 0;
+	}
+}
 
+uint8_t	Get_Valve_Record(uint32_t ValveDTC)
+{
+   uint8_t i;
+   for (i=0; i<=20; i++)
+   {
+	if (DTCRAMRecord[i].DTCLowByte == (uint8_t)ValveDTC &&
+		DTCRAMRecord[i].DTCMiddleByte == (uint8_t)ValveDTC>>8 &&
+		DTCRAMRecord[i].DTCHighByte == (uint8_t)ValveDTC>>16)
+	{
+		break;
+	}
+   }
+   return i;
+}
+
+void UDS_DTC_Init()
+{
+	/*--Variables initialivation--*/
+	ValveDTCMapping[0] = Solenoid1Fault;
+	ValveDTCMapping[1] = Solenoid2Fault;
+	ValveDTCMapping[2] = Solenoid3Fault;
+	ValveDTCMapping[3] = Solenoid4Fault;
+	ValveDTCMapping[4] = Solenoid5Fault;
+	ValveDTCMapping[5] = Solenoid6Fault;
+	ValveDTCMapping[6] = Solenoid7Fault;
+	ValveDTCMapping[7] = Solenoid8Fault;
+	ValveDTCMapping[8] = Solenoid9Fault;
+	ValveDTCMapping[9] = Solenoid10Fault;
+	ValveDTCMapping[10] = Solenoid11Fault;
+	ValveDTCMapping[11] = Solenoid12Fault;
+	ValveDTCMapping[12] = Solenoid13Fault;
+	ValveDTCMapping[13] = Solenoid14Fault;
+	ValveDTCMapping[14] = Solenoid15Fault;
+	ValveDTCMapping[15] = Solenoid16Fault;
+	ValveDTCMapping[16] = Solenoid17Fault;
+	ValveDTCMapping[17] = Solenoid18Fault;
+
+	ECPDTCMapping[0] = ECP1Fault;
+	ECPDTCMapping[1] = ECP2Fault;
+	ECPDTCMapping[2] = ECP3Fault;
+
+	DTCRAMRecord[0].DTCLowByte= (uint8_t)ECP1Fault;
+	DTCRAMRecord[0].DTCMiddleByte= (uint8_t)ECP1Fault>>8;
+	DTCRAMRecord[0].DTCHighByte= (uint8_t)ECP1Fault>>16;
+
+	DTCRAMRecord[1].DTCLowByte= (uint8_t)ECP2Fault;
+	DTCRAMRecord[1].DTCMiddleByte= (uint8_t)ECP2Fault>>8;
+	DTCRAMRecord[1].DTCHighByte= (uint8_t)ECP2Fault>>16;
+
+	DTCRAMRecord[2].DTCLowByte= (uint8_t)ECP3Fault;
+	DTCRAMRecord[2].DTCMiddleByte= (uint8_t)ECP3Fault>>8;
+	DTCRAMRecord[2].DTCHighByte= (uint8_t)ECP3Fault>>16;
+
+	DTCRAMRecord[3].DTCLowByte= (uint8_t)Solenoid1Fault;
+	DTCRAMRecord[3].DTCMiddleByte= (uint8_t)Solenoid1Fault>>8;
+	DTCRAMRecord[3].DTCHighByte= (uint8_t)Solenoid1Fault>>16;
+
+	DTCRAMRecord[4].DTCLowByte= (uint8_t)Solenoid2Fault;
+	DTCRAMRecord[4].DTCMiddleByte= (uint8_t)Solenoid2Fault>>8;
+	DTCRAMRecord[4].DTCHighByte= (uint8_t)Solenoid2Fault>>16;
+
+	DTCRAMRecord[5].DTCLowByte= (uint8_t)Solenoid3Fault;
+	DTCRAMRecord[5].DTCMiddleByte= (uint8_t)Solenoid3Fault>>8;
+	DTCRAMRecord[5].DTCHighByte= (uint8_t)Solenoid3Fault>>16;
+
+	DTCRAMRecord[6].DTCLowByte= (uint8_t)Solenoid4Fault;
+	DTCRAMRecord[6].DTCMiddleByte= (uint8_t)Solenoid4Fault>>8;
+	DTCRAMRecord[6].DTCHighByte= (uint8_t)Solenoid4Fault>>16;
+
+	DTCRAMRecord[7].DTCLowByte= (uint8_t)Solenoid5Fault;
+	DTCRAMRecord[7].DTCMiddleByte= (uint8_t)Solenoid5Fault>>8;
+	DTCRAMRecord[7].DTCHighByte= (uint8_t)Solenoid5Fault>>16;
+
+	DTCRAMRecord[8].DTCLowByte= (uint8_t)Solenoid6Fault;
+	DTCRAMRecord[8].DTCMiddleByte= (uint8_t)Solenoid6Fault>>8;
+	DTCRAMRecord[8].DTCHighByte= (uint8_t)Solenoid6Fault>>16;
+
+	DTCRAMRecord[9].DTCLowByte= (uint8_t)Solenoid7Fault;
+	DTCRAMRecord[9].DTCMiddleByte= (uint8_t)Solenoid7Fault>>8;
+	DTCRAMRecord[9].DTCHighByte= (uint8_t)Solenoid7Fault>>16;
+
+	DTCRAMRecord[10].DTCLowByte= (uint8_t)Solenoid8Fault;
+	DTCRAMRecord[10].DTCMiddleByte= (uint8_t)Solenoid8Fault>>8;
+	DTCRAMRecord[10].DTCHighByte= (uint8_t)Solenoid8Fault>>16;
+
+	DTCRAMRecord[11].DTCLowByte= (uint8_t)Solenoid9Fault;
+	DTCRAMRecord[11].DTCMiddleByte= (uint8_t)Solenoid9Fault>>8;
+	DTCRAMRecord[11].DTCHighByte= (uint8_t)Solenoid9Fault>>16;
+
+	DTCRAMRecord[12].DTCLowByte= (uint8_t)Solenoid10Fault;
+	DTCRAMRecord[12].DTCMiddleByte= (uint8_t)Solenoid10Fault>>8;
+	DTCRAMRecord[12].DTCHighByte= (uint8_t)Solenoid10Fault>>16;
+
+	DTCRAMRecord[13].DTCLowByte= (uint8_t)Solenoid11Fault;
+	DTCRAMRecord[13].DTCMiddleByte= (uint8_t)Solenoid11Fault>>8;
+	DTCRAMRecord[13].DTCHighByte= (uint8_t)Solenoid11Fault>>16;
+
+	DTCRAMRecord[14].DTCLowByte= (uint8_t)Solenoid12Fault;
+	DTCRAMRecord[14].DTCMiddleByte= (uint8_t)Solenoid12Fault>>8;
+	DTCRAMRecord[14].DTCHighByte= (uint8_t)Solenoid12Fault>>16;
+
+	DTCRAMRecord[15].DTCLowByte= (uint8_t)Solenoid13Fault;
+	DTCRAMRecord[15].DTCMiddleByte= (uint8_t)Solenoid13Fault>>8;
+	DTCRAMRecord[15].DTCHighByte= (uint8_t)Solenoid13Fault>>16;
+
+	DTCRAMRecord[16].DTCLowByte= (uint8_t)Solenoid14Fault;
+	DTCRAMRecord[16].DTCMiddleByte= (uint8_t)Solenoid14Fault>>8;
+	DTCRAMRecord[16].DTCHighByte= (uint8_t)Solenoid14Fault>>16;
+
+	DTCRAMRecord[17].DTCLowByte= (uint8_t)Solenoid15Fault;
+	DTCRAMRecord[17].DTCMiddleByte= (uint8_t)Solenoid15Fault>>8;
+	DTCRAMRecord[17].DTCHighByte= (uint8_t)Solenoid15Fault>>16;
+
+	DTCRAMRecord[18].DTCLowByte= (uint8_t)Solenoid16Fault;
+	DTCRAMRecord[18].DTCMiddleByte= (uint8_t)Solenoid16Fault>>8;
+	DTCRAMRecord[18].DTCHighByte= (uint8_t)Solenoid16Fault>>16;
+
+	DTCRAMRecord[19].DTCLowByte= (uint8_t)Solenoid17Fault;
+	DTCRAMRecord[19].DTCMiddleByte= (uint8_t)Solenoid17Fault>>8;
+	DTCRAMRecord[19].DTCHighByte= (uint8_t)Solenoid17Fault>>16;
+
+	DTCRAMRecord[20].DTCLowByte= (uint8_t)Solenoid18Fault;
+	DTCRAMRecord[20].DTCMiddleByte= (uint8_t)Solenoid18Fault>>8;
+	DTCRAMRecord[20].DTCHighByte= (uint8_t)Solenoid18Fault>>16;
 }
