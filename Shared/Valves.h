@@ -24,6 +24,7 @@
 #define 	TOT_NUM_SOLINOIDS			18
 #define		ADC_TOLERANCE               20
 #define     NUM_SOLINOIDS_CHIP			6
+#define		FAILED_VALVE_THREASHOLD		30
 
 
 /*--Type Definitions--*/
@@ -52,6 +53,7 @@ typedef struct
 {
 	uint32_t open;
 	uint32_t close;
+	bool present;
 }valveCurrentDef;
 
 valveCurrentDef valveIndexCurrentDef [7];
@@ -108,15 +110,9 @@ isValveTransitioning valveTransitionCheck; //check for a current valve transitio
 //valveTestData valveCurrentMessurments;
 
 /*--Public Prototypes--*/
-AppStatusTypeDef valveHit(ValveIdTypeDef Valve, ValveStateTypeDef ValveDir);
 void valveTransition(void * parameters); //rtos task to open or close a valve
-void checkForValveStateChange(void * parameters);
 AppStatusTypeDef valveInit(void);
-AppStatusTypeDef valveCurrentCheck(uint32_t* valveCurrent);
-AppStatusTypeDef battVoltageCheck(uint32_t* returnBattVolt);
-AppStatusTypeDef valveDirectionSet(ValveStateTypeDef ValveDir);
-AppStatusTypeDef valveHit(ValveIdTypeDef Valve, ValveStateTypeDef ValveDir);
-AppStatusTypeDef valveElectroCheck(void);
+
 
 
 
