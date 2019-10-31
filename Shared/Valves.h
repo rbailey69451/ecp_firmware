@@ -37,7 +37,7 @@ typedef struct
 	uint32_t selChannel; 
 } pinDef;
 
-pinDef valveIndexPinDefs[6]; //six total valves on an ecp
+pinDef valveIndexPinDefs[NUM_SOLINOIDS_CHIP]; //six total valves on an ecp
 
 typedef enum ValveId{
 	VALVE1 = 0x00U,

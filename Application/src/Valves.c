@@ -99,7 +99,7 @@ AppStatusTypeDef valveInit(void)
 
 	AppStatusTypeDef AppStatus = APP_OK;
 
-	//Do a valve test?
+
 
 	return AppStatus;
 }
@@ -193,18 +193,30 @@ void valveTransition(void * parameters)
 				{
 
 
-				AppStatus = valveDirectionSet(ValveDir);
+					AppStatus = valveDirectionSet(ValveDir);
 
 
-				AppStatus = startValveTransition(Valve, ValveDir);
+					AppStatus = startValveTransition(Valve, ValveDir);
 
-				/*
-				 ** delay the rest of this function till later
-				 ** if the time has passed before a detected transition end,
-				 ** then this will end the transition early
-				 */
-				vTaskDelay(VALVE_HIT_TIME);
+					/*
+					 ** delay the rest of this function till later
+					 ** if the time has passed before a detected transition end,
+					 ** then this will end the transition early
+					 */
+					vTaskDelay(VALVE_HIT_TIME);
+					endValveTransition(false);
 
+					//a delay to help let the coil voltage drop safely
+					vTaskDelay(6);
+
+					clearValvePins();
+					valveTest();
+
+				}
+				else
+				{
+					//The test failed, so set the transtion flag back so we don't get stuck
+					valveTransitionCheck.isTransitioning = false;
 				}
 
 			}
@@ -215,16 +227,7 @@ void valveTransition(void * parameters)
 
 		}
 
-		//after Delay
-		//if valve is still transitioning, then end the transition early
-		bool isTransitioning = valveTransitionCheck.isTransitioning;
-		if(valveTransitionCheck.isTransitioning)
-		{
-			endValveTransition(false);
-		}
-		vTaskDelay(6);
 
-		clearValvePins();
 	}
 }
 
@@ -351,11 +354,14 @@ void selectGPIOValve(uint32_t valveIndex)
 {
 	//first turn off (deselect) all the valves
 	clearValvePins();
-
-	//then select (turn on the input valve)valveIndexPinDefs[valveCurrentStates[i].valveIndex].selChannel
-	uint32_t channelSel = valveIndexPinDefs[valveIndex].selChannel;
-	GPIO_Type * pinPointer = valveIndexPinDefs[valveIndex].pinPointer;
-	PINS_DRV_SetPins(pinPointer, 1 << channelSel);
+	//bounds check the valve index fits on the chip if above, must be none
+	if(valveIndex<NUM_SOLINOIDS_CHIP)
+	{
+		//then select (turn on the input valve)valveIndexPinDefs[valveCurrentStates[i].valveIndex].selChannel
+		uint32_t channelSel = valveIndexPinDefs[valveIndex].selChannel;
+		GPIO_Type * pinPointer = valveIndexPinDefs[valveIndex].pinPointer;
+		PINS_DRV_SetPins(pinPointer, 1 << channelSel);
+	}
 }
 
 /*
@@ -396,27 +402,30 @@ void endValveTransition(bool isEarlyEnd)
 	valveTransitionCheck.isTransitioning = false;
 	uint32_t valveIndex = valveTransitionCheck.valveIndex;
 	//update the current state of the transitioned solenoid
-	if(isEarlyEnd)
+	if(valveIndex != 0xff)
 	{
-		//since the transition stage ended early valve is now in an unknown state Or maybe we should use Error state?
-		valveCurrentStates[valveIndex].valveState = VALVE_UNKNOWN;
-	}
-	else
-	{
-		if(valveCurrentStates[valveIndex].valveTransitionState == VALVE_OPENING)
+		if(isEarlyEnd)
 		{
-			valveCurrentStates[valveIndex].valveState = VALVE_OPEN;
+			//since the transition stage ended early valve is now in an unknown state Or maybe we should use Error state?
+			valveCurrentStates[valveIndex].valveState = VALVE_UNKNOWN;
 		}
-		else if(valveCurrentStates[valveIndex].valveTransitionState == VALVE_CLOSING)
+		else
 		{
-			valveCurrentStates[valveIndex].valveState = VALVE_CLOSED;
+			if(valveCurrentStates[valveIndex].valveTransitionState == VALVE_OPENING)
+			{
+				valveCurrentStates[valveIndex].valveState = VALVE_OPEN;
+			}
+			else if(valveCurrentStates[valveIndex].valveTransitionState == VALVE_CLOSING)
+			{
+				valveCurrentStates[valveIndex].valveState = VALVE_CLOSED;
+			}
 		}
+
+		valveCurrentStates[valveIndex].valveTransitionState = VALVE_IDLE;
+
+		// Am I a Child.....
+		ifChildSendState(valveIndex);
 	}
-
-	valveCurrentStates[valveIndex].valveTransitionState = VALVE_IDLE;
-
-	// Am I a Child.....
-	ifChildSendState(valveIndex);
 }
 
 void ifChildSendState(int valveIndex)
@@ -614,7 +623,7 @@ bool valveTest(void)
 						else
 						{
 							//The valve does not have a valid state so we should not try to drive it
-							valveCurrentStates[v-1].valveState == VALVE_ERR;
+							valveCurrentStates[v-1].valveState = VALVE_ERR;
 							ifChildSendState(v-1);
 						}
 
