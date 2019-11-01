@@ -252,7 +252,7 @@ void setPWMModulation()
 
 	int16_t modulation = (battAvg - 1650)/6;
 
-	if (500 > modulation >0 )
+	if ((500 > modulation) && (modulation  >0) )
 	{
 		FTM_DRV_SetChnCountVal(FTM0, 0, (500-modulation));
 	}
