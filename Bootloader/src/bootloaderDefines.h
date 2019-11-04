@@ -14,4 +14,7 @@
 #define BUILD_WEEK 						43
 #define BUILD_PATCH_NUMBER 				7
 
+/* this is what DTNA/DIAMLER uses as a verison number: */
+#define SW_PART_NUMBER {0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF}
+
 #endif /* SRC_BOOTLOADERDEFINES_H_ */

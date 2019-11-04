@@ -113,8 +113,6 @@ struct
 	uint8_t Child2Version[13];
 }SwPartNumberAggregator;
 
-uint8_t FreightlinerECUIdentificationSWPartNumber_data[13] = {'0','0','0','4','4','8','0','0','7','8','0','0','1'};
-
 /*--CODE--*/
 
 
@@ -684,9 +682,7 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 						SwPartNumberAggregator.requiredNumberOfPositiveResponses = UDS_numberOfChildrenPresent()+1; //Plus one for master and number of children
 						SwPartNumberAggregator.numberOfPositiveResponses = 0;
 
-						SoftwareVersion_t softwareVersion;
-						pFlashStorage_getApplicationSoftwareVersion(&softwareVersion);
-						memcpy(SwPartNumberAggregator.mainVersion,FreightlinerECUIdentificationSWPartNumber_data,13);
+						pFlashStorage_getFreightlinerECUIdentificationSWPartNumber(SwPartNumberAggregator.mainVersion);
 						SwPartNumberAggregator.numberOfPositiveResponses++;
 
 						if(SwPartNumberAggregator.numberOfPositiveResponses == SwPartNumberAggregator.requiredNumberOfPositiveResponses)
@@ -1678,7 +1674,7 @@ void PositiveResponseMessageSoftwarePartNumber()
 	 uint16_t DataIdentifier = FreightlinerECUIdentificationSWPartNumber;
 		//0004480078001
 	 uint8_t ECUDSI[13];
-	 memcpy(ECUDSI,FreightlinerECUIdentificationSWPartNumber_data,13);
+	 pFlashStorage_getFreightlinerECUIdentificationSWPartNumber(ECUDSI);
 	 PositiveResponseMessageReadDataByIdentifier(DataIdentifier, ECUDSI, 13);
 }
 

@@ -40,7 +40,8 @@ const pFLashData_t pFlashData __attribute__((section(".flash_buffer"))) =
 					.year = BUILD_YEAR,
 					.week = BUILD_WEEK,
 					.patch = BUILD_PATCH_NUMBER,
-			}
+			},
+			.FreightlinerECUIdentificationSWPartNumber = SW_PART_NUMBER,
 	}
 };
 
@@ -117,6 +118,11 @@ void pFlashStorage_getBootloaderCRCStartAddress(uint8_t **startAddress)
 void pFlashStorage_getBootloaderCRCEndAddress(uint8_t **endAddress)
 {
 	if (endAddress!= NULL) *endAddress = bootData.dataStruct.CRCEndAddress;
+}
+
+void pFlashStorage_getFreightlinerECUIdentificationSWPartNumber(uint8_t *PartNumber)
+{
+	memcpy(PartNumber, &appData.dataStruct.FreightlinerECUIdentificationSWPartNumber,sizeof(appData.dataStruct.FreightlinerECUIdentificationSWPartNumber));
 }
 
 /* Private Functions */
