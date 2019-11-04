@@ -72,6 +72,8 @@ void PositiveResponseMessageDiagnosticSessionControl(uint8_t);
 void PositiveResponseMessageSecurityAccessWithSeed(uint8_t, uint16_t);
 void PositiveResponseMessageBootloaderSecurityAccessWithSeed(uint8_t SubFunction, uint64_t Seed);
 void PositiveResponseMessageReadDataByIdentifier( uint16_t dataIdentifier, uint8_t *data, int dataSize);
+void PositiveResponseMessageSoftwarePartNumber();
+void NegativeResponseMessageSoftwarePartNumber();
 
 void WriteDataByIdentifierWriteSWFingerPrint(  uint8_t * data, uint16_t * Msg_Size  );
 void RoutineControlRoutineEraseMemory( uint8_t * data, uint16_t* Msg_Size  );
@@ -89,6 +91,7 @@ void sendKeyToChild_16(uint8_t subFunction, uint32_t key, WhatAmI_states child);
 void sendKeyToChild_32(uint8_t subFunction, uint32_t key, WhatAmI_states child);
 void sendTesterPresentToChild (WhatAmI_states child);
 void aggregateAndSendSecurityResponse(uint8_t *data);
+void SwPartNumberAggregatorSendMessage();
 void manageSecurityAccessRSI(uint8_t * data, uint16_t *Msg_Size, WhatAmI_states child);
 bool isSystemLocked();
 void RoutineControlRoutineReloadOriginalSupplierConfiguration(uint8_t * data, uint16_t* Msg_Size  );
@@ -100,6 +103,15 @@ struct
 	uint8_t numberOfPositiveResponses;
 	uint8_t numberOfNegativeResponses;
 }securityAccessAgregator;
+
+struct
+{
+	uint8_t requiredNumberOfPositiveResponses; //How many Version responses are needed (ex. 1 for main and 2 children = 3)
+	uint8_t numberOfPositiveResponses;
+	uint8_t mainVersion[13];
+	uint8_t Child1Version[13];
+	uint8_t Child2Version[13];
+}SwPartNumberAggregator;
 
 /*--CODE--*/
 
@@ -667,9 +679,26 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 					}
 					case FreightlinerECUIdentificationSWPartNumber:
 					{
-						//0004480078001
-						uint8_t ECUDSI[13] = {'0','0','0','4','4','8','0','0','7','8','0','0','1'};
-						PositiveResponseMessageReadDataByIdentifier(DataIdentifier, ECUDSI, 13);
+						SwPartNumberAggregator.requiredNumberOfPositiveResponses = UDS_numberOfChildrenPresent()+1; //Plus one for master and number of children
+						SwPartNumberAggregator.numberOfPositiveResponses = 0;
+
+						pFlashStorage_getFreightlinerECUIdentificationSWPartNumber(SwPartNumberAggregator.mainVersion);
+						SwPartNumberAggregator.numberOfPositiveResponses++;
+
+						if(SwPartNumberAggregator.numberOfPositiveResponses == SwPartNumberAggregator.requiredNumberOfPositiveResponses)
+						{
+							SwPartNumberAggregatorSendMessage();
+						}
+
+						if (WhoAmI == main_ecp)
+						{
+							uint8_t tempBuf[3];
+							tempBuf[0] = ReadDataByIdentifier;
+							tempBuf[1] = (FreightlinerECUIdentificationSWPartNumber>>8)&0xFF;
+							tempBuf[2] = (FreightlinerECUIdentificationSWPartNumber)&0xFF;
+							/* Send a request for seed to the children */
+							UDS_sendToChildren(tempBuf, 3);
+						}
 						break;
 					}
 					case HardwareVersionInformation:
@@ -1624,6 +1653,31 @@ void RoutineControlRoutineCheckCompatibilityDependencies( uint8_t * data, uint16
 #endif
 }
 
+/**
+ * Send this message if the version numbers between children and parents do not match.
+ * This will indicate to the tester that there is an issue, and that we should
+ * flash the latest software for ALL ECPs.
+ */
+void NegativeResponseMessageSoftwarePartNumber()
+{
+	uint16_t DataIdentifier = FreightlinerECUIdentificationSWPartNumber;
+	uint8_t ECUDSI[13];
+	memset(ECUDSI,0xFF,13);
+	PositiveResponseMessageReadDataByIdentifier(DataIdentifier, ECUDSI, 13);
+}
+
+/**
+ * Standard positive response for the Software Version Number.
+ */
+void PositiveResponseMessageSoftwarePartNumber()
+{
+	 uint16_t DataIdentifier = FreightlinerECUIdentificationSWPartNumber;
+		//0004480078001
+	 uint8_t ECUDSI[13];
+	 pFlashStorage_getFreightlinerECUIdentificationSWPartNumber(ECUDSI);
+	 PositiveResponseMessageReadDataByIdentifier(DataIdentifier, ECUDSI, 13);
+}
+
 void PositiveResponseMessageDiagnosticSessionControl(uint8_t SubFunction)
 {
 	uint8_t *buf = UDS_GetIsotpLinkSendBuf( mySendLink);
@@ -1938,6 +1992,31 @@ void	UDS_parse_response (uint8_t * data, uint16_t *Msg_Size, WhatAmI_states chil
 	case ReadDTCInformationRSI:
 		break;
 	case ReadDataByIdentifierRSI:
+	{
+		uint16_t RoutineIdentifier = ((uint16_t)data[1]) << 8 | ((uint16_t)data[2]);
+		switch(RoutineIdentifier)
+		{
+			case FreightlinerECUIdentificationSWPartNumber:
+			{
+				if(child == child1)
+				{
+					memcpy(SwPartNumberAggregator.Child1Version, &data[3],13);
+					SwPartNumberAggregator.numberOfPositiveResponses++;
+				}
+				else if(child == child2)
+				{
+					memcpy(SwPartNumberAggregator.Child2Version, &data[3],13);
+					SwPartNumberAggregator.numberOfPositiveResponses++;
+				}
+				if(SwPartNumberAggregator.numberOfPositiveResponses == SwPartNumberAggregator.requiredNumberOfPositiveResponses)
+				{
+					SwPartNumberAggregatorSendMessage();
+				}
+				break;
+			}
+			default: break;
+		}
+	}
 		break;
 	case SecurityAccessRSI: manageSecurityAccessRSI(data, Msg_Size, child); break;
 		break;
@@ -2223,6 +2302,41 @@ void aggregateAndSendSecurityResponse(uint8_t *data)
 	{
 		//SEND positive response to tester over CAN 1
 		PositiveResponseMessageSimple(0x67, data[1]);
+	}
+}
+
+void SwPartNumberAggregatorSendMessage()
+{
+	bool mismatch = false; //Assume everything is good.
+	if(SwPartNumberAggregator.numberOfPositiveResponses == SwPartNumberAggregator.requiredNumberOfPositiveResponses)
+	{
+		//Alright we have received the correct number of responses. Do the responses from the children match "main"?
+		if(Child1Present == true)
+		{
+			if(memcmp(SwPartNumberAggregator.Child1Version, SwPartNumberAggregator.mainVersion,3) != 0)
+			{
+				//They do not match!
+				mismatch = true;
+			}
+		}
+		if(Child2Present == true)
+		{
+			if(memcmp(SwPartNumberAggregator.Child2Version, SwPartNumberAggregator.mainVersion,3) != 0)
+			{
+				//They do not match!
+				mismatch = true;
+			}
+		}
+
+		//Alright now send a message based on mismatch.
+		if(mismatch == true)
+		{
+			NegativeResponseMessageSoftwarePartNumber();
+		}
+		else
+		{
+			PositiveResponseMessageSoftwarePartNumber();
+		}
 	}
 }
 

@@ -38,6 +38,7 @@ typedef union
 		uint8_t VersionNumber;
 		uint16_t MinimumHardwareVersionSupported;
 		SoftwareVersion_t softwareVersion;
+		uint8_t FreightlinerECUIdentificationSWPartNumber[13]; // Application only
 	}dataStruct;
 }pFLashData_t;
 
@@ -56,5 +57,6 @@ void pFlashStorage_getApplicationCRCEndAddress(uint8_t **endAddress);
 void pFlashStorage_getBootloaderCRC32(uint32_t *CRC32);
 void pFlashStorage_getBootloaderCRCStartAddress(uint8_t **startAddress);
 void pFlashStorage_getBootloaderCRCEndAddress(uint8_t **endAddress);
+void pFlashStorage_getFreightlinerECUIdentificationSWPartNumber(uint8_t *PartNumber);
 
 #endif /* SHARED_PFLASHSTORAGE_H_ */

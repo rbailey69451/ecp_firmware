@@ -144,7 +144,11 @@ void rtos_start( void )
 
 //	SEGGER_SYSVIEW_SendTaskList();
 
-
+	//Do a valve test?
+	valveStartParam testMessage;
+	testMessage.Valve= VALVE_NONE;
+	testMessage.ValveDir = VALVE_UNKNOWN;
+	xQueueSend( xQueue1, &testMessage, 0 );
 
 
 	/* Start the tasks and timer running. */
