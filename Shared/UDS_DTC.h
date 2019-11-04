@@ -17,7 +17,8 @@ void boardTestStatus(bool pass);
 void valveTestStatus(bool pass, uint8_t valve);
 void UDS_DTC_Init();
 uint8_t	Get_Valve_Record(uint32_t ValveDTC);
-
+void AddToChronoStackRAM(int8_t DTCRecordNum);
+void UpdateToChronoStackRAM(int8_t DTCRecordNum);
 
 /*Value Defines*/
 typedef enum
@@ -93,5 +94,6 @@ uint32_t	ValveDTCMapping[18];
 uint32_t	ECPDTCMapping[3];
 
 DTCRecord	DTCRAMRecord[21];
+DTCRecord	ChronoStackRAM[8];
 
 #endif /* SHARED_UDS_DTC_H_ */
