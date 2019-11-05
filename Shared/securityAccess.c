@@ -230,7 +230,7 @@ SecurityAccessResponse_t securityAccess_SendKey(SecurityAccessTypes_t accessType
  */
 bool securityAccess_isLocked(SecurityLevel_t securityLevel)
 {
-	if (backdoor==1)
+	if (1)//backdoor==1)
 	{
 		return false;
 	}

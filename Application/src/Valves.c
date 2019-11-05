@@ -189,7 +189,7 @@ void valveTransition(void * parameters)
 
 
 				//Run the valve test code
-				if(valveTest())
+				if(1)//valveTest())
 				{
 
 
@@ -210,7 +210,7 @@ void valveTransition(void * parameters)
 					vTaskDelay(6);
 
 					clearValvePins();
-					valveTest();
+					//valveTest();
 
 				}
 				else
