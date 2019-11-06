@@ -225,6 +225,10 @@ void GoToSleep(void)
 * 	the system should be asleep
 */
 
+	//Turn the PWM select lines off
+#ifndef FLASHLOADER
+	clearPWMDirections();
+#endif
 // DEBUG stuff - remove for flight
 	temp = PINS_DRV_GetPinIntSel(PORTE,4);
 	temp1 = PINS_DRV_GetPinsDirection(PTE);

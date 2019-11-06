@@ -603,7 +603,7 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 							 */
 							case VINCurrent:
 							{
-								uint8_t ECUDVer[VIN_SIZE]; //size of VIN
+								//uint8_t ECUDVer[VIN_SIZE]; //size of VIN
 								ConfigSettings_SetVINCurrent(&data[3]);
 								PositiveResponseMessageWriteDataByIdentifier(DataIdentifier);
 								break;
@@ -746,17 +746,20 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 					}
 					case ECUSerialNumber:
 					{
+						//Get the lower useful half of the UUID
+						uint32_t midLowUUID = SIM->UIDML;
+						uint32_t lowUUID = SIM->UIDL;
 						uint8_t ECUSN[10];
-						ECUSN[0] = 1;
-						ECUSN[1] = 0;
-						ECUSN[2] = 0x0f;
-						ECUSN[3] = 0x0e;
-						ECUSN[4] = 0x0e;
-						ECUSN[5] = 0x0b;
-						ECUSN[6] = 0x0d;
-						ECUSN[7] = 0x0a;
-						ECUSN[8] = 0x0e;
-						ECUSN[9] = 0x0d;
+						ECUSN[0] = 0x00;
+						ECUSN[1] = 0x00;
+						ECUSN[2] = (midLowUUID >> 24) & 0xff;
+						ECUSN[3] = (midLowUUID >> 16) & 0xff;
+						ECUSN[4] = (midLowUUID >> 8) & 0xff;
+						ECUSN[5] = midLowUUID & 0xff;
+						ECUSN[6] = (lowUUID >> 24) & 0xff;
+						ECUSN[7] = (lowUUID >> 16) & 0xff;
+						ECUSN[8] = (lowUUID >> 8) & 0xff;
+						ECUSN[9] = lowUUID & 0xff;
 						PositiveResponseMessageReadDataByIdentifier(DataIdentifier, ECUSN, 10);
 						break;
 					}
