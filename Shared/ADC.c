@@ -349,7 +349,7 @@ enum inputStateValue adcToDiscrete(uint32_t adc0, uint32_t adc1, IO_IdTypeDef in
 		}
 		else
 		{
-			inputCurrentState[input].inputStatus = IO_ERR;
+			inputCurrentState[input].inputStatus = IO_OFF;
 		}
 	}
 	else

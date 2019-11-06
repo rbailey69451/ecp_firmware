@@ -38,6 +38,7 @@
 #include "FlashAccess.h"
 #include "pFlashStorage.h"
 #include "securityAccess.h"
+#include "UDS_DTC.h"
 
 #include "SEGGER_SYSVIEW.h"
 #include "SEGGER_RTT.h"
@@ -103,7 +104,7 @@ void rtos_start( void )
     valveInit();
     isotpInit();
     securityAccess_Init(); //Requires ConfigSettings
-
+    UDS_DTC_Init();
 /*
  * set up power mode initialization
  */

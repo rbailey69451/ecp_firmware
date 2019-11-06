@@ -33,7 +33,7 @@ AppStatusTypeDef AppStatus = APP_OK;
 /*--Prototypes--*/
 AppStatusTypeDef valveDirectionSet(ValveStateTypeDef ValveDir);
 
-void clearPWMDirections(void);
+
 AppStatusTypeDef startValveTransition(ValveIdTypeDef Valve, ValveStateTypeDef ValveDir);
 void turnOnPWM(void);
 void turnOffPWM(void);

@@ -17,7 +17,10 @@ void boardTestStatus(bool pass);
 void valveTestStatus(bool pass, uint8_t valve);
 void UDS_DTC_Init();
 uint8_t	Get_Valve_Record(uint32_t ValveDTC);
-
+void AddToChronoStackRAM(int8_t DTCRecordNum);
+void UpdateToChronoStackRAM(int8_t DTCRecordNum);
+void DTC_ClearDiagnosticInformation(const uint8_t payload[], uint16_t size);
+void DTC_ReadDTCInformation(const uint8_t payload[], uint16_t size);
 
 /*Value Defines*/
 typedef enum
@@ -89,9 +92,28 @@ typedef struct
 	uint8_t		spare; //cause Levi likes it
 } DTCRecord;
 
+typedef struct
+{
+	uint8_t 	DTCHighByte;
+	uint8_t 	DTCMiddleByte;
+	uint8_t 	DTCLowByte;
+	DTCStatus	DTCStatus;
+} DTCReportRecord;
+
+/* UDS SID Codes */
+typedef enum {
+	DTCReportNumberOfDTCByStatusMask = 0x01,
+	DTCReportDTCByStatusMask = 0x02,
+	DTCReportDTCExtendedDataRecordByDTCNumber = 0x06,
+	DTCReportSupportedDTCs = 0x0a,
+} DTCReadCodes;
+
 uint32_t	ValveDTCMapping[18];
 uint32_t	ECPDTCMapping[3];
 
 DTCRecord	DTCRAMRecord[21];
+DTCRecord	ChronoStackRAM[8];
+
+DTCReportRecord	DTCRAMReportRecord[21];
 
 #endif /* SHARED_UDS_DTC_H_ */
