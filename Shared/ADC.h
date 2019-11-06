@@ -14,6 +14,7 @@
 #define SOURCES_ADC_H_
 
 /* define the adc Value structure (names are self explanatory) */
+#define     NUM_INPUTS_CHIP			6
 struct adcValues
 {
 	uint32_t BATT_VALUE0;
@@ -34,24 +35,63 @@ struct adcValues
 	uint32_t INPUT6_ADC1;
 };
 
-enum inputStateValues
+typedef enum inputStateValue
 {
 	LOW,
 	HIGH,
 	FLOAT,
 	ERROR,
 	ADC_SNA = 0xff
-};
+}InputStateTypeDef;
 
 struct discreteInputStates
 {
-	enum inputStateValues input_1;
-	enum inputStateValues input_2;
-	enum inputStateValues input_3;
-	enum inputStateValues input_4;
-	enum inputStateValues input_5;
-	enum inputStateValues input_6;
+	enum inputStateValue input_1;
+	enum inputStateValue input_2;
+	enum inputStateValue input_3;
+	enum inputStateValue input_4;
+	enum inputStateValue input_5;
+	enum inputStateValue input_6;
 };
+
+typedef enum IO_Id
+{
+	INPUT1 = 0x00u,
+	INPUT2 = 0x01u,
+	INPUT3 = 0x02u,
+	INPUT4 = 0x03u,
+	INPUT5 = 0x04u,
+	INPUT6 = 0x05u,
+
+}IO_IdTypeDef;
+
+typedef enum inputStyle
+{
+	INPUT_ACTIVE_HIGH =		0x00u,
+	INPUT_ACTIVE_LOW =		0x01u,
+	INPUT_DEVICE_SELECT =	0x02u
+}inputStyleTypeDef;
+
+/*Value defines for Digtial inputs*/
+typedef enum inputStatus
+{
+	IO_OFF =			0x00,
+	IO_ON =				0x01,
+	IO_ERR = 			0x02,
+	IO_SNA = 			0x03
+}twoBitIODefines;
+
+typedef struct
+{
+	//IO_IdTypeDef input;
+	InputStateTypeDef 	inputState;
+	inputStyleTypeDef 	inputStyle;
+	twoBitIODefines		inputStatus;
+
+}inputDef;
+
+
+inputDef inputCurrentState[NUM_INPUTS_CHIP];
 
 
 
@@ -147,7 +187,8 @@ void read_adc_chx(void);
  */
 void runADC_convert(void * parameters);
 
-/*sets the GPIO pin state based on ADC values*/
-enum inputStateValues adcToDiscrete(uint32_t adc0, uint32_t adc1);
+/*returns the GPIO pin state based on ADC values*/
+enum inputStateValue adcToDiscrete(uint32_t adc0, uint32_t adc1, IO_IdTypeDef input);
+twoBitIODefines getInputStatus(IO_IdTypeDef input);
 
 #endif /* SOURCES_ADC_H_ */
