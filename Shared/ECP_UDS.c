@@ -28,6 +28,7 @@
 #include "semphr.h"
 #include "pFlashStorage.h"
 #include "utilities.h"
+#include "UDS_DTC.h"
 
 #ifdef FLASHLOADER
 #include "bootloaderSeedKey.h"
@@ -399,6 +400,12 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 					NegativeResponseMessage(TesterPresent, SubFunctionNotSupported);
 					break;
 			} //End Switch data[1]
+			break;
+		case ClearDiagnosticInformation:
+			DTC_ClearDiagnosticInformation(data, *Msg_Size);
+			break;
+		case ReadDTCInformation:
+			DTC_ReadDTCInformation(data, *Msg_Size);
 			break;
 		case ControlDtcSetting:
 			UDS_sendToChildren(data, *Msg_Size);
@@ -1843,6 +1850,26 @@ void PositiveResponseMessageTransferExit( void )
 	UDS_ReturnIsotpLinkSendBuf( mySendLink);
 }
 
+void PositiveResponseMessageSuperSimple( void )
+{
+	uint8_t *buf = UDS_GetIsotpLinkSendBuf( mySendLink);
+	// requirements UDS xxxx
+	buf[0]= 0x54;
+	payload_size = 1;
+	ret = isotp_send_ts(mySendLink, buf, payload_size);
+	UDS_ReturnIsotpLinkSendBuf( mySendLink);
+}
+
+void DTCReadNegativeResponseMessage(void)
+{
+	uint8_t *buf = UDS_GetIsotpLinkSendBuf( mySendLink);
+	buf[0]= 0x7F;
+	buf[1]= 0x19;
+	buf[2]= 0x12;
+	payload_size = 3;
+	ret = isotp_send_ts(mySendLink, buf, payload_size);
+	UDS_ReturnIsotpLinkSendBuf( mySendLink);
+}
 
 void NegativeResponseMessage( uint8_t SubFunction, uint8_t ResponseCode)
 {
@@ -1865,6 +1892,42 @@ void PositiveResponseMessageSimple(uint8_t ServiceID, uint8_t SubFunction)
 	UDS_ReturnIsotpLinkSendBuf( mySendLink);
 }
 
+void PositiveResponseMessageReportNumberOfDTCByStatusMask(uint8_t DTCStatusAvailabilityMask, uint16_t count)
+{
+	uint8_t *buf = UDS_GetIsotpLinkSendBuf( mySendLink);
+	buf[0]= 0x59;
+	buf[1]= 1;
+	buf[2]= DTCStatusAvailabilityMask;
+	buf[4]= 1;
+	buf[4]= (uint8_t) (count>>8);
+	buf[5]= (uint8_t) count;
+	payload_size = 2;
+	ret = isotp_send_ts(mySendLink, buf, payload_size);
+	UDS_ReturnIsotpLinkSendBuf( mySendLink);
+}
+
+void PositiveResponseMessageReportDTCbyStatus(uint8_t DTCStatusAvailabilityMask, uint16_t count, uint8_t* DTCRAMReportRecordPtr)
+{
+	uint8_t *buf = UDS_GetIsotpLinkSendBuf( mySendLink);
+	buf[0]= 0x59;
+	buf[1]= 2;
+	buf[2]= DTCStatusAvailabilityMask;
+	memcpy(&buf[3],DTCRAMReportRecordPtr,count*4);
+	payload_size = count*4 + 3;
+	ret = isotp_send_ts(mySendLink, buf, payload_size);
+	UDS_ReturnIsotpLinkSendBuf( mySendLink);
+}
+
+void PositiveResponseMessageReportExtendedDataRecordByDTCNumber(uint8_t* DTCRAMReportRecordPtr)
+{
+	uint8_t *buf = UDS_GetIsotpLinkSendBuf( mySendLink);
+	buf[0]= 0x59;
+	buf[1]= 6;
+	memcpy(&buf[2],DTCRAMReportRecordPtr,11);
+	payload_size = 13;
+	ret = isotp_send_ts(mySendLink, buf, payload_size);
+	UDS_ReturnIsotpLinkSendBuf( mySendLink);
+}
 
 bool security_isAccessTypeRequestSeed(uint8_t accessType)
 {

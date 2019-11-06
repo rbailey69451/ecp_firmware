@@ -30,6 +30,152 @@
 DTCRecord	DTCRAMRecord[21];
 DTCRecord	ChronoStackRAM[8];
 
+/*
+ * 		Code
+ */
+
+void DTC_ClearDiagnosticInformation(const uint8_t payload[], uint16_t size)
+{
+	bool match = false;
+	bool room = false;
+	uint8_t i;
+	uint8_t	MatchNumber=10;
+	uint8_t	RoomNumber=0;
+	uint8_t 	DTCHighByte = payload[1];
+	uint8_t 	DTCMiddleByte = payload[2];
+	uint8_t 	DTCLowByte = payload[3];
+
+	if ((DTCHighByte == 0x0ff) && (DTCMiddleByte == 0x0ff) && (DTCLowByte == 0x0ff))
+	{
+		memset(ChronoStackRAM,0,sizeof (ChronoStackRAM));
+		for (i=0; i<=20; i++)
+		{
+			DTCRAMRecord[i].DTCStatus.data_reg = 0;
+			DTCRAMRecord[i].EnhancedDTCInformation.data_reg=0;
+			DTCRAMRecord[i].FrequencyCounter = 0;
+			DTCRAMRecord[i].IgnitionCycleCounter = 0;
+			DTCRAMRecord[i].MostRecentOdometerValue = 0;
+			DTCRAMRecord[i].OriginalOdometerValue=0;
+		}
+	} else
+	{
+/*
+* check for existing DTC in stack and delete record
+*/
+	for (i=0; i<=7; i++)
+		{
+			if (ChronoStackRAM[i].DTCLowByte == DTCLowByte &&
+				ChronoStackRAM[i].DTCMiddleByte == DTCMiddleByte &&
+				ChronoStackRAM[i].DTCHighByte == DTCHighByte )
+				{
+					match = true;
+					MatchNumber = i;
+				}
+			if (ChronoStackRAM[i].DTCLowByte == 0 &&
+				ChronoStackRAM[i].DTCMiddleByte == 0 &&
+				ChronoStackRAM[i].DTCHighByte == 0 &&
+				room == false)
+				{
+					room = true;
+					RoomNumber = i;
+				}
+		}
+	if (match == true && room == true)
+		{
+			for (i=MatchNumber; i<=RoomNumber; i++)
+			{
+				ChronoStackRAM[i]=ChronoStackRAM[i+1];
+			}
+			DTCRAMRecord[RoomNumber].DTCHighByte =0;
+			DTCRAMRecord[RoomNumber].DTCLowByte =0;
+			DTCRAMRecord[RoomNumber].DTCMiddleByte =0;
+			DTCRAMRecord[RoomNumber].DTCStatus.data_reg = 0;
+			DTCRAMRecord[RoomNumber].EnhancedDTCInformation.data_reg=0;
+			DTCRAMRecord[RoomNumber].FrequencyCounter = 0;
+			DTCRAMRecord[RoomNumber].IgnitionCycleCounter = 0;
+			DTCRAMRecord[RoomNumber].MostRecentOdometerValue = 0;
+			DTCRAMRecord[RoomNumber].OriginalOdometerValue=0;
+		}
+		DTCRAMRecord[7].DTCHighByte =0;
+		DTCRAMRecord[7].DTCLowByte =0;
+		DTCRAMRecord[7].DTCMiddleByte =0;
+		DTCRAMRecord[7].DTCStatus.data_reg = 0;
+		DTCRAMRecord[7].EnhancedDTCInformation.data_reg=0;
+		DTCRAMRecord[7].FrequencyCounter = 0;
+		DTCRAMRecord[7].IgnitionCycleCounter = 0;
+		DTCRAMRecord[7].MostRecentOdometerValue = 0;
+		DTCRAMRecord[7].OriginalOdometerValue=0;
+	}
+
+	PositiveResponseMessageSuperSimple();
+}
+
+void DTC_ReadDTCInformation(const uint8_t data[], uint16_t size)
+{
+
+	uint8_t 	DTCHighByte,DTCMiddleByte,DTCLowByte;
+	uint8_t i;
+	uint16_t	DTC_count = 0;
+
+	switch (data[1])
+	{
+		case DTCReportNumberOfDTCByStatusMask:
+			for (i=0; i<=17; i++)
+			{
+				if ((DTCRAMRecord[i].DTCStatus.data_reg & data[2]) != 0)
+						{
+							DTC_count++;
+						}
+			}
+			PositiveResponseMessageReportNumberOfDTCByStatusMask(data[2], DTC_count);
+			break;
+		case DTCReportDTCByStatusMask:
+			for (i=0; i<=17; i++)
+			{
+				if ((DTCRAMRecord[i].DTCStatus.data_reg & data[2]) != 0)
+						{
+							DTCRAMReportRecord[DTC_count].DTCHighByte = DTCRAMRecord[i].DTCHighByte;
+							DTCRAMReportRecord[DTC_count].DTCLowByte = DTCRAMRecord[i].DTCLowByte;
+							DTCRAMReportRecord[DTC_count].DTCMiddleByte = DTCRAMRecord[i].DTCMiddleByte;
+							DTCRAMReportRecord[DTC_count].DTCStatus.data_reg = DTCRAMRecord[i].DTCStatus.data_reg;
+							DTC_count++;
+						}
+			}
+			PositiveResponseMessageReportDTCbyStatus(data[2], DTC_count, (uint8_t*) DTCRAMReportRecord);
+			break;
+		case DTCReportDTCExtendedDataRecordByDTCNumber:
+			DTCHighByte = data[1];
+			DTCMiddleByte = data[2];
+			DTCLowByte = data[3];
+			for (i=0; i<=20; i++)
+				{
+					if (DTCRAMRecord[i].DTCLowByte == DTCLowByte &&
+						DTCRAMRecord[i].DTCMiddleByte == DTCMiddleByte &&
+						DTCRAMRecord[i].DTCHighByte == DTCHighByte )
+						{
+							break;
+						}
+				}
+			PositiveResponseMessageReportExtendedDataRecordByDTCNumber(&DTCRAMRecord[i].DTCHighByte);
+			break;
+		case DTCReportSupportedDTCs:
+			for (i=0; i<=17; i++)
+			{
+				DTCRAMReportRecord[DTC_count].DTCHighByte = DTCRAMRecord[i].DTCHighByte;
+				DTCRAMReportRecord[DTC_count].DTCLowByte = DTCRAMRecord[i].DTCLowByte;
+				DTCRAMReportRecord[DTC_count].DTCMiddleByte = DTCRAMRecord[i].DTCMiddleByte;
+				DTCRAMReportRecord[DTC_count].DTCStatus.data_reg = DTCRAMRecord[i].DTCStatus.data_reg;
+				DTC_count++;
+			}
+			PositiveResponseMessageReportDTCbyStatus(data[2], DTC_count, (uint8_t*) DTCRAMReportRecord);
+			break;
+		default:
+			DTCReadNegativeResponseMessage();
+			break;
+	} //End Switch data[1]
+
+}
+
 
 void AddToChronoStackRAM(int8_t DTCRecordNum)
 {
