@@ -24,6 +24,7 @@
 #define 	TOT_NUM_SOLINOIDS			18
 #define		ADC_TOLERANCE               20
 #define     NUM_SOLINOIDS_CHIP			6
+#define		FAILED_VALVE_THREASHOLD		30
 
 
 /*--Type Definitions--*/
@@ -36,7 +37,7 @@ typedef struct
 	uint32_t selChannel; 
 } pinDef;
 
-pinDef valveIndexPinDefs[6]; //six total valves on an ecp
+pinDef valveIndexPinDefs[NUM_SOLINOIDS_CHIP]; //six total valves on an ecp
 
 typedef enum ValveId{
 	VALVE1 = 0x00U,
@@ -52,28 +53,11 @@ typedef struct
 {
 	uint32_t open;
 	uint32_t close;
+	bool present;
 }valveCurrentDef;
 
 valveCurrentDef valveIndexCurrentDef [7];
-/*
-typedef struct
-{
-	uint32_t noValveOpen;
-	uint32_t noValveClose;
-	uint32_t valve1Open;
-	uint32_t vavle1Close;
-	uint32_t valve2Open;
-	uint32_t vavle2Close;
-	uint32_t valve3Open;
-	uint32_t vavle3Close;
-	uint32_t valve4Open;
-	uint32_t vavle4Close;
-	uint32_t valve5Open;
-	uint32_t vavle5Close;
-	uint32_t valve6Open;
-	uint32_t vavle6Close;
-}valveTestData;
-*/
+
 
 typedef enum ValveState{
 	VALVE_OPEN = 0x00U,
@@ -126,15 +110,9 @@ isValveTransitioning valveTransitionCheck; //check for a current valve transitio
 //valveTestData valveCurrentMessurments;
 
 /*--Public Prototypes--*/
-AppStatusTypeDef valveHit(ValveIdTypeDef Valve, ValveStateTypeDef ValveDir);
 void valveTransition(void * parameters); //rtos task to open or close a valve
-void checkForValveStateChange(void * parameters);
 AppStatusTypeDef valveInit(void);
-AppStatusTypeDef valveCurrentCheck(uint32_t* valveCurrent);
-AppStatusTypeDef battVoltageCheck(uint32_t* returnBattVolt);
-AppStatusTypeDef valveDirectionSet(ValveStateTypeDef ValveDir);
-AppStatusTypeDef valveHit(ValveIdTypeDef Valve, ValveStateTypeDef ValveDir);
-AppStatusTypeDef valveElectroCheck(void);
+
 
 
 

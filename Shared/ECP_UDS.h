@@ -261,6 +261,11 @@ void PositiveResponseMessageRoutineControl( uint8_t SubFunction, uint16_t Routin
 void PositiveResponseMessageTransferData( uint8_t SequenceNumber, uint8_t * data, uint32_t DataSize);
 void PositiveResponseMessageTransferExit( void );
 void NegativeResponseMessage( uint8_t SubFunction, uint8_t ResponseCode);
+void PositiveResponseMessageSuperSimple( void );
+void DTCReadNegativeResponseMessage(void);
+void PositiveResponseMessageReportNumberOfDTCByStatusMask(uint8_t DTCStatusAvailabilityMask, uint16_t count);
+void PositiveResponseMessageReportDTCbyStatus(uint8_t DTCStatusAvailabilityMask, uint16_t count, uint8_t* DTCRAMReportRecordPtr);
+void PositiveResponseMessageReportExtendedDataRecordByDTCNumber(uint8_t* DTCRAMReportRecordPtr);
 
 // child tracking
 bool UDS_isChild1Present( void );

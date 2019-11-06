@@ -28,6 +28,7 @@
 #include "semphr.h"
 #include "pFlashStorage.h"
 #include "utilities.h"
+#include "UDS_DTC.h"
 
 #ifdef FLASHLOADER
 #include "bootloaderSeedKey.h"
@@ -72,6 +73,8 @@ void PositiveResponseMessageDiagnosticSessionControl(uint8_t);
 void PositiveResponseMessageSecurityAccessWithSeed(uint8_t, uint16_t);
 void PositiveResponseMessageBootloaderSecurityAccessWithSeed(uint8_t SubFunction, uint64_t Seed);
 void PositiveResponseMessageReadDataByIdentifier( uint16_t dataIdentifier, uint8_t *data, int dataSize);
+void PositiveResponseMessageSoftwarePartNumber();
+void NegativeResponseMessageSoftwarePartNumber();
 
 void WriteDataByIdentifierWriteSWFingerPrint(  uint8_t * data, uint16_t * Msg_Size  );
 void RoutineControlRoutineEraseMemory( uint8_t * data, uint16_t* Msg_Size  );
@@ -91,9 +94,11 @@ void sendKeyToChild_16(uint8_t subFunction, uint32_t key, WhatAmI_states child);
 void sendKeyToChild_32(uint8_t subFunction, uint32_t key, WhatAmI_states child);
 void sendTesterPresentToChild (WhatAmI_states child);
 void aggregateAndSendSecurityResponse(uint8_t *data);
+void SwPartNumberAggregatorSendMessage();
 void manageSecurityAccessRSI(uint8_t * data, uint16_t *Msg_Size, WhatAmI_states child);
 bool isSystemLocked();
-
+void RoutineControlRoutineReloadOriginalSupplierConfiguration(uint8_t * data, uint16_t* Msg_Size  );
+void RoutineControlRoutineReloadSupplierDeliveryState( uint8_t * data, uint16_t* Msg_Size  );
 /*--Private Structures--*/
 struct
 {
@@ -101,6 +106,15 @@ struct
 	uint8_t numberOfPositiveResponses;
 	uint8_t numberOfNegativeResponses;
 }securityAccessAgregator;
+
+struct
+{
+	uint8_t requiredNumberOfPositiveResponses; //How many Version responses are needed (ex. 1 for main and 2 children = 3)
+	uint8_t numberOfPositiveResponses;
+	uint8_t mainVersion[13];
+	uint8_t Child1Version[13];
+	uint8_t Child2Version[13];
+}SwPartNumberAggregator;
 
 /*--CODE--*/
 
@@ -257,7 +271,7 @@ void IMI_UDS(void * argument)
 		}
 
 		//A value of zero allows another task to run, but will come back to this one the others are done.
-		vTaskDelay(0);
+		vTaskDelay(1);
 	}
 }
 
@@ -388,6 +402,12 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 					NegativeResponseMessage(TesterPresent, SubFunctionNotSupported);
 					break;
 			} //End Switch data[1]
+			break;
+		case ClearDiagnosticInformation:
+			DTC_ClearDiagnosticInformation(data, *Msg_Size);
+			break;
+		case ReadDTCInformation:
+			DTC_ReadDTCInformation(data, *Msg_Size);
 			break;
 		case ControlDtcSetting:
 			UDS_sendToChildren(data, *Msg_Size);
@@ -668,9 +688,26 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 					}
 					case FreightlinerECUIdentificationSWPartNumber:
 					{
-						//0004480078001
-						uint8_t ECUDSI[13] = {'0','0','0','4','4','8','0','0','7','8','0','0','1'};
-						PositiveResponseMessageReadDataByIdentifier(DataIdentifier, ECUDSI, 13);
+						SwPartNumberAggregator.requiredNumberOfPositiveResponses = UDS_numberOfChildrenPresent()+1; //Plus one for master and number of children
+						SwPartNumberAggregator.numberOfPositiveResponses = 0;
+
+						pFlashStorage_getFreightlinerECUIdentificationSWPartNumber(SwPartNumberAggregator.mainVersion);
+						SwPartNumberAggregator.numberOfPositiveResponses++;
+
+						if(SwPartNumberAggregator.numberOfPositiveResponses == SwPartNumberAggregator.requiredNumberOfPositiveResponses)
+						{
+							SwPartNumberAggregatorSendMessage();
+						}
+
+						if (WhoAmI == main_ecp)
+						{
+							uint8_t tempBuf[3];
+							tempBuf[0] = ReadDataByIdentifier;
+							tempBuf[1] = (FreightlinerECUIdentificationSWPartNumber>>8)&0xFF;
+							tempBuf[2] = (FreightlinerECUIdentificationSWPartNumber)&0xFF;
+							/* Send a request for seed to the children */
+							UDS_sendToChildren(tempBuf, 3);
+						}
 						break;
 					}
 					case HardwareVersionInformation:
@@ -1625,6 +1662,31 @@ void RoutineControlRoutineCheckCompatibilityDependencies( uint8_t * data, uint16
 #endif
 }
 
+/**
+ * Send this message if the version numbers between children and parents do not match.
+ * This will indicate to the tester that there is an issue, and that we should
+ * flash the latest software for ALL ECPs.
+ */
+void NegativeResponseMessageSoftwarePartNumber()
+{
+	uint16_t DataIdentifier = FreightlinerECUIdentificationSWPartNumber;
+	uint8_t ECUDSI[13];
+	memset(ECUDSI,0xFF,13);
+	PositiveResponseMessageReadDataByIdentifier(DataIdentifier, ECUDSI, 13);
+}
+
+/**
+ * Standard positive response for the Software Version Number.
+ */
+void PositiveResponseMessageSoftwarePartNumber()
+{
+	 uint16_t DataIdentifier = FreightlinerECUIdentificationSWPartNumber;
+		//0004480078001
+	 uint8_t ECUDSI[13];
+	 pFlashStorage_getFreightlinerECUIdentificationSWPartNumber(ECUDSI);
+	 PositiveResponseMessageReadDataByIdentifier(DataIdentifier, ECUDSI, 13);
+}
+
 void PositiveResponseMessageDiagnosticSessionControl(uint8_t SubFunction)
 {
 	uint8_t *buf = UDS_GetIsotpLinkSendBuf( mySendLink);
@@ -1632,8 +1694,8 @@ void PositiveResponseMessageDiagnosticSessionControl(uint8_t SubFunction)
 	buf[1]= SubFunction;
 	buf[2]= 0;
 	buf[3]= 50;  // 50 mSec (lsb = 1mSec)
-	buf[4]= 0;
-	buf[5]= 250; // 2500 mSec (lsb = 10mSec)
+	buf[4]= 0x02;	// bu4 and buf5 is one unit16_t
+	buf[5]= 0x58; // 0x258 = 6000mSec (lsb = 10mSec)
 	payload_size = 6;
 	ret = isotp_send_ts(mySendLink, buf, payload_size);
 	UDS_ReturnIsotpLinkSendBuf( mySendLink);
@@ -1790,6 +1852,26 @@ void PositiveResponseMessageTransferExit( void )
 	UDS_ReturnIsotpLinkSendBuf( mySendLink);
 }
 
+void PositiveResponseMessageSuperSimple( void )
+{
+	uint8_t *buf = UDS_GetIsotpLinkSendBuf( mySendLink);
+	// requirements UDS xxxx
+	buf[0]= 0x54;
+	payload_size = 1;
+	ret = isotp_send_ts(mySendLink, buf, payload_size);
+	UDS_ReturnIsotpLinkSendBuf( mySendLink);
+}
+
+void DTCReadNegativeResponseMessage(void)
+{
+	uint8_t *buf = UDS_GetIsotpLinkSendBuf( mySendLink);
+	buf[0]= 0x7F;
+	buf[1]= 0x19;
+	buf[2]= 0x12;
+	payload_size = 3;
+	ret = isotp_send_ts(mySendLink, buf, payload_size);
+	UDS_ReturnIsotpLinkSendBuf( mySendLink);
+}
 
 void NegativeResponseMessage( uint8_t SubFunction, uint8_t ResponseCode)
 {
@@ -1812,6 +1894,42 @@ void PositiveResponseMessageSimple(uint8_t ServiceID, uint8_t SubFunction)
 	UDS_ReturnIsotpLinkSendBuf( mySendLink);
 }
 
+void PositiveResponseMessageReportNumberOfDTCByStatusMask(uint8_t DTCStatusAvailabilityMask, uint16_t count)
+{
+	uint8_t *buf = UDS_GetIsotpLinkSendBuf( mySendLink);
+	buf[0]= 0x59;
+	buf[1]= 1;
+	buf[2]= DTCStatusAvailabilityMask;
+	buf[4]= 1;
+	buf[4]= (uint8_t) (count>>8);
+	buf[5]= (uint8_t) count;
+	payload_size = 2;
+	ret = isotp_send_ts(mySendLink, buf, payload_size);
+	UDS_ReturnIsotpLinkSendBuf( mySendLink);
+}
+
+void PositiveResponseMessageReportDTCbyStatus(uint8_t DTCStatusAvailabilityMask, uint16_t count, uint8_t* DTCRAMReportRecordPtr)
+{
+	uint8_t *buf = UDS_GetIsotpLinkSendBuf( mySendLink);
+	buf[0]= 0x59;
+	buf[1]= 2;
+	buf[2]= DTCStatusAvailabilityMask;
+	memcpy(&buf[3],DTCRAMReportRecordPtr,count*4);
+	payload_size = count*4 + 3;
+	ret = isotp_send_ts(mySendLink, buf, payload_size);
+	UDS_ReturnIsotpLinkSendBuf( mySendLink);
+}
+
+void PositiveResponseMessageReportExtendedDataRecordByDTCNumber(uint8_t* DTCRAMReportRecordPtr)
+{
+	uint8_t *buf = UDS_GetIsotpLinkSendBuf( mySendLink);
+	buf[0]= 0x59;
+	buf[1]= 6;
+	memcpy(&buf[2],DTCRAMReportRecordPtr,11);
+	payload_size = 13;
+	ret = isotp_send_ts(mySendLink, buf, payload_size);
+	UDS_ReturnIsotpLinkSendBuf( mySendLink);
+}
 
 bool security_isAccessTypeRequestSeed(uint8_t accessType)
 {
@@ -1939,6 +2057,31 @@ void	UDS_parse_response (uint8_t * data, uint16_t *Msg_Size, WhatAmI_states chil
 	case ReadDTCInformationRSI:
 		break;
 	case ReadDataByIdentifierRSI:
+	{
+		uint16_t RoutineIdentifier = ((uint16_t)data[1]) << 8 | ((uint16_t)data[2]);
+		switch(RoutineIdentifier)
+		{
+			case FreightlinerECUIdentificationSWPartNumber:
+			{
+				if(child == child1)
+				{
+					memcpy(SwPartNumberAggregator.Child1Version, &data[3],13);
+					SwPartNumberAggregator.numberOfPositiveResponses++;
+				}
+				else if(child == child2)
+				{
+					memcpy(SwPartNumberAggregator.Child2Version, &data[3],13);
+					SwPartNumberAggregator.numberOfPositiveResponses++;
+				}
+				if(SwPartNumberAggregator.numberOfPositiveResponses == SwPartNumberAggregator.requiredNumberOfPositiveResponses)
+				{
+					SwPartNumberAggregatorSendMessage();
+				}
+				break;
+			}
+			default: break;
+		}
+	}
 		break;
 	case SecurityAccessRSI: manageSecurityAccessRSI(data, Msg_Size, child); break;
 		break;
@@ -2021,6 +2164,10 @@ void	UDS_parse_response (uint8_t * data, uint16_t *Msg_Size, WhatAmI_states chil
 		/* negative response
 		 * data[0] 0x7f
 		 */
+		if(data[1] == SecurityAccess)
+		{
+			aggregateAndSendSecurityResponse(data);
+		}
 #ifdef FLASHLOADER
 		if (data[2])
 		message.ID = FL_MESS_RSI_NEGATIVE_RESPONSE;
@@ -2103,7 +2250,7 @@ void manageSecurityAccessRSI(uint8_t * data, uint16_t *Msg_Size, WhatAmI_states 
 			}
 			else
 			{
-				uint16_t key = Security_GetKeyForChild(accessType);
+				uint16_t key = Security_GetKeyForChild(&data[2], accessType);
 				sendKeyToChild_16(accessType, key, child);
 			}
 		}
@@ -2220,6 +2367,41 @@ void aggregateAndSendSecurityResponse(uint8_t *data)
 	{
 		//SEND positive response to tester over CAN 1
 		PositiveResponseMessageSimple(0x67, data[1]);
+	}
+}
+
+void SwPartNumberAggregatorSendMessage()
+{
+	bool mismatch = false; //Assume everything is good.
+	if(SwPartNumberAggregator.numberOfPositiveResponses == SwPartNumberAggregator.requiredNumberOfPositiveResponses)
+	{
+		//Alright we have received the correct number of responses. Do the responses from the children match "main"?
+		if(Child1Present == true)
+		{
+			if(memcmp(SwPartNumberAggregator.Child1Version, SwPartNumberAggregator.mainVersion,3) != 0)
+			{
+				//They do not match!
+				mismatch = true;
+			}
+		}
+		if(Child2Present == true)
+		{
+			if(memcmp(SwPartNumberAggregator.Child2Version, SwPartNumberAggregator.mainVersion,3) != 0)
+			{
+				//They do not match!
+				mismatch = true;
+			}
+		}
+
+		//Alright now send a message based on mismatch.
+		if(mismatch == true)
+		{
+			NegativeResponseMessageSoftwarePartNumber();
+		}
+		else
+		{
+			PositiveResponseMessageSoftwarePartNumber();
+		}
 	}
 }
 

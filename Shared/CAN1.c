@@ -87,17 +87,6 @@ flexcan_data_info_t statData1, statData2, statData3, statData4;
 uint8_t payload1[8], payload2[8], payload3[8];
 
 
-/*
- * Global variables - task handles
- */
-
-/*
-TaskHandle_t	can1_send;
-TaskHandle_t	can1_rec;
-TaskHandle_t	convert_acd;
-TaskHandle_t	valve_tran;
-TaskHandle_t	valve_state;
-*/
 
 
 const flexcan_user_config_t canCom1_Config_freez = {
@@ -190,7 +179,7 @@ static void prvOneShotTimerCallback2( TimerHandle_t xTimer )
 		vTaskSuspend(can1_send);
 		vTaskSuspend(convert_acd);
 		vTaskSuspend(valve_tran);
-		vTaskSuspend(valve_state);
+		vTaskSuspend(istopSendChildTask);
 		vTaskSuspend(can1_rec);
 		vTaskSuspend(can2_rec);
 		vTaskSuspend(ECP_UDS1);
@@ -215,7 +204,7 @@ static void prvOneShotTimerCallback( TimerHandle_t xTimer )
 		vTaskSuspend(can1_send);
 		vTaskSuspend(convert_acd);
 		vTaskSuspend(valve_tran);
-		vTaskSuspend(valve_state);
+		vTaskSuspend(istopSendChildTask);
 		vTaskSuspend(can1_rec);
 		vTaskSuspend(can2_rec);
 		vTaskSuspend(ECP_UDS1);
@@ -686,9 +675,9 @@ void CAN1_RecieveMessage(void * parameters)
 		//We want all NM messageID's
 		else if((messageStruct.messageID & 0xffffff00) == 0x18ff8000)
 		{
-
+#ifndef FLASHLOADER
 			IMI_NM_can((canMessageType*)&messageStruct);
-
+#endif
 		}
 		else if(messageStruct.messageID == ECP_CAL)
 		{
@@ -906,12 +895,12 @@ void CAN1_SendStatus(void * argument)
 		epc_c01.data.data32_64bits.ecpcan1.values.LiftAxle3Sol_stat_ECP = get_status(LiftAxle3Sol_Stat_ECP);
 		epc_c01.data.data32_64bits.ecpcan1.values.LiftAxle4Sol_stat_ECP = get_status(LiftAxle4Sol_Stat_ECP);
 
-		epc_c02.data.data0_32bits.ecpcan2.values.DigIn1_Stat_ECP = get_status(DigIn1_Stat_ECP);
-		epc_c02.data.data0_32bits.ecpcan2.values.DigIn2_Stat_ECP = get_status(DigIn2_Stat_ECP);
-		epc_c02.data.data0_32bits.ecpcan2.values.DigIn3_Stat_ECP = get_status(DigIn3_Stat_ECP);
-		epc_c02.data.data0_32bits.ecpcan2.values.DigIn4_Stat_ECP = get_status(DigIn4_Stat_ECP);
-		epc_c02.data.data0_32bits.ecpcan2.values.DigIn5_Stat_ECP = get_status(DigIn5_Stat_ECP);
-		epc_c02.data.data0_32bits.ecpcan2.values.DigIn6_Stat_ECP = get_status(DigIn6_Stat_ECP);
+		epc_c02.data.data0_32bits.ecpcan2.values.DigIn1_Stat_ECP = getInputStatus(INPUT1);
+		epc_c02.data.data0_32bits.ecpcan2.values.DigIn2_Stat_ECP = getInputStatus(INPUT2);
+		epc_c02.data.data0_32bits.ecpcan2.values.DigIn3_Stat_ECP = getInputStatus(INPUT3);
+		epc_c02.data.data0_32bits.ecpcan2.values.DigIn4_Stat_ECP = getInputStatus(INPUT4);
+		epc_c02.data.data0_32bits.ecpcan2.values.DigIn5_Stat_ECP = getInputStatus(INPUT5);
+		epc_c02.data.data0_32bits.ecpcan2.values.DigIn6_Stat_ECP = getInputStatus(INPUT6);
 		epc_c02.data.data0_32bits.ecpcan2.values.TGB_FA_PrtSol_Stat_ECP = get_status(TGB_FA_PrtSol_Stat_ECP);
 		epc_c02.data.data0_32bits.ecpcan2.values.TGB_RA_PrtSol_Stat_ECP = get_status(TGB_RA_PrtSol_Stat_ECP);
 		epc_c02.data.data0_32bits.ecpcan2.values.TGB_LoRngPrtSol_Stat_ECP = get_status(TGB_LoRngPrtSol_Stat_ECP);

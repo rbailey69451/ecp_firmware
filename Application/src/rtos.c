@@ -38,6 +38,7 @@
 #include "FlashAccess.h"
 #include "pFlashStorage.h"
 #include "securityAccess.h"
+#include "UDS_DTC.h"
 
 #include "SEGGER_SYSVIEW.h"
 #include "SEGGER_RTT.h"
@@ -58,7 +59,7 @@ TaskHandle_t	can1_rec = NULL;
 TaskHandle_t	can2_rec = NULL;
 TaskHandle_t	convert_acd = NULL;
 TaskHandle_t	valve_tran = NULL;
-TaskHandle_t	valve_state = NULL;
+
 TaskHandle_t	ECP_UDS1 = NULL;
 
 uint8_t sleep_flag = AWAKE;
@@ -75,16 +76,6 @@ static void prvSetupHardware( void );
 
 static QueueHandle_t xQueue1 = NULL;
 SemaphoreHandle_t xAdcMutex = NULL;
-
-
-/*-----------------------------------------------------------*/
-/**********************************************************************************************
- 	 	 	 	 	 	 	 	 Queue Set up /Chris Nee 2/1/19
-
- 	 	 	 	 	 	 	 This needs some work but this structures the queue
-
-***********************************************************************************************/
-
 
 void rtos_start( void )
 {
@@ -113,7 +104,7 @@ void rtos_start( void )
     valveInit();
     isotpInit();
     securityAccess_Init(); //Requires ConfigSettings
-
+    UDS_DTC_Init();
 /*
  * set up power mode initialization
  */
@@ -134,28 +125,30 @@ void rtos_start( void )
 
 
 /*          start the ADC task                                     */
-	xTaskCreate(runADC_convert, "runADC_convert", 256, NULL, 2, &convert_acd);
+	xTaskCreate(runADC_convert, "runADC_convert", 256, NULL, 3, &convert_acd);
 
 /*															       */
 
-	xTaskCreate(CAN1_RecieveMessage, "CAN1 receive", 256, ( void * ) xQueue1, 2, &can1_rec);
+	xTaskCreate(CAN1_RecieveMessage, "CAN1 receive", 256, ( void * ) xQueue1, 1, &can1_rec);
 
-	xTaskCreate(CAN2_RecieveMessage, "CAN2 receive", 256, ( void * ) xQueue1, 2, &can2_rec);
+	xTaskCreate(CAN2_RecieveMessage, "CAN2 receive", 256, ( void * ) xQueue1, 1, &can2_rec);
 
 	/* start the Valve task
 	** pass the Valve queue as a parameter into this task
 	*/
-	xTaskCreate(valveTransition, "valve control", 256, ( void * ) xQueue1, 2, &valve_tran);
+	xTaskCreate(valveTransition, "valve control", 256, ( void * ) xQueue1, 3, &valve_tran);
 
-	/*			start the Valve transition monitoring task             */
-	xTaskCreate(checkForValveStateChange, "valve Monitor", 256, NULL, 3, &valve_state);
 
 	/*			start the Valve transition monitoring task             */
 	xTaskCreate(IMI_UDS, "ECP UDS task", 256, NULL, 2, &ECP_UDS1);
 
 //	SEGGER_SYSVIEW_SendTaskList();
 
-
+	//Do a valve test?
+	valveStartParam testMessage;
+	testMessage.Valve= VALVE_NONE;
+	testMessage.ValveDir = VALVE_UNKNOWN;
+	xQueueSend( xQueue1, &testMessage, 0 );
 
 
 	/* Start the tasks and timer running. */

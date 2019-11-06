@@ -75,6 +75,7 @@ SET(SRC
     ${SHRD}/utilities.c
     ${SHRD}/ADC.c
     ${SHRD}/isotp_link.c
+    ${SHRD}/UDS_DTC.c
 	)
 
 include_directories(

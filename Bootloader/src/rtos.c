@@ -35,6 +35,9 @@
 #include "FlashAccess.h"
 #include "bootloaderSeedKey.h"
 
+#include "SEGGER_SYSVIEW.h"
+#include "SEGGER_RTT.h"
+
 /***  ADDED TEST CODE ****/
 void TestTask_main(void * argument);
 /*** End  ADDED TEST CODE ****/
@@ -88,6 +91,9 @@ void rtos_start( void )
 
 	/* Configure the NVIC, LED outputs and button inputs. */
 	prvSetupHardware();
+	// setup segger rtt here so we can have debug output & tracing early on
+	SEGGER_SYSVIEW_Conf();
+	SEGGER_RTT_Init();
 	/* Initialize the Flash hardware settings */
 	FlashAccess_Init();
 	/* Initialize access to logical block info */
@@ -128,9 +134,10 @@ void rtos_start( void )
     //From the FlashLoader we will not be sending status messages, we want to keep
     //the CAN line as clean as possible.
 	//xTaskCreate(CAN1_SendStatus, "CAN1_SendStatus", 256, NULL, 2, &can1_send);
-	xTaskCreate(UdsFlashProgramming_main, "Flash programming Main Task", 256, NULL, 2, &UdsFlashProgram);
-	xTaskCreate(CAN1_RecieveMessage, "CAN1 receive Task", 256, ( void * ) xQueue1, 2, &can1_rec);
-	xTaskCreate(CAN2_RecieveMessage, "CAN2 receive Task", 256, NULL, 2, &can2_rec);
+    xAdcMutex = xSemaphoreCreateMutex();
+	xTaskCreate(UdsFlashProgramming_main, "Flash programming Main Task", 256, NULL, 3, &UdsFlashProgram);
+	xTaskCreate(CAN1_RecieveMessage, "CAN1 receive Task", 256, ( void * ) xQueue1, 1, &can1_rec);
+	xTaskCreate(CAN2_RecieveMessage, "CAN2 receive Task", 256, NULL, 1, &can2_rec);
 	xTaskCreate(IMI_UDS, "ECP UDS task", 256, NULL, 2, &ECP_UDS1);
 
     /******************************************************

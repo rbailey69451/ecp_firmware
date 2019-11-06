@@ -196,7 +196,7 @@ void	isotpInit() {
 		prvMsTimerCallback );
 	xTimerStart(mstimer,0);
 
-	xTaskCreate(isotpSendToChildrenTask, "ISTOP SEND to Child", 256, NULL, 2, &istopSendChildTask);
+	xTaskCreate(isotpSendToChildrenTask, "ISTOP SEND to Child", 256, NULL, 3, &istopSendChildTask);
 
 	isotpInitialized = true;
 }
@@ -464,7 +464,7 @@ void isotpSendToChildrenTask(void * argument)
 		}
 	}
 	while (1) {
-		if (xQueueReceive(isotpSendToChild_queue, &messageIn, 1000 ) == pdTRUE) {
+		if (xQueueReceive(isotpSendToChild_queue, &messageIn, 100 ) == pdTRUE) {
 
 			/* wait if either child is busy sending */
 			while (g_Can2PtoC1Link.send_status == ISOTP_SEND_STATUS_INPROGRESS )

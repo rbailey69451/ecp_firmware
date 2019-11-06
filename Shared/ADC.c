@@ -67,10 +67,34 @@ void ADC_init(void)
 	inputStates.input_4 = ADC_SNA;
 	inputStates.input_5 = ADC_SNA;
 	inputStates.input_6 = ADC_SNA;
+	for(uint32_t i = 0; i < NUM_INPUTS_CHIP; i++)
+	{
+		inputCurrentState[i].inputState = ADC_SNA;
+		inputCurrentState[i].inputStyle = INPUT_ACTIVE_HIGH;
+		inputCurrentState[i].inputStatus = IO_SNA;
 
+	}
+	inputCurrentState[INPUT6].inputStyle = INPUT_DEVICE_SELECT;
 
 	ADC_config_init();
 	PDB_config_init();
+
+
+	//This is required to ensure the Board knows what its pin states (thus ID) are at boot.
+	convertAdcChan();
+
+	bool isrunning = check_is_adc_running();
+	uint32_t timeout = 0;
+	while(isrunning && (timeout < 0xeffffff) )
+	{
+		isrunning = check_is_adc_running();
+		 timeout++;
+	}
+
+		//read the current adc registers into the channel structure
+		read_adc_chx();
+
+
 }
 
 
@@ -262,34 +286,35 @@ void read_adc_chx(void)
 
 	analogValues.INPUT1_ADC0 = (uint32_t)((5000*(ADC0->R[2]))/0xFFF);
 	analogValues.INPUT1_ADC1 = (uint32_t)((5000*(ADC1->R[2]))/0xFFF);
-	inputStates.input_1 = adcToDiscrete(analogValues.INPUT1_ADC0,analogValues.INPUT1_ADC1);
+	inputStates.input_1 = adcToDiscrete(analogValues.INPUT1_ADC0,analogValues.INPUT1_ADC1, INPUT1);
 
 	analogValues.INPUT2_ADC0 = (uint32_t)((5000*(ADC0->R[3]))/0xFFF);
 	analogValues.INPUT2_ADC1 = (uint32_t)((5000*(ADC1->R[3]))/0xFFF);
-	inputStates.input_2 = adcToDiscrete(analogValues.INPUT2_ADC0,analogValues.INPUT2_ADC1);
+	inputStates.input_2 = adcToDiscrete(analogValues.INPUT2_ADC0,analogValues.INPUT2_ADC1, INPUT2);
 
 	analogValues.INPUT3_ADC0 = (uint32_t)((5000*(ADC0->R[4]))/0xFFF);
 	analogValues.INPUT3_ADC1 = (uint32_t)((5000*(ADC1->R[4]))/0xFFF);
-	inputStates.input_3 = adcToDiscrete(analogValues.INPUT3_ADC0,analogValues.INPUT3_ADC1);
+	inputStates.input_3 = adcToDiscrete(analogValues.INPUT3_ADC0,analogValues.INPUT3_ADC1, INPUT3);
 
 	analogValues.INPUT4_ADC0 = (uint32_t)((5000*(ADC0->R[5]))/0xFFF);
 	analogValues.INPUT4_ADC1 = (uint32_t)((5000*(ADC1->R[5]))/0xFFF);
-	inputStates.input_4 = adcToDiscrete(analogValues.INPUT4_ADC0,analogValues.INPUT4_ADC1);
+	inputStates.input_4 = adcToDiscrete(analogValues.INPUT4_ADC0,analogValues.INPUT4_ADC1, INPUT4);
 
 	analogValues.INPUT5_ADC0 = (uint32_t)((5000*(ADC0->R[6]))/0xFFF);
 	analogValues.INPUT5_ADC1 = (uint32_t)((5000*(ADC1->R[6]))/0xFFF);
-	inputStates.input_5 = adcToDiscrete(analogValues.INPUT5_ADC0,analogValues.INPUT5_ADC1);
+	inputStates.input_5 = adcToDiscrete(analogValues.INPUT5_ADC0,analogValues.INPUT5_ADC1, INPUT5);
 
 	analogValues.INPUT6_ADC0 = (uint32_t)((5000*(ADC0->R[7]))/0xFFF);
 	analogValues.INPUT6_ADC1 = (uint32_t)((5000*(ADC1->R[7]))/0xFFF);
-	inputStates.input_6 = adcToDiscrete(analogValues.INPUT6_ADC0,analogValues.INPUT6_ADC1);
+	inputStates.input_6 = adcToDiscrete(analogValues.INPUT6_ADC0,analogValues.INPUT6_ADC1, INPUT6);
 
 
 }
 
 /*sets the GPIO pin state based on ADC values*/
-enum inputStateValues adcToDiscrete(uint32_t adc0, uint32_t adc1)
+enum inputStateValue adcToDiscrete(uint32_t adc0, uint32_t adc1, IO_IdTypeDef input)
 {
+	InputStateTypeDef tempInputState;
 	uint32_t adcAverage =0;
 	adcAverage = (adc0+adc1)/2;
 	int32_t adcDif = (adc0-adc1);
@@ -297,26 +322,57 @@ enum inputStateValues adcToDiscrete(uint32_t adc0, uint32_t adc1)
 	//check that the values are close to each other if not throw an error
 	if(ERROR_DIF <= difAbs)
 	{
-		return ERROR;
+		tempInputState = ERROR;
+		inputCurrentState[input].inputStatus =IO_ERR;
 	}
 
-	//compute low/high/float
+	//compute low/high/float and populate State and Status
 
 	if(LOW_THREASHOLD >= adcAverage )
 	{
-		return LOW;
+		tempInputState = LOW;
+		if (inputCurrentState[input].inputStyle == INPUT_ACTIVE_HIGH)
+		{
+			inputCurrentState[input].inputStatus = IO_OFF;
+		}
+		else
+		{
+			inputCurrentState[input].inputStatus = IO_ON;
+		}
 	}
 	else if (HIGH_THREASHOLD <= adcAverage)
 	{
-		return HIGH;
+		tempInputState = HIGH;
+		if (inputCurrentState[input].inputStyle == INPUT_ACTIVE_HIGH)
+		{
+			inputCurrentState[input].inputStatus = IO_ON;
+		}
+		else
+		{
+			inputCurrentState[input].inputStatus = IO_OFF;
+		}
 	}
 	else
 	{
-		return FLOAT;
+		tempInputState = FLOAT;
+		inputCurrentState[input].inputStatus = IO_OFF;
 	}
 
+	inputCurrentState[input].inputState = tempInputState;
 
+
+	return tempInputState;
 
 }
 
+twoBitIODefines getInputStatus(IO_IdTypeDef input)
+{
+	if(input>INPUT6)
+	{
+		return IO_ERR;
+	}
+	return inputCurrentState[input].inputStatus;
+
+
+}
 

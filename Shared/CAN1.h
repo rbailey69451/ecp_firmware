@@ -494,8 +494,8 @@ TaskHandle_t	can1_rec;
 TaskHandle_t	can2_rec;
 TaskHandle_t	convert_acd;
 TaskHandle_t	valve_tran;
-TaskHandle_t	valve_state;
 TaskHandle_t	ECP_UDS1;
+TaskHandle_t	istopSendChildTask;
 
 
 #endif /* SOURCES_CAN1_H_ */

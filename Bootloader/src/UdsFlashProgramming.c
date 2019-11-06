@@ -108,6 +108,7 @@ static data_buffer_t * dataBufferExitTransfer = NULL;
 static data_buffer_t * dataBufferCheckMemory = NULL;
 static data_buffer_t * dataBufferCheckCompat = NULL;
 static fl_state_t currentState = FL_STATE_IDLE;
+static uint32_t stateEnterTime = 0;
 static bool downloadActive = false;
 static bool transferActive = false;
 static uint8_t transferSequenceNumber;
@@ -350,7 +351,7 @@ void UdsFlashProgramming_main(void * argument)
 								waitForChildResponses = false;
 								/* set child responses to positive for later testing */
 								child1ResponseCode = SuccessfullyRunToCompletion;
-								child1ResponseCode = SuccessfullyRunToCompletion;
+								child2ResponseCode = SuccessfullyRunToCompletion;
 							}
 
 							eraseAddress = eraseMemoryMap->StartAddress;
@@ -582,7 +583,16 @@ void UdsFlashProgramming_main(void * argument)
 						transferSequenceNumber = dataBufferDataTransfer->data[1];
 						if ((WhoAmI == main_ecp) && (UDS_numberOfChildrenPresent() > 0 ) )
 						{
-							UDS_sendToChildren(messageIn.p_buffer->data, messageIn.p_buffer->data_size);
+							/* it was seen during testing that back to back transfer messages could cause child 2 to hang
+							 * so send message to one child and then then wait for its response before sending to the next child
+							 */
+							if(UDS_isChild1Present())
+							{
+								isotpSendToChild(child1, dataBufferDataTransfer->data, dataBufferDataTransfer->data_size );
+							} else if(UDS_isChild2Present()) {
+								isotpSendToChild(child2, dataBufferDataTransfer->data, dataBufferDataTransfer->data_size );
+							}
+
 							// Track child responses, default to 0
 							child1ResponseCode = RequestCorrectRecievedResponsePending;
 							child2ResponseCode = RequestCorrectRecievedResponsePending;
@@ -594,9 +604,10 @@ void UdsFlashProgramming_main(void * argument)
 							waitForChildResponses = false;
 							/* set child responses to 0 */
 							child1ResponseCode = 0;
-							child1ResponseCode = 0;
+							child2ResponseCode = 0;
 						}
 						currentState = FL_STATE_WRITE;
+						stateEnterTime = isotp_user_get_ms();
 						transferActive = true;
 						waitTime = NO_WAIT_TIME;
 					} else {
@@ -624,7 +635,7 @@ void UdsFlashProgramming_main(void * argument)
 						waitForChildResponses = false;
 						/* set child responses to RequestCorrectRecievedResponsePending */
 						child1ResponseCode = RequestCorrectRecievedResponsePending;
-						child1ResponseCode = RequestCorrectRecievedResponsePending;
+						child2ResponseCode = RequestCorrectRecievedResponsePending;
 					}
 					downloadActive = false;
 					exitTransferData();
@@ -770,6 +781,10 @@ void UdsFlashProgramming_main(void * argument)
 						if (messageIn.child == child1)
 						{
 							child1ResponseCode = messageIn.p_buffer->data[2];
+							/* child 1 responded send message to child 2 */
+							if(UDS_isChild2Present()) {
+								isotpSendToChild(child2, dataBufferDataTransfer->data, dataBufferDataTransfer->data_size );
+							}
 						}
 						if (messageIn.child == child2)
 						{
@@ -790,6 +805,10 @@ void UdsFlashProgramming_main(void * argument)
 					if (messageIn.child == child1)
 					{
 						child1ResponseCode = messageIn.p_buffer->data[1];
+						/* child 1 responded send message to child 2 */
+						if(UDS_isChild2Present()) {
+							isotpSendToChild(child2, dataBufferDataTransfer->data, dataBufferDataTransfer->data_size );
+						}
 					}
 					if (messageIn.child == child2)
 					{
@@ -799,6 +818,17 @@ void UdsFlashProgramming_main(void * argument)
 					numberPositiveChildResponsesReceived++;
 					// Release buffer for Response
 					UdsFlashProgramming_ReturnBufferToPool(messageIn.p_buffer);
+				}
+
+				/* check for time out, NOTE it can take 2 secs to transfer 4K so set time out to more than 2 times that
+				 * Also this should be a little less than the Diagnostic Session time out
+				 */
+				if ((isotp_user_get_ms()-stateEnterTime) > 5000)
+				{
+					/* timeout waiting for a child response, set number of neg response to the remaining responses */
+					numberNegativeChildResponsesReceived = UDS_numberOfChildrenPresent() - numberPositiveChildResponsesReceived;
+					/* indicate a child had an error */
+					flashStatus |= WriteError;
 				}
 
 				if ((numberPositiveChildResponsesReceived + numberNegativeChildResponsesReceived) >= UDS_numberOfChildrenPresent())
@@ -865,7 +895,7 @@ void UdsFlashProgramming_main(void * argument)
 						waitForChildResponses = false;
 						/* set child responses to 0 */
 						child1ResponseCode = 0;
-						child1ResponseCode = 0;
+						child2ResponseCode = 0;
 					}
 					// release buffer
 					UdsFlashProgramming_ReturnBufferToPool(dataBufferDataTransfer);
@@ -993,7 +1023,7 @@ void UdsFlashProgramming_main(void * argument)
 						waitForChildResponses = false;
 						/* set child responses to 0 */
 						child1ResponseCode = DEPENDENCIES_CHECK_PASSED;
-						child1ResponseCode = DEPENDENCIES_CHECK_PASSED;
+						child2ResponseCode = DEPENDENCIES_CHECK_PASSED;
 					}
 
 					// The Monaco external tester never send the compatibility check, so we need to set these positive above, and turn them negative here
