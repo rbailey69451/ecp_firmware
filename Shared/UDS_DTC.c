@@ -164,9 +164,9 @@ void DTC_ReadDTCInformation(const uint8_t data[], uint16_t size)
 			PositiveResponseMessageReportDTCbyStatus(data[2], DTC_count, (uint8_t*) DTCRAMReportRecord);
 			break;
 		case DTCReportDTCExtendedDataRecordByDTCNumber:
-			DTCHighByte = data[1];
-			DTCMiddleByte = data[2];
-			DTCLowByte = data[3];
+			DTCHighByte = data[2];
+			DTCMiddleByte = data[3];
+			DTCLowByte = data[4];
 			for (i=0; i<=7; i++)
 				{
 					if (ChronoStackRAM[i].DTCLowByte == DTCLowByte &&
