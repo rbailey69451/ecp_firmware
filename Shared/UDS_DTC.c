@@ -236,6 +236,17 @@ void AddToChronoStackRAM(int8_t DTCRecordNum)
 			}
 			ChronoStackRAM[0] = DTCRAMRecord[DTCRecordNum];
 		}
+		if (match == true)	//we have a match....time to update
+		{
+/*
+ * Move everyone down one to overwrite existing DTC and then add updated DTC to the top
+ */
+			for (i=MatchNumber; i>=0 ; i--)
+			{
+				ChronoStackRAM[i] = ChronoStackRAM[i-1];
+			}
+			ChronoStackRAM[0] = DTCRAMRecord[DTCRecordNum];
+		}
 }
 
 
