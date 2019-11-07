@@ -32,6 +32,7 @@
 #include "ECP_UDS.h"
 #include "SEGGER_SYSVIEW.h"
 #include "isotp_link.h"
+#include "UDS_DTC.h"
 
 
 /*--Defines--*/
@@ -86,7 +87,7 @@ status_t MCALstatus;
 flexcan_data_info_t statData1, statData2, statData3, statData4;
 uint8_t payload1[8], payload2[8], payload3[8];
 
-uint32_t	dtc_odometer;
+uint16_t	dtc_odometer;
 uint8_t		ing_switch_status, ing_switch_status_last;
 
 
