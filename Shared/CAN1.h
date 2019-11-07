@@ -260,6 +260,7 @@ typedef union
 		uint32_t TwoSpdAxleSol_Stat_ECP : 2;
 		uint32_t OptAirSol1_Stat_ECP : 2;
 		uint32_t OptAirSol2_Stat_ECP : 2;
+		uint32_t SnowDoorEngmnt_Stat_ECP : 2;
 		uint32_t : 0; //fill the other bits with the rest
 	} values;
 	uint32_t data_reg;
@@ -383,6 +384,7 @@ typedef union
 		uint32_t AuxTxNeuPrtSol_Cmd_XMC : 2;
 		uint32_t AuxTxOverDrvPrtSol_Cmd_XMC : 2;
 		uint32_t AuxTxHiPrtSol_Cmd_XMC : 2;
+		uint32_t SnowDoorSol_Rq : 2;
 		uint32_t : 0;
 	} values;
 	uint32_t data_reg;

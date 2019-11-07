@@ -674,6 +674,8 @@ void CAN1_RecieveMessage(void * parameters)
 			checkForValve(bitFieldValue, AuxTxOverDrvPrtSol_Cmd_XMC);
 			bitFieldValue = messageStruct.data.data32_64bits.xmc_c12.values.AuxTxHiPrtSol_Cmd_XMC;
 			checkForValve(bitFieldValue, AuxTxHiPrtSol_Cmd_XMC);
+			bitFieldValue = messageStruct.data.data32_64bits.xmc_c12.values.SnowDoorSol_Rq;
+			checkForValve(bitFieldValue, SnowDoorSol_Rq);
 
 		}
 		//We want all NM messageID's
@@ -913,6 +915,7 @@ void CAN1_SendStatus(void * argument)
 		epc_c02.data.data0_32bits.ecpcan2.values.TwoSpdAxleSol_Stat_ECP = get_status(TwoSpdAxleSol_Stat_ECP);
 		epc_c02.data.data0_32bits.ecpcan2.values.OptAirSol1_Stat_ECP = get_status(OptAirSol1_Stat_ECP);
 		epc_c02.data.data0_32bits.ecpcan2.values.OptAirSol2_Stat_ECP = get_status(OptAirSol2_Stat_ECP );
+		epc_c02.data.data0_32bits.ecpcan2.values.SnowDoorEngmnt_Stat_ECP = get_status(SnowDoorEngmnt_Stat_ECP );
 
 
 		/*send ECP_C01 message*/

@@ -155,6 +155,8 @@ typedef enum
 	CmflMd_Stat = 122,
 	PanelLmp_Cmd = 123,
 	PanelLmpDim_Cval = 124,
+	SnowDoorSol_Rq = 125,
+	SnowDoorEngmnt_Stat_ECP = 126,
 } controlTypeNames;
 
 
