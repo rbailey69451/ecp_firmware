@@ -226,6 +226,10 @@ void GoToSleep(void)
 * 	the system should be asleep
 */
 
+	//Turn the PWM select lines off
+#ifndef FLASHLOADER
+	clearPWMDirections();
+#endif
 // DEBUG stuff - remove for flight
 	temp = PINS_DRV_GetPinIntSel(PORTE,4);
 	temp1 = PINS_DRV_GetPinsDirection(PTE);
@@ -673,6 +677,8 @@ void CAN1_RecieveMessage(void * parameters)
 			checkForValve(bitFieldValue, AuxTxOverDrvPrtSol_Cmd_XMC);
 			bitFieldValue = messageStruct.data.data32_64bits.xmc_c12.values.AuxTxHiPrtSol_Cmd_XMC;
 			checkForValve(bitFieldValue, AuxTxHiPrtSol_Cmd_XMC);
+			bitFieldValue = messageStruct.data.data32_64bits.xmc_c12.values.SnowDoorSol_Rq;
+			checkForValve(bitFieldValue, SnowDoorSol_Rq);
 
 		}
 		//We want all NM messageID's
@@ -922,12 +928,12 @@ void CAN1_SendStatus(void * argument)
 		epc_c01.data.data32_64bits.ecpcan1.values.LiftAxle3Sol_stat_ECP = get_status(LiftAxle3Sol_Stat_ECP);
 		epc_c01.data.data32_64bits.ecpcan1.values.LiftAxle4Sol_stat_ECP = get_status(LiftAxle4Sol_Stat_ECP);
 
-		epc_c02.data.data0_32bits.ecpcan2.values.DigIn1_Stat_ECP = get_status(DigIn1_Stat_ECP);
-		epc_c02.data.data0_32bits.ecpcan2.values.DigIn2_Stat_ECP = get_status(DigIn2_Stat_ECP);
-		epc_c02.data.data0_32bits.ecpcan2.values.DigIn3_Stat_ECP = get_status(DigIn3_Stat_ECP);
-		epc_c02.data.data0_32bits.ecpcan2.values.DigIn4_Stat_ECP = get_status(DigIn4_Stat_ECP);
-		epc_c02.data.data0_32bits.ecpcan2.values.DigIn5_Stat_ECP = get_status(DigIn5_Stat_ECP);
-		epc_c02.data.data0_32bits.ecpcan2.values.DigIn6_Stat_ECP = get_status(DigIn6_Stat_ECP);
+		epc_c02.data.data0_32bits.ecpcan2.values.DigIn1_Stat_ECP = getInputStatus(INPUT1);
+		epc_c02.data.data0_32bits.ecpcan2.values.DigIn2_Stat_ECP = getInputStatus(INPUT2);
+		epc_c02.data.data0_32bits.ecpcan2.values.DigIn3_Stat_ECP = getInputStatus(INPUT3);
+		epc_c02.data.data0_32bits.ecpcan2.values.DigIn4_Stat_ECP = getInputStatus(INPUT4);
+		epc_c02.data.data0_32bits.ecpcan2.values.DigIn5_Stat_ECP = getInputStatus(INPUT5);
+		epc_c02.data.data0_32bits.ecpcan2.values.DigIn6_Stat_ECP = getInputStatus(INPUT6);
 		epc_c02.data.data0_32bits.ecpcan2.values.TGB_FA_PrtSol_Stat_ECP = get_status(TGB_FA_PrtSol_Stat_ECP);
 		epc_c02.data.data0_32bits.ecpcan2.values.TGB_RA_PrtSol_Stat_ECP = get_status(TGB_RA_PrtSol_Stat_ECP);
 		epc_c02.data.data0_32bits.ecpcan2.values.TGB_LoRngPrtSol_Stat_ECP = get_status(TGB_LoRngPrtSol_Stat_ECP);
@@ -936,6 +942,7 @@ void CAN1_SendStatus(void * argument)
 		epc_c02.data.data0_32bits.ecpcan2.values.TwoSpdAxleSol_Stat_ECP = get_status(TwoSpdAxleSol_Stat_ECP);
 		epc_c02.data.data0_32bits.ecpcan2.values.OptAirSol1_Stat_ECP = get_status(OptAirSol1_Stat_ECP);
 		epc_c02.data.data0_32bits.ecpcan2.values.OptAirSol2_Stat_ECP = get_status(OptAirSol2_Stat_ECP );
+		epc_c02.data.data0_32bits.ecpcan2.values.SnowDoorEngmnt_Stat_ECP = get_status(SnowDoorEngmnt_Stat_ECP );
 
 
 		/*send ECP_C01 message*/

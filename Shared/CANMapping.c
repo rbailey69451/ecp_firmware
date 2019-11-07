@@ -110,4 +110,6 @@ solenoidIndexMap[40].controlName = OptAirSw1_Cmd_SCA;
 solenoidIndexMap[40].ECPName = OptAirSol1_Stat_ECP;
 solenoidIndexMap[41].controlName = OptAirSw2_Cmd_SCA;
 solenoidIndexMap[41].ECPName = OptAirSol2_Stat_ECP;
+solenoidIndexMap[42].controlName = SnowDoorSol_Rq;
+solenoidIndexMap[42].ECPName = SnowDoorEngmnt_Stat_ECP;
 }
