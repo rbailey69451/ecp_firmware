@@ -31,10 +31,15 @@
 #define SCA_C23_AR_ID	0x14FF2321					/*Command message from SCA*/
 #define XMC_C09_AR_ID	0x18FF09E6					/*Command message 1 from XMC*/
 #define XMC_C12_ID		0x18FF0BE6					/*Command message 2 from XMC*/
+#define CGW_C1			0x18FF0025
+
+
+
 //These are all NM messages that we would like to turn into a mask
 #define NM_SCA			0x18ff8021
 #define NM_CGW			0x18ff8025
 #define NM_APPL_NWT_ID	0x18FF8026
+
 
 #define NM_CLCS			0x18ff802f
 #define NM_EAPU			0x18ff8030

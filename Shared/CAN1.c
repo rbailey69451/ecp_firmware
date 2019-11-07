@@ -86,7 +86,8 @@ status_t MCALstatus;
 flexcan_data_info_t statData1, statData2, statData3, statData4;
 uint8_t payload1[8], payload2[8], payload3[8];
 
-
+uint32_t	dtc_odometer;
+uint8_t		ing_switch_status, ing_switch_status_last;
 
 
 const flexcan_user_config_t canCom1_Config_freez = {
@@ -290,6 +291,8 @@ AppStatusTypeDef CAN1_Init(void)
 	AppStatusTypeDef AppStatus = APP_OK;
 	status_t MCALstatus;
 
+	dtc_odometer = 0x0FFFF;
+
 	beenhere1 = 0;
 	beenhere2 = 0;
 	beenhere3 = 0;
@@ -396,7 +399,7 @@ void CAN1_Rec_Init(void)
 			{
 					.isRemoteFrame = 0U,
 					.isExtendedFrame = true,
-					.id = SCA_C2			// DEBUG - remove for flight
+					.id = SCA_C2
 			},
 			{
 					.isRemoteFrame = 0U,
@@ -418,14 +421,14 @@ void CAN1_Rec_Init(void)
 					.isRemoteFrame = 0U,
 					.isExtendedFrame = true,
 					.id = NM_ECP_RX_ID
-			}
-			/*			{
-					.isRemoteFrame = 0U,
-					.isExtendedFrame = true,
-					.id = NM_SCA
-
 			},
 			{
+					.isRemoteFrame = 0U,
+					.isExtendedFrame = true,
+					.id = CGW_C1
+
+			}
+			/*						{
 					.isRemoteFrame = 0U,
 					.isExtendedFrame = true,
 					.id = NM_CGW
@@ -689,6 +692,30 @@ void CAN1_RecieveMessage(void * parameters)
 			{
 				backdoor=0;
 			}
+		}
+		else if(messageStruct.messageID == CGW_C1)
+		{
+			if (messageStruct.data.data32_64bits.cgw_c1.values.odometer == 0x00ffffff)
+			{
+				dtc_odometer = 0x0ffff;
+			}
+			else if(messageStruct.data.data32_64bits.cgw_c1.values.odometer == 0x00fffffe)
+			{
+				dtc_odometer = 0x0fffe;
+			}
+			else
+			{
+				dtc_odometer = (uint16_t) (messageStruct.data.data32_64bits.cgw_c1.values.odometer / 0x080);
+			}
+		}
+		else if(messageStruct.messageID == SCA_C2)
+		{
+			ing_switch_status = messageStruct.data.data0_32bits.sca_c2.values.ing_sw;
+			if (ing_switch_status == 1 && ing_switch_status_last != 1)
+			{
+				DTCUpdateINGCounter();
+			}
+			ing_switch_status_last = ing_switch_status;
 		}
 		else if(messageStruct.messageID == FunCanID)
 		{

@@ -33,6 +33,26 @@ DTCRecord	ChronoStackRAM[8];
 /*
  * 		Code
  */
+void DTCUpdateINGCounter(void)
+{
+	uint8_t i;
+	for (i=0; i<=17; i++)
+	{
+		if (DTCRAMRecord[i].DTCStatus.values.ConfirmedDTC == true &&
+				DTCRAMRecord[i].DTCStatus.values.TestFailed == false)
+			{
+				DTCRAMRecord[i].IgnitionCycleCounter++;
+			}
+	}
+	for (i=0; i<=7; i++)
+	{
+		if (ChronoStackRAM[i].DTCStatus.values.ConfirmedDTC == true &&
+				ChronoStackRAM[i].DTCStatus.values.TestFailed == false)
+			{
+			ChronoStackRAM[i].IgnitionCycleCounter++;
+			}
+	}
+}
 
 void DTC_ClearDiagnosticInformation(const uint8_t payload[], uint16_t size)
 {
@@ -133,13 +153,13 @@ void DTC_ReadDTCInformation(const uint8_t data[], uint16_t size)
 			for (i=0; i<=17; i++)
 			{
 				if ((DTCRAMRecord[i].DTCStatus.data_reg & data[2]) != 0)
-						{
-							DTCRAMReportRecord[DTC_count].DTCHighByte = DTCRAMRecord[i].DTCHighByte;
-							DTCRAMReportRecord[DTC_count].DTCLowByte = DTCRAMRecord[i].DTCLowByte;
-							DTCRAMReportRecord[DTC_count].DTCMiddleByte = DTCRAMRecord[i].DTCMiddleByte;
-							DTCRAMReportRecord[DTC_count].DTCStatus.data_reg = DTCRAMRecord[i].DTCStatus.data_reg;
-							DTC_count++;
-						}
+					{
+						DTCRAMReportRecord[DTC_count].DTCHighByte = DTCRAMRecord[i].DTCHighByte;
+						DTCRAMReportRecord[DTC_count].DTCLowByte = DTCRAMRecord[i].DTCLowByte;
+						DTCRAMReportRecord[DTC_count].DTCMiddleByte = DTCRAMRecord[i].DTCMiddleByte;
+						DTCRAMReportRecord[DTC_count].DTCStatus.data_reg = DTCRAMRecord[i].DTCStatus.data_reg;
+						DTC_count++;
+					}
 			}
 			PositiveResponseMessageReportDTCbyStatus(data[2], DTC_count, (uint8_t*) DTCRAMReportRecord);
 			break;
@@ -147,16 +167,16 @@ void DTC_ReadDTCInformation(const uint8_t data[], uint16_t size)
 			DTCHighByte = data[1];
 			DTCMiddleByte = data[2];
 			DTCLowByte = data[3];
-			for (i=0; i<=20; i++)
+			for (i=0; i<=7; i++)
 				{
-					if (DTCRAMRecord[i].DTCLowByte == DTCLowByte &&
-						DTCRAMRecord[i].DTCMiddleByte == DTCMiddleByte &&
-						DTCRAMRecord[i].DTCHighByte == DTCHighByte )
+					if (ChronoStackRAM[i].DTCLowByte == DTCLowByte &&
+						ChronoStackRAM[i].DTCMiddleByte == DTCMiddleByte &&
+						ChronoStackRAM[i].DTCHighByte == DTCHighByte )
 						{
 							break;
 						}
 				}
-			PositiveResponseMessageReportExtendedDataRecordByDTCNumber(&DTCRAMRecord[i].DTCHighByte);
+			PositiveResponseMessageReportExtendedDataRecordByDTCNumber(&ChronoStackRAM[i].DTCHighByte);
 			break;
 		case DTCReportSupportedDTCs:
 			for (i=0; i<=17; i++)
@@ -219,14 +239,20 @@ void AddToChronoStackRAM(int8_t DTCRecordNum)
 }
 
 
-
 void boardTestStatus(bool pass)
 {
 	if(main_ecp == utillities_GetEcpBankId())
 	{
+		if (DTCRAMRecord[0].DTCStatus.values.TestFailed == 0 && ((uint8_t) !pass) == 1 && DTCRAMRecord[0].FrequencyCounter == 0)
+		{
+			DTCRAMRecord[0].OriginalOdometerValue=dtc_odometer;
+			DTCRAMRecord[0].MostRecentOdometerValue=dtc_odometer;
+		}
+
 		if (DTCRAMRecord[0].DTCStatus.values.TestFailed == 0 && ((uint8_t) !pass) == 1)
 		{
 			DTCRAMRecord[0].FrequencyCounter++;
+			DTCRAMRecord[0].MostRecentOdometerValue=dtc_odometer;
 		}
 		DTCRAMRecord[0].DTCStatus.values.TestFailed = (uint8_t) !pass;
 		DTCRAMRecord[0].DTCStatus.values.TestFailedThisOperationCycle = DTCRAMRecord[0].DTCStatus.values.TestFailedThisOperationCycle | (uint8_t) !pass;
@@ -235,17 +261,28 @@ void boardTestStatus(bool pass)
 		DTCRAMRecord[0].DTCStatus.values.TestFailedSinceLastClear = DTCRAMRecord[0].DTCStatus.values.TestFailedSinceLastClear | (uint8_t) !pass;
 		DTCRAMRecord[0].DTCStatus.values.TestNotCompletedThisOperationCycle = 0;
 		DTCRAMRecord[0].EnhancedDTCInformation.values.ExternalTesterPresentFlag = TesterPresentStat;
+		if (DTCRAMRecord[0].DTCStatus.values.TestFailed != !pass)
+		{
+			DTCRAMRecord[0].DTCStatus.values.TestFailed = (uint8_t) !pass;
+			AddToChronoStackRAM(0);
+		}
 	}
-
 }
 
 void boardTestStatusChild(WhatAmI_states WhoAmI, bool pass)
 {
 	if(WhoAmI == child1)
 	{
+		if (DTCRAMRecord[1].DTCStatus.values.TestFailed == 0 && ((uint8_t) !pass) == 1 && DTCRAMRecord[1].FrequencyCounter == 0)
+		{
+			DTCRAMRecord[1].OriginalOdometerValue=dtc_odometer;
+			DTCRAMRecord[1].MostRecentOdometerValue=dtc_odometer;
+		}
+
 		if (DTCRAMRecord[1].DTCStatus.values.TestFailed == 0 && ((uint8_t) !pass) == 1)
 		{
 			DTCRAMRecord[1].FrequencyCounter++;
+			DTCRAMRecord[1].MostRecentOdometerValue=dtc_odometer;
 		}
 		DTCRAMRecord[1].DTCStatus.values.TestFailed = (uint8_t) !pass;
 		DTCRAMRecord[1].DTCStatus.values.TestFailed = DTCRAMRecord[0].DTCStatus.values.TestFailed | (uint8_t) !pass;
@@ -254,12 +291,24 @@ void boardTestStatusChild(WhatAmI_states WhoAmI, bool pass)
 		DTCRAMRecord[1].DTCStatus.values.TestFailedSinceLastClear = DTCRAMRecord[0].DTCStatus.values.TestFailedSinceLastClear | (uint8_t) !pass;
 		DTCRAMRecord[1].DTCStatus.values.TestNotCompletedThisOperationCycle = 0;
 		DTCRAMRecord[1].EnhancedDTCInformation.values.ExternalTesterPresentFlag = TesterPresentStat;
+		if (DTCRAMRecord[1].DTCStatus.values.TestFailed != !pass)
+		{
+			DTCRAMRecord[1].DTCStatus.values.TestFailed = (uint8_t) !pass;
+			AddToChronoStackRAM(1);
+		}
 	}
 	else
 	{
+		if (DTCRAMRecord[2].DTCStatus.values.TestFailed == 0 && ((uint8_t) !pass) == 1 && DTCRAMRecord[2].FrequencyCounter == 0)
+		{
+			DTCRAMRecord[2].OriginalOdometerValue=dtc_odometer;
+			DTCRAMRecord[2].MostRecentOdometerValue=dtc_odometer;
+		}
+
 		if (DTCRAMRecord[2].DTCStatus.values.TestFailed == 0 && ((uint8_t) !pass) == 1)
 		{
 			DTCRAMRecord[2].FrequencyCounter++;
+			DTCRAMRecord[2].MostRecentOdometerValue=dtc_odometer;
 		}
 		DTCRAMRecord[2].DTCStatus.values.TestFailed = (uint8_t) !pass;
 		DTCRAMRecord[2].DTCStatus.values.TestFailed = DTCRAMRecord[0].DTCStatus.values.TestFailed | (uint8_t) !pass;
@@ -268,10 +317,16 @@ void boardTestStatusChild(WhatAmI_states WhoAmI, bool pass)
 		DTCRAMRecord[2].DTCStatus.values.TestFailedSinceLastClear = DTCRAMRecord[0].DTCStatus.values.TestFailedSinceLastClear | (uint8_t) !pass;
 		DTCRAMRecord[2].DTCStatus.values.TestNotCompletedThisOperationCycle = 0;
 		DTCRAMRecord[2].EnhancedDTCInformation.values.ExternalTesterPresentFlag = TesterPresentStat;
+		if (DTCRAMRecord[2].DTCStatus.values.TestFailed != !pass)
+		{
+			DTCRAMRecord[2].DTCStatus.values.TestFailed = (uint8_t) !pass;
+			AddToChronoStackRAM(2);
+		}
 	}
 }
 
-
+// pass = 1 = valve passed the test
+// pass = 0 = valve failed the test
 void valveTestStatus(bool pass, uint8_t valve)
 {
 	uint8_t	record;
@@ -280,9 +335,16 @@ void valveTestStatus(bool pass, uint8_t valve)
 	record = Get_Valve_Record(ValveDTC);
 	if (record <21)
 	{
+		if (DTCRAMRecord[record].DTCStatus.values.TestFailed == 0 && ((uint8_t) !pass) == 1 && DTCRAMRecord[record].FrequencyCounter == 0)
+		{
+			DTCRAMRecord[record].OriginalOdometerValue=dtc_odometer;
+			DTCRAMRecord[record].MostRecentOdometerValue=dtc_odometer;
+		}
+
 		if (DTCRAMRecord[record].DTCStatus.values.TestFailed == 0 && ((uint8_t) !pass) == 1)
 		{
 			DTCRAMRecord[record].FrequencyCounter++;
+			DTCRAMRecord[record].MostRecentOdometerValue=dtc_odometer;
 		}
 
 		DTCRAMRecord[record].DTCStatus.values.TestFailedThisOperationCycle = DTCRAMRecord[0].DTCStatus.values.TestFailedThisOperationCycle | (uint8_t) !pass;

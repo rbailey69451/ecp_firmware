@@ -127,65 +127,6 @@ typedef union
 } ecp_cal_message_32_64;
 
 
-/*
-**define structure for SCA_C2_ID
-**all bitfields start filling at least sig bit (little endian)
-*/
-typedef union
-{
-	struct
-	{
-		uint32_t IgnSw_Stat_SCA : 4;
-		uint32_t SysVolt_Stat : 2;
-		uint32_t EngCrk_Stat : 2;
-		uint32_t LoBm_Cmd : 2;
-		uint32_t HiBm_Cmd : 2;
-		uint32_t TurnSglLt_Cmd_SCA : 2;
-		uint32_t TurnSglRt_Cmd_SCA : 2;
-		uint32_t FogLmpFt_Cmd : 2;
-		uint32_t HazLgtInd_Cmd_SCA : 2;
-		uint32_t TurnSglIndTrlrLt_Cmd : 2;
-		uint32_t TurnSglIndTrlrRt_Cmd : 2;
-		uint32_t ML_TrtrLt_Cmd : 2;
-		uint32_t ML_TrtrRt_Cmd : 2;
-		uint32_t ML_TrlrLt_Cmd : 2;
-		uint32_t ML_TrlrRt_Cmd : 2;
-	} values;
-	uint32_t data_reg;
-} sca_c2_message_0_32;
-
-typedef union
-{
-	struct
-	{
-		uint32_t PNM_Grp_Stat : 1;
-		uint32_t PNM_Grp2_Stat : 1;
-		uint32_t PNM_Grp3_Stat : 1;
-		uint32_t PNM_Grp4_Stat : 1;
-		uint32_t PNM_Grp5_Stat : 1;
-		uint32_t PNM_Grp6_Stat : 1;
-		uint32_t PNM_Grp7_Stat : 1;
-		uint32_t PNM_Grp8_Stat : 1;
-		uint32_t PNM_Grp9_Stat : 1;
-		uint32_t PNM_Grp10_Stat : 1;
-		uint32_t PNM_Grp11_Stat : 1;
-		uint32_t PNM_Grp12_Stat : 1;
-
-		uint32_t PNM_PrdctnMd_Stat : 1;
-		uint32_t PNM_TrpMd_Stat : 1;
-		uint32_t PNM_Err_Stat : 1;
-		uint32_t PNM_SNA_Stat : 1;
-
-		uint32_t HiBmActv_Stat : 2;
-		uint32_t DispSysVolt_Stat : 2;
-		uint32_t CmflMd_Stat : 2;
-		uint32_t PanelLmp_Cmd : 2;
-
-		uint32_t PanelLmpDim_Cval : 8;
-
-	} values;
-	uint32_t data_reg;
-} sca_c2_message_32_64;
 /*                                       
 **define structure for ecpcan1_ID
 **all bitfields start filling at least sig bit (little endian)
@@ -323,6 +264,49 @@ typedef union
 } sca_c23_ar_message_32_64;
 
 /*                                       
+**define structure for CGW_C1
+*/
+typedef union
+{
+	struct
+	{
+		uint32_t : 0; //fill the rest of the bits
+	} values;
+	uint32_t data_reg;
+} cgw_c1_message_0_32;
+
+typedef union
+{
+	struct
+	{
+		uint32_t odometer : 32;
+	} values;
+	uint32_t data_reg;
+} cgw_c1_message_32_64;
+
+/*
+**define structure for sca_c2
+*/
+typedef union
+{
+	struct
+	{
+		uint32_t ing_sw : 4;
+		uint32_t : 0; //fill the rest of the bits
+	} values;
+	uint32_t data_reg;
+} sca_c2_message_0_32;
+
+typedef union
+{
+	struct
+	{
+		uint32_t  : 0;
+	} values;
+	uint32_t data_reg;
+} sca_c2_message_32_64;
+
+/*
 **define structure for xmc_c09_ar_ID
 */
 typedef union
@@ -442,6 +426,7 @@ typedef struct
 			xmc_c09_ar_message_0_32 xmc_c09_ar;
 			xmc_c12_message_0_32 xmc_c12;
 			nm_appl_nmt_message_0_32 nm_appl_nmt;
+			cgw_c1_message_0_32 cgw_c1;
 		} data0_32bits; //stores bits 0 - 32
 		union
 		{
@@ -453,6 +438,7 @@ typedef struct
 			xmc_c09_ar_message_32_64 xmc_c09_ar;
 			xmc_c12_message_32_64 xmc_c12;
 			nm_appl_nmt_message_32_64 nm_appl_nmt;
+			cgw_c1_message_32_64 cgw_c1;
 		} data32_64bits; //stores bits 32 to 64
 	} data; //stores the message data
 } canMessageType;

@@ -21,6 +21,7 @@ void AddToChronoStackRAM(int8_t DTCRecordNum);
 void UpdateToChronoStackRAM(int8_t DTCRecordNum);
 void DTC_ClearDiagnosticInformation(const uint8_t payload[], uint16_t size);
 void DTC_ReadDTCInformation(const uint8_t payload[], uint16_t size);
+void DTCUpdateINGCounter(void);
 
 /*Value Defines*/
 typedef enum
@@ -115,5 +116,8 @@ DTCRecord	DTCRAMRecord[21];
 DTCRecord	ChronoStackRAM[8];
 
 DTCReportRecord	DTCRAMReportRecord[21];
+
+uint16_t	dtc_odometer;
+uint8_t		ing_switch_status, ing_switch_status_last;
 
 #endif /* SHARED_UDS_DTC_H_ */
