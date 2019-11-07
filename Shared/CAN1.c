@@ -33,6 +33,7 @@
 #include "SEGGER_SYSVIEW.h"
 #include "isotp_link.h"
 #include "UDS_DTC.h"
+#include "allInOneDefines.h"
 
 
 /*--Defines--*/
@@ -548,6 +549,8 @@ void CAN1_RecieveMessage(void * parameters)
 //Setup the on boot sleep time out
 //	sleep_flag=GO_TO_SLEEP;
 //	xTimerStart(xOneShotTimer2,1);
+	uint8_t productionTestReturn[8];
+	productionTestReturn[0] = BUILD_ID;
 
 	for( ;; )
 	{
@@ -691,6 +694,9 @@ void CAN1_RecieveMessage(void * parameters)
 		}
 		else if(messageStruct.messageID == ECP_CAL)
 		{
+			//its a facade babies
+			if((messageStruct.data.data0_32bits.ecp_cal.data_reg == 0xcafa5a17) &&(messageStruct.data.data32_64bits.ecp_cal.data_reg == 0xe5b1bade) )
+			{
 			if (backdoor == 0)
 			{
 				backdoor=1;
@@ -698,6 +704,20 @@ void CAN1_RecieveMessage(void * parameters)
 			else
 			{
 				backdoor=0;
+			}
+			}
+			//decaf coffee laced
+			if((messageStruct.data.data0_32bits.ecp_cal.data_reg == 0xffccade) &&(messageStruct.data.data32_64bits.ecp_cal.data_reg == 0xedace1fe) )
+			{
+				//return the production build IDCODE
+				/*send ECP_C01 message*/
+				FLEXCAN_DRV_Send(
+					CAN_INST_1,
+					STATUS4_TX_MB,
+				    &statData4,
+					IMI_stest_ID,
+					productionTestReturn);
+
 			}
 		}
 		else if(messageStruct.messageID == CGW_C1)

@@ -67,7 +67,7 @@
 #define ECP_CAL			0x18FFFF0F
 
 #define IMI_test_ID		0x12345678					/*Test message for sleep testing*/
-#define IMI_stest_ID	0x87654321					/*Test message for sleep testing*/
+#define IMI_stest_ID	0x18FFEEDA					/*Test message for sleep testing*/
 
 
 /* Link arbitration IDs for CAN2 */
