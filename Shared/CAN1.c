@@ -738,7 +738,7 @@ void CAN1_RecieveMessage(void * parameters)
 		else if(messageStruct.messageID == SCA_C2)
 		{
 			ing_switch_status = messageStruct.data.data0_32bits.sca_c2.values.ing_sw;
-			if (ing_switch_status == 1 && ing_switch_status_last != 1)
+			if (ing_switch_status == 2 && ing_switch_status_last != 2)
 			{
 				DTCUpdateINGCounter();
 			}
