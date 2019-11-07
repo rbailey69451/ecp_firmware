@@ -39,7 +39,9 @@ int BootManager_main()
 {
 
 	if (!CRCUtil_ValidateApplicationCRC() ) {
-		return STATUS_SUCCESS;
+		isCRCValid = false;
+		return STATUS_ERROR;
+
 	}
 
 
@@ -92,6 +94,10 @@ bool isApplicationValid()
 	  && ((status & isHardwareMismatch) == 0x0) )
 	{
 		ret = true;
+	}
+	else
+	{
+		isCRCValid = false;
 	}
 	return ret;
 }

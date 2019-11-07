@@ -30,6 +30,7 @@
  * Variable declares
  */
 uint8_t	UDSMode,ComMode,TesterPresentStat,DTCSetting;
+bool isCRCValid;
 
 /* Diagnostic Session Types */
 typedef enum {

@@ -47,6 +47,7 @@ void	UDS_parse_response (uint8_t * data, uint16_t *Msg_Size, WhatAmI_states chil
 
 int	ret;
 uint16_t payload_size, out_size, tempp;
+bool isCRCValid = true;
 
 
 #ifdef FLASHLOADER
@@ -2397,7 +2398,7 @@ void SwPartNumberAggregatorSendMessage()
 		}
 
 		//Alright now send a message based on mismatch.
-		if(mismatch == true)
+		if((mismatch == true) || (isCRCValid == false))
 		{
 			NegativeResponseMessageSoftwarePartNumber();
 		}
