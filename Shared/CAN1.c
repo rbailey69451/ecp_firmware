@@ -579,6 +579,7 @@ void CAN1_RecieveMessage(void * parameters)
 
 		if(messageStruct.messageID == SCA_C23_AR_ID)
 		{
+#ifndef FLASHLOADER
 			bitFieldValue = messageStruct.data.data0_32bits.sca_c23_ar.values.CRC_SG_SCA_C23_AR_Pkt;
 			//do nothing with this for now
 
@@ -633,6 +634,7 @@ void CAN1_RecieveMessage(void * parameters)
 			checkForValve(bitFieldValue, WnchBrkSol_Cmd_SCA);
 			bitFieldValue = messageStruct.data.data32_64bits.sca_c23_ar.values.TrlrHldSol_Cmd_SCA;
 			checkForValve(bitFieldValue, TrlrHldSol_Cmd_SCA);
+#endif
 		}
 		else if(messageStruct.messageID == XMC_C09_AR_ID)
 		{
@@ -640,6 +642,7 @@ void CAN1_RecieveMessage(void * parameters)
 		}
 		else if(messageStruct.messageID == XMC_C12_ID)
 		{
+#ifndef FLASHLOADER
 			bitFieldValue = messageStruct.data.data0_32bits.xmc_c12.values.TwoSpdAxleSol_Cmd_XMC;
 			checkForValve(bitFieldValue, TwoSpdAxleSol_Cmd_XMC);
 			bitFieldValue = messageStruct.data.data0_32bits.xmc_c12.values.TGB_FA_PrtSol_Cmd_XMC;
@@ -683,7 +686,7 @@ void CAN1_RecieveMessage(void * parameters)
 			checkForValve(bitFieldValue, AuxTxHiPrtSol_Cmd_XMC);
 			bitFieldValue = messageStruct.data.data32_64bits.xmc_c12.values.SnowDoorSol_Rq;
 			checkForValve(bitFieldValue, SnowDoorSol_Rq);
-
+#endif
 		}
 		//We want all NM messageID's
 		else if((messageStruct.messageID & 0xffffff00) == 0x18ff8000)
@@ -692,6 +695,7 @@ void CAN1_RecieveMessage(void * parameters)
 			IMI_NM_can((canMessageType*)&messageStruct);
 #endif
 		}
+
 		else if(messageStruct.messageID == ECP_CAL)
 		{
 			//its a facade babies
