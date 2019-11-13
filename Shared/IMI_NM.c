@@ -11,6 +11,7 @@
 #include "FreeRTOS.h"
 #include "flexcan_driver.h"
 #include "CAN1.h"
+#include "CAN2.h"
 #include "canCom1.h"
 #include "CAN2.h"
 #include "canCom2.h"
@@ -155,6 +156,8 @@ void IMI_NM_can( canMessageType* message)
 			OpCodePt2.NmOpCode2u.NM_Sleep_Ind=messageStruct.data.data0_32bits.nm_appl_nmt.values.NM_Sleep_Ind;
 //			SendNmMessage(Ring,SucessorID,OpCodePt2.NmOpCode2);
 			sleep_flag=GO_TO_SLEEP;
+			//send out the sleep message to the childeren!
+			CAN2_SendChildNmMessage(message);
 // start the sleep delay timer
 			xTimerStart(xOneShotTimer2,0);
 		}
@@ -179,6 +182,7 @@ void IMI_NM_can( canMessageType* message)
 			vTaskResume(ECP_UDS1);
 			vTaskResume(istopSendChildTask);
 			sleep_flag=AWAKE;
+
 			xTimerStop(xOneShotTimer,0);
 			xTimerStop(xOneShotTimer2,0);
 			taskEXIT_CRITICAL();
@@ -188,7 +192,9 @@ void IMI_NM_can( canMessageType* message)
 			OpCodePt2.NmOpCode2u.NM_Ud_Launch=0;
 			OpCodePt2.NmOpCode2u.NM_Sleep_Ack=0;
 			OpCodePt2.NmOpCode2u.NM_Sleep_Ind=0;
+			CAN2_SendChildNmMessage(message); //send the first awake message to childeren
 			SendNmMessage(Alive,DestinationID,OpCodePt2.NmOpCode2);		// send alive message
+			CAN2_SendChildNmMessage(message); // and try to send a second message...
 		}
 	}
 }

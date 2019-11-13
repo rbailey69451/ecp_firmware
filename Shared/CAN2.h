@@ -42,6 +42,7 @@ void CAN2_SendParentFromChild1DTCMessage(bool pass, uint8_t valve);
 void CAN2_SendParentFromChild2DTCMessage(bool pass, uint8_t valve);
 void CAN2_SendParentFromChild1DTC1Message(bool pass);
 void CAN2_SendParentFromChild2DTC1Message(bool pass);
+void CAN2_SendChildNmMessage(canMessageType* message);
 
 // sends UDS message to CAN2
 int CAN2_SendUdsMessage(const uint32_t arbitration_id, const uint8_t* data, const uint8_t size);

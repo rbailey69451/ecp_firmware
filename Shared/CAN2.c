@@ -266,7 +266,13 @@ void CAN2_Rec_Init(void)
 					.isRemoteFrame = 0U,
 					.isExtendedFrame = true,
 					.id = IMI_ID_21
+			},
+			{
+					.isRemoteFrame = 0U,
+					.isExtendedFrame = true,
+					.id = NM_ECP_RX_ID
 			}
+
 
 	};
 
@@ -382,6 +388,12 @@ void CAN2_RecieveMessage(void * parameters)
 		else if(messageStruct.messageID == IMI_ID_21 && WhoAmI == main_ecp)
 		{
 			boardTestStatusChild(child2, recievedData.data[0]);
+		}
+		else if(WhoAmI != main_ecp && ((messageStruct.messageID & 0xffffff00) == 0x18ff8000) )
+		{
+#ifndef FLASHLOADER
+			IMI_NM_can((canMessageType*)&messageStruct);
+#endif
 		}
 		//A value of zero allows another task to run, but will come back to this one the others are done.
 		vTaskDelay(2);
@@ -521,6 +533,19 @@ void CAN2_SendParentFromChild2DTC1Message(bool pass)
 				i=i+1;
 		}
 }
+//Send NM Message from Parent to the chileren, only ment for wake and sleep....
+void CAN2_SendChildNmMessage(canMessageType* message)
+{
+	canMessageType messageStruct;
+
+
+	memcpy (&messageStruct.data,&(message->data),8);
+	messageStruct.data.data0_32bits.nm_appl_nmt.values.NM_Successor = NM_ECP_Receiver_ID;
+
+	FLEXCAN_DRV_Send(CAN_INST_2,STATUS2_TX_MB,&CstatData2,NM_APPL_NWT_ID,(uint8_t*) &(messageStruct.data));
+
+}
+
 /*
  * Task: CAN2_SendStatus
  * Input: 	vTaskCreate argument
