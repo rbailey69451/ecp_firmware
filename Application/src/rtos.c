@@ -241,6 +241,10 @@ void vApplicationIdleHook( void )
 		PINS_DRV_SetPinIntSel(PORTE, 4, PORT_DMA_INT_DISABLED);
 		INT_SYS_DisableIRQ(PORTE_IRQn);
 		PINS_DRV_ClearPortIntFlagCmd(PORTE);
+
+		PINS_DRV_SetPinIntSel(PORTA, 12, PORT_DMA_INT_DISABLED);
+		INT_SYS_DisableIRQ(PORTA_IRQn);
+		PINS_DRV_ClearPortIntFlagCmd(PORTA);
 		//Turn the systick back on so RTOS does stuff
 
 		/* Configure SysTick to interrupt at the requested rate. */
@@ -253,7 +257,7 @@ void vApplicationIdleHook( void )
 		CAN1_Rec_Init();
 
 		MCALstatus = FLEXCAN_DRV_Init(CAN_INST_2, &canCom2_State, &canCom2_InitConfig0);
-		CAN2_Rec_Init;
+		CAN2_Rec_Init();
 
 
 // and finally resume the receive CAN task
