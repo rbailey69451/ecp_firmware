@@ -35,6 +35,7 @@
 #define STATUS2_TX_MB 13 /*Status 2 Message Buffer*/
 #define STATUS3_TX_MB 14 /*Status 2 Message Buffer*/
 #define STATUS4_TX_MB 15 /*Status 2 Message Buffer*/
+#define STATUS5_TX_MB 16
 #define STATUS1_RX_MB 0	/*Status 1  Message Buffer*/
 
 /*
@@ -66,60 +67,6 @@ uint8_t payload1[8], payload2[8], payload3[8];
 /*
  * Global variables - task handles
  */
-
-
-
-const flexcan_user_config_t canCom2_Config_freez = {
-    .fd_enable = false,
-    .pe_clock = FLEXCAN_CLK_SOURCE_OSC,
-    .max_num_mb = 16,
-    .num_id_filters = FLEXCAN_RX_FIFO_ID_FILTERS_8,
-    .is_rx_fifo_needed = true,
-    .flexcanMode = FLEXCAN_FREEZE_MODE,
-    .payload = FLEXCAN_PAYLOAD_SIZE_8,
-    .bitrate = {
-        .propSeg = 7,
-        .phaseSeg1 = 4,
-        .phaseSeg2 = 1,
-        .preDivider = 0, //this preDiv is designed to get PEclock/(preDivider+1)=8mhz
-        .rJumpwidth = 1
-    },
-    .bitrate_cbt = {
-        .propSeg = 7,
-        .phaseSeg1 = 4,
-        .phaseSeg2 = 1,
-        .preDivider = 0,
-        .rJumpwidth = 1
-    },
-    .transfer_type = FLEXCAN_RXFIFO_USING_INTERRUPTS,
-    .rxFifoDMAChannel = 0U
-};
-
-const flexcan_user_config_t canCom2_Config_disable = {
-    .fd_enable = false,
-    .pe_clock = FLEXCAN_CLK_SOURCE_OSC,
-    .max_num_mb = 16,
-    .num_id_filters = FLEXCAN_RX_FIFO_ID_FILTERS_24,
-    .is_rx_fifo_needed = true,
-    .flexcanMode = FLEXCAN_DISABLE_MODE,
-    .payload = FLEXCAN_PAYLOAD_SIZE_8,
-    .bitrate = {
-        .propSeg = 7,
-        .phaseSeg1 = 4,
-        .phaseSeg2 = 1,
-        .preDivider = 0, //this preDiv is designed to get PEclock/(preDivider+1)=8mhz
-        .rJumpwidth = 1
-    },
-    .bitrate_cbt = {
-        .propSeg = 7,
-        .phaseSeg1 = 4,
-        .phaseSeg2 = 1,
-        .preDivider = 0,
-        .rJumpwidth = 1
-    },
-    .transfer_type = FLEXCAN_RXFIFO_USING_INTERRUPTS,
-    .rxFifoDMAChannel = 0U
-};
 
 
 /*--CODE--*/
@@ -167,6 +114,7 @@ AppStatusTypeDef CAN2_Init(void)
     CstatData4.fd_padding = 0;
     CstatData4.is_remote = false;
     CstatData4.msg_id_type = FLEXCAN_MSG_ID_EXT;
+
 
     MCALstatus = FLEXCAN_DRV_ConfigTxMb(CAN_INST_2, STATUS1_TX_MB, &CstatData1, IMI_ID_04);
     MCALstatus = FLEXCAN_DRV_ConfigTxMb(CAN_INST_2, STATUS2_TX_MB, &CstatData2, IMI_ID_05);
@@ -270,7 +218,7 @@ void CAN2_Rec_Init(void)
 			{
 					.isRemoteFrame = 0U,
 					.isExtendedFrame = true,
-					.id = NM_ECP_RX_ID
+					.id = NM_APPL_NWT_ID
 			}
 
 
@@ -297,7 +245,7 @@ void CAN2_RecieveMessage(void * parameters)
 
 	canMessageType messageStruct;
 	flexcan_msgbuff_t recievedData;
-
+	const static flexcan_msgbuff_t emptyData = {0};
 /***************************************************
 *			Start CODE
 *
@@ -320,6 +268,11 @@ void CAN2_RecieveMessage(void * parameters)
 */
 
 		WhoAmI = utillities_GetEcpBankId();
+
+#ifndef FLASHLOADER
+		recievedData = emptyData;
+#endif
+
 /* Start receive data after a Rx FIFO interrupt occurs */
 		FLEXCAN_DRV_RxFifo(CAN_INST_2, &recievedData);
 
@@ -534,16 +487,34 @@ void CAN2_SendParentFromChild2DTC1Message(bool pass)
 		}
 }
 //Send NM Message from Parent to the chileren, only ment for wake and sleep....
-void CAN2_SendChildNmMessage(canMessageType* message)
+void CAN2_SendChildNmMessage(bool goToSleep)
 {
 	canMessageType messageStruct;
+	uint8_t payloadChild[8];
+	status_t result= STATUS_BUSY;
+	if(WhoAmI == main_ecp)
+	{
+		payloadChild[0]= 0xFD ;
+		payloadChild[1]= 0xDA ;
+		if(goToSleep == true)
+		{
+			payloadChild[2]= 0xC4 ;
+		}
+		else
+		{
+			payloadChild[2]= 0x04 ;
+		}
+		payloadChild[3]= 0x0F ;
+		payloadChild[4]= 0x30 ;
+		payloadChild[5]= 0x00 ;
+		payloadChild[6]= 0xFF ;
+		payloadChild[7]= 0x04 ;
+
+	result =FLEXCAN_DRV_Send(CAN_INST_2,STATUS2_TX_MB,&CstatData2,NM_APPL_NWT_ID,payloadChild);
 
 
-	memcpy (&messageStruct.data,&(message->data),8);
-	messageStruct.data.data0_32bits.nm_appl_nmt.values.NM_Successor = NM_ECP_Receiver_ID;
 
-	FLEXCAN_DRV_Send(CAN_INST_2,STATUS2_TX_MB,&CstatData2,NM_APPL_NWT_ID,(uint8_t*) &(messageStruct.data));
-
+	}
 }
 
 /*

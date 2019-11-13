@@ -737,7 +737,7 @@ pin_settings_config_t g_pin_mux_InitConfigArr[NUM_OF_CONFIGURED_PINS] =
     {
         .base          = PORTA,
         .pinPortIdx    = 12u,
-        .pullConfig    = PORT_INTERNAL_PULL_NOT_ENABLED,
+        .pullConfig    = PORT_INTERNAL_PULL_UP_ENABLED,
         .passiveFilter = false,
         .driveSelect   = PORT_LOW_DRIVE_STRENGTH,
         .mux           = PORT_MUX_ALT3,

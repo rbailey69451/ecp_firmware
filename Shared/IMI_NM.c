@@ -156,10 +156,11 @@ void IMI_NM_can( canMessageType* message)
 			OpCodePt2.NmOpCode2u.NM_Sleep_Ind=messageStruct.data.data0_32bits.nm_appl_nmt.values.NM_Sleep_Ind;
 //			SendNmMessage(Ring,SucessorID,OpCodePt2.NmOpCode2);
 			sleep_flag=GO_TO_SLEEP;
-			//send out the sleep message to the childeren!
-			CAN2_SendChildNmMessage(message);
+
 // start the sleep delay timer
 			xTimerStart(xOneShotTimer2,0);
+			//send out the sleep message to the childeren!
+			CAN2_SendChildNmMessage(true);
 		}
 //Wake up message if we are not already awake
 		if (messageStruct.data.data0_32bits.nm_appl_nmt.values.NM_Mode == Ring
@@ -171,10 +172,10 @@ void IMI_NM_can( canMessageType* message)
 		{
 		// its a wake-up command. resume all scheduler tasks and set the sleep flag to awake
 			taskENTER_CRITICAL();
-			CAN2_Init();
+
 			valveInit();
 
-			vTaskResume(can2_rec);
+
 			vTaskResume(can1_send);
 			vTaskResume(convert_acd);
 			vTaskResume(valve_tran);
@@ -192,9 +193,11 @@ void IMI_NM_can( canMessageType* message)
 			OpCodePt2.NmOpCode2u.NM_Ud_Launch=0;
 			OpCodePt2.NmOpCode2u.NM_Sleep_Ack=0;
 			OpCodePt2.NmOpCode2u.NM_Sleep_Ind=0;
-			CAN2_SendChildNmMessage(message); //send the first awake message to childeren
+
 			SendNmMessage(Alive,DestinationID,OpCodePt2.NmOpCode2);		// send alive message
-			CAN2_SendChildNmMessage(message); // and try to send a second message...
+			CAN2_SendChildNmMessage(false); // and try to send a second message...
+			vTaskDelay(20);
+			CAN2_SendChildNmMessage(false); // and try to send a second message...
 		}
 	}
 }

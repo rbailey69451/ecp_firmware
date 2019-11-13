@@ -39,6 +39,7 @@
 #include "pFlashStorage.h"
 #include "securityAccess.h"
 #include "UDS_DTC.h"
+#include "flexcan_hw_access.h"
 
 #include "SEGGER_SYSVIEW.h"
 #include "SEGGER_RTT.h"
@@ -251,11 +252,16 @@ void vApplicationIdleHook( void )
 		MCALstatus = FLEXCAN_DRV_Init(CAN_INST_1, &canCom1_State, &canCom1_InitConfig0);
 		CAN1_Rec_Init();
 
+		MCALstatus = FLEXCAN_DRV_Init(CAN_INST_2, &canCom2_State, &canCom2_InitConfig0);
+		CAN2_Rec_Init;
+
 
 // and finally resume the receive CAN task
 		taskENTER_CRITICAL();
+
 //		vTaskResume(can1_send);
 		vTaskResume(can1_rec);
+		vTaskResume(can2_rec);
 
 		taskEXIT_CRITICAL();
 	}

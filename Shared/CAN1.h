@@ -5,8 +5,7 @@
  * 3/25/19
  * 3/29/19	clean up of unused structures and function prototypes
  *
- *edited by chris nee 2/6
- *edited
+
  *  Created on: Jan 8, 2019
  *      Author: dskinner
  */

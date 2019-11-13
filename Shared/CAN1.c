@@ -5,8 +5,6 @@
  * 3/21/19
  *
  *
- * Edited by Chris Nee
- * 2/6/19
  *
  *  Created on: Jan 8, 2019
  *      Author: dskinner
@@ -34,6 +32,7 @@
 #include "isotp_link.h"
 #include "UDS_DTC.h"
 #include "allInOneDefines.h"
+
 
 
 /*--Defines--*/
@@ -93,60 +92,6 @@ uint16_t	dtc_odometer;
 uint8_t		ing_switch_status, ing_switch_status_last;
 
 
-const flexcan_user_config_t canCom1_Config_freez = {
-    .fd_enable = false,
-    .pe_clock = FLEXCAN_CLK_SOURCE_OSC,
-    .max_num_mb = 16,
-    .num_id_filters = FLEXCAN_RX_FIFO_ID_FILTERS_8,
-    .is_rx_fifo_needed = true,
-    .flexcanMode = FLEXCAN_FREEZE_MODE,
-    .payload = FLEXCAN_PAYLOAD_SIZE_8,
-    .bitrate = {
-        .propSeg = 7,
-        .phaseSeg1 = 4,
-        .phaseSeg2 = 1,
-        .preDivider = 0, //this preDiv is designed to get PEclock/(preDivider+1)=8mhz
-        .rJumpwidth = 1
-    },
-    .bitrate_cbt = {
-        .propSeg = 7,
-        .phaseSeg1 = 4,
-        .phaseSeg2 = 1,
-        .preDivider = 0,
-        .rJumpwidth = 1
-    },
-    .transfer_type = FLEXCAN_RXFIFO_USING_INTERRUPTS,
-    .rxFifoDMAChannel = 0U
-};
-
-const flexcan_user_config_t canCom1_Config_disable = {
-    .fd_enable = false,
-    .pe_clock = FLEXCAN_CLK_SOURCE_OSC,
-    .max_num_mb = 16,
-    .num_id_filters = FLEXCAN_RX_FIFO_ID_FILTERS_8,
-    .is_rx_fifo_needed = true,
-    .flexcanMode = FLEXCAN_DISABLE_MODE,
-    .payload = FLEXCAN_PAYLOAD_SIZE_8,
-    .bitrate = {
-        .propSeg = 7,
-        .phaseSeg1 = 4,
-        .phaseSeg2 = 1,
-        .preDivider = 0, //this preDiv is designed to get PEclock/(preDivider+1)=8mhz
-        .rJumpwidth = 1
-    },
-    .bitrate_cbt = {
-        .propSeg = 7,
-        .phaseSeg1 = 4,
-        .phaseSeg2 = 1,
-        .preDivider = 0,
-        .rJumpwidth = 1
-    },
-    .transfer_type = FLEXCAN_RXFIFO_USING_INTERRUPTS,
-    .rxFifoDMAChannel = 0U
-};
-
-
-
 /*--Prototypes--*/
 void checkForValve(uint8_t ,  controlTypeNames );
 
@@ -161,6 +106,15 @@ void SleepISR(void)
 {
     /* Clear button IRQ flag */
     PINS_DRV_ClearPortIntFlagCmd(PORTE);
+
+    //When the Wake on pin ISR happens we just clear the IRQ
+    //The code will than excute directly after the _WFI call that put the MCU to sleep.
+    //The wake up code should all be handled back in that functoin and not in this ISR.
+}
+void SleepISR2(void)
+{
+    /* Clear button IRQ flag */
+    PINS_DRV_ClearPortIntFlagCmd(PORTA);
 
     //When the Wake on pin ISR happens we just clear the IRQ
     //The code will than excute directly after the _WFI call that put the MCU to sleep.
@@ -239,25 +193,50 @@ void GoToSleep(void)
 	temp2 = PINS_DRV_ReadPins(PTE);
 	//Pulling the PortE config so we can write it back on wake
 	uint32_t temp3 = PORTE->PCR[4];
+	uint32_t temp4	= PORTA->PCR[12];
 
 
 	// kill the CAN interface
+
+	FLEXCAN_DRV_AbortTransfer(CAN_INST_1, STATUS1_TX_MB);
+	FLEXCAN_DRV_AbortTransfer(CAN_INST_1, STATUS2_TX_MB);
+	FLEXCAN_DRV_AbortTransfer(CAN_INST_1, STATUS3_TX_MB);
+	FLEXCAN_DRV_AbortTransfer(CAN_INST_1, STATUS4_TX_MB);
+	FLEXCAN_DRV_AbortTransfer(CAN_INST_1, STATUS5_TX_MB);
+	FLEXCAN_DRV_AbortTransfer(CAN_INST_1, STATUS1_RX_MB);
+
+	FLEXCAN_DRV_AbortTransfer(CAN_INST_2, STATUS1_TX_MB);
+	FLEXCAN_DRV_AbortTransfer(CAN_INST_2, STATUS2_TX_MB);
+	FLEXCAN_DRV_AbortTransfer(CAN_INST_2, STATUS3_TX_MB);
+	FLEXCAN_DRV_AbortTransfer(CAN_INST_2, STATUS4_TX_MB);
+	FLEXCAN_DRV_AbortTransfer(CAN_INST_2, STATUS1_RX_MB);
+
 	MCALstatus = FLEXCAN_DRV_Deinit(CAN_INST_1);
 	MCALstatus = FLEXCAN_DRV_Deinit(CAN_INST_2);
+
+
 
 	//Put the CAN Transceivers into standby mode before enabling the IRQ
 	//If it is on, noise on the line fires the RX pin IRQ
 	PINS_DRV_WritePin(PTE, 3, 1);
 
-	//set and enable the interrupt for the CAN rx pin.  Enable high to low transition for an interrupt
-	//this sets PortE4 to be a GPIO instead of CAN. will need set back before using CAN
+	//set and enable the interrupt for the CAN1 /can2 rx pin.  Enable high to low transition for an interrupt
+	//this sets PortE4 to be a GPIO instead of CAN1. will need set back before using CAN1
 	PINS_DRV_SetMuxModeSel(PORTE, 4, PORT_MUX_AS_GPIO);
 
 	PINS_DRV_SetPinIntSel(PORTE, 4, PORT_INT_FALLING_EDGE);
 	PINS_DRV_ClearPinIntFlagCmd(PORTE, 4);
 	PINS_DRV_ClearPortIntFlagCmd(PORTE);
-	//enable the system level IRQ for portE
+
+	//this sets PortE4 to be a GPIO instead of CAN2. will need set back before using CAN2
+	PINS_DRV_SetMuxModeSel(PORTA, 12, PORT_MUX_AS_GPIO);
+
+	PINS_DRV_SetPinIntSel(PORTA, 12, PORT_INT_FALLING_EDGE);
+	PINS_DRV_ClearPinIntFlagCmd(PORTA, 12);
+	PINS_DRV_ClearPortIntFlagCmd(PORTA);
+	//enable the system level IRQ for portE and portA
 	INT_SYS_EnableIRQ(PORTE_IRQn);
+	INT_SYS_EnableIRQ(PORTA_IRQn);
 
 	//Disable the Systick timer so the MCU does not wake up in a short time
 	/* Stop and clear the SysTick. */
@@ -274,10 +253,14 @@ void GoToSleep(void)
 // a high to low transition on CAN receive pin
 	retV = POWER_SYS_SetMode(VLPS, POWER_MANAGER_POLICY_AGREEMENT);
 
-	//This is setting the CAN pin back to be used for CAN
+	//This is setting the CAN pin back to be used for CAN1
 	PORTE->PCR[4] = temp3;
 	PINS_DRV_ClearPinIntFlagCmd(PORTE, 4);
 	PINS_DRV_ClearPortIntFlagCmd(PORTE);
+	//This is setting the CAN pin back to be used for CAN2
+	PORTA->PCR[12] = temp4;
+	PINS_DRV_ClearPinIntFlagCmd(PORTA, 12);
+	PINS_DRV_ClearPortIntFlagCmd(PORTA);
 
 	//This pulls the CAN Transceivers out of standby
 	PINS_DRV_WritePin(PTE, 3, 0);
@@ -348,7 +331,7 @@ AppStatusTypeDef CAN1_Init(void)
 	MCALstatus = FLEXCAN_DRV_Init(CAN_INST_1, &canCom1_State, &canCom1_InitConfig0);
 
     INT_SYS_InstallHandler(PORTE_IRQn, SleepISR, (isr_t *)0);
-
+    INT_SYS_InstallHandler(PORTA_IRQn, SleepISR2, (isr_t *)0);
 
     /* Create the one shot timer, storing the handle to the created timer in xOneShotTimer. */
     xOneShotTimer = xTimerCreate(
@@ -543,6 +526,7 @@ void CAN1_RecieveMessage(void * parameters)
 
 	canMessageType messageStruct;
 	flexcan_msgbuff_t recievedData;
+	const static flexcan_msgbuff_t emptyData = {0};
 	uint8_t bitFieldValue;
 
 /***************************************************
@@ -571,7 +555,9 @@ void CAN1_RecieveMessage(void * parameters)
 		}
 
 		WhoAmI = utillities_GetEcpBankId();
-
+#ifndef FLASHLOADER
+		recievedData = emptyData;
+#endif
 /* Start receive data after a Rx FIFO interrupt occurs */
 		FLEXCAN_DRV_RxFifo(CAN_INST_1, &recievedData);
 
