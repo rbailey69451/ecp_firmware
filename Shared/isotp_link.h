@@ -22,6 +22,7 @@
 #define ECP_C01_ID		0x14FF00DA					/*First status message that comes from the ECP*/
 #define ECP_C02_ID		0x14FF01DA					/*Second status message that comes from the ECP*/
 #define NM_ECP_ID		0x18FF80DA					/*NM that comes from the ECP*/
+#define DM1MSG			0x10FECADA
 
 /*
  * Arbitration IDs
@@ -75,10 +76,17 @@
 #define IMI_ID_00	0x10ffff00	//child 1
 #define IMI_ID_01	0x10ffff01	//child 2
 
+#define IMI_ID_10	0x10ffff10	//child 1
+#define IMI_ID_20	0x10ffff20	//child 1
+#define IMI_ID_11	0x10ffff11	//child 2
+#define IMI_ID_21	0x10ffff21	//child 2
+
 // IMI CAN messages to children
 #define IMI_ID_04	0x10ffff04	//child 1
 #define IMI_ID_05	0x10ffff05	//child 2
 
+#define IMI_ID_14	0x10ffff14	//child 1
+#define IMI_ID_15	0x10ffff15	//child 2
 
 // Bootloader CAN messages from children
 #define CHILD1_PARENT_ID	0x1affff00

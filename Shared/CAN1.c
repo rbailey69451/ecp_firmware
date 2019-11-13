@@ -45,6 +45,7 @@
 #define STATUS2_TX_MB 13 /*Status 2 Message Buffer*/
 #define STATUS3_TX_MB 14 /*Status 2 Message Buffer*/
 #define STATUS4_TX_MB 15 /*Status 2 Message Buffer*/
+#define STATUS5_TX_MB 16 /*Status 2 Message Buffer*/
 #define STATUS1_RX_MB 0	/*Status 1  Message Buffer*/
 
 #define mainONE_SHOT_TIMER_PERIOD pdMS_TO_TICKS( 5000 )
@@ -85,7 +86,7 @@ pins_channel_type_t temp2;
 uint8_t intcounter,beenhere1,beenhere2,beenhere3;
 
 status_t MCALstatus;
-flexcan_data_info_t statData1, statData2, statData3, statData4;
+flexcan_data_info_t statData1, statData2, statData3, statData4, statData5;
 uint8_t payload1[8], payload2[8], payload3[8];
 
 uint16_t	dtc_odometer;
@@ -330,6 +331,13 @@ AppStatusTypeDef CAN1_Init(void)
     statData4.fd_padding = 0;
     statData4.is_remote = false;
     statData4.msg_id_type = FLEXCAN_MSG_ID_EXT;
+
+    statData5.data_length = 8;
+    statData5.enable_brs = false;
+    statData5.fd_enable = false;
+    statData5.fd_padding = 0;
+    statData5.is_remote = false;
+    statData5.msg_id_type = FLEXCAN_MSG_ID_EXT;
 
     MCALstatus = FLEXCAN_DRV_ConfigTxMb(CAN_INST_1, STATUS1_TX_MB, &statData1, ECP_C01_ID);
     MCALstatus = FLEXCAN_DRV_ConfigTxMb(CAN_INST_1, STATUS2_TX_MB, &statData2, ECP_C02_ID);
@@ -814,8 +822,12 @@ void checkForValve(uint8_t bitFieldValue, controlTypeNames commandName)
 					}
 				} else
 				{
-					beenhere2++;
-					CAN2_SendChild2Message(controlMessage.Valve ,controlMessage.ValveDir);
+					if (valveCurrentStates[i].valveState != controlMessage.ValveDir)
+					{
+						beenhere2++;
+						CAN2_SendChild2Message(controlMessage.Valve ,controlMessage.ValveDir);
+					}
+
 				}
 
 
@@ -915,6 +927,10 @@ void initVEPS()
 void CAN1_SendStatus(void * argument)
 {
 
+	uint8_t	ii=0;
+	uint8_t payloadChild[8];
+	status_t result= STATUS_BUSY;
+
 	//while the condition is true, perform these tasks.
 
 	while(1)
@@ -979,12 +995,40 @@ void CAN1_SendStatus(void * argument)
 			(uint8_t*)&epc_c01.data);
 
 		/*send ECP_C02 message*/
-		FLEXCAN_DRV_Send(
-			CAN_INST_1,
-			STATUS2_TX_MB,
-		    &statData2,
-		    ECP_C02_ID,
-			(uint8_t*)&epc_c02.data);
+		ii=0;
+		result = STATUS_BUSY;
+		while((result == STATUS_BUSY) && (ii < 200))
+		{
+				result = FLEXCAN_DRV_Send(CAN_INST_1,STATUS2_TX_MB,&statData2,ECP_C02_ID,(uint8_t*)&epc_c02.data);
+				ii=ii+1;
+		}
+		ii=0;
+		i++;
+		if (i>9)
+		{
+			result = STATUS_BUSY;
+			i=0;
+			/*send DM1 message*/
+			payloadChild[0] = 0;
+			payloadChild[1] = 0xff;
+			payloadChild[2] = ChronoStackRAM[i].DTCLowByte;
+			payloadChild[3] = ChronoStackRAM[i].DTCMiddleByte;
+			payloadChild[4] = ChronoStackRAM[i].DTCHighByte;
+			payloadChild[5] = ChronoStackRAM[i].FrequencyCounter;
+			payloadChild[6] = 0;
+			payloadChild[7] = 0;
+			while((result == STATUS_BUSY) && (ii < 200))
+			{
+					result = 			FLEXCAN_DRV_Send(
+							CAN_INST_1,
+							STATUS2_TX_MB,
+						    &statData4,
+							DM1MSG,
+							payloadChild);
+					ii=ii+1;
+			}
+
+		}
 		}
 //	Wait for 100ms ish to send next status messages
 		vTaskDelay(STATUS1_CYCLE_TIME);

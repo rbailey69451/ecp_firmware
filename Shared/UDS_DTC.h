@@ -10,11 +10,12 @@
 
 #include <stdbool.h>
 #include <stdint.h>
-
+#include "utilities.h"
 
 /*Function List*/
 void boardTestStatus(bool pass);
 void valveTestStatus(bool pass, uint8_t valve);
+void boardTestStatusChild(WhatAmI_states WhoAmI, bool pass);
 void UDS_DTC_Init();
 uint8_t	Get_Valve_Record(uint32_t ValveDTC);
 void AddToChronoStackRAM(int8_t DTCRecordNum);

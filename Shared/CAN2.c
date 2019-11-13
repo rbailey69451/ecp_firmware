@@ -26,6 +26,7 @@
 #include "ECP_UDS.h"
 #include "utilities.h"
 #include "isotp_link.h"
+#include "UDS_DTC.h"
 
 /*--Defines--*/
 
@@ -235,6 +236,36 @@ void CAN2_Rec_Init(void)
 					.isRemoteFrame = 0U,
 					.isExtendedFrame = true,
 					.id = PARENT_CHILD2_ID
+			},
+			{
+					.isRemoteFrame = 0U,
+					.isExtendedFrame = true,
+					.id = IMI_ID_10
+			},
+			{
+					.isRemoteFrame = 0U,
+					.isExtendedFrame = true,
+					.id = IMI_ID_11
+			},
+			{
+					.isRemoteFrame = 0U,
+					.isExtendedFrame = true,
+					.id = IMI_ID_14
+			},
+			{
+					.isRemoteFrame = 0U,
+					.isExtendedFrame = true,
+					.id = IMI_ID_15
+			},
+			{
+					.isRemoteFrame = 0U,
+					.isExtendedFrame = true,
+					.id = IMI_ID_20
+			},
+			{
+					.isRemoteFrame = 0U,
+					.isExtendedFrame = true,
+					.id = IMI_ID_21
 			}
 
 	};
@@ -336,6 +367,22 @@ void CAN2_RecieveMessage(void * parameters)
 		{
 			valveCurrentStates[recievedData.data[0]+12].valveState = recievedData.data[1];
 		}
+		else if(messageStruct.messageID == IMI_ID_10 && WhoAmI == main_ecp)
+		{
+			valveTestStatus(recievedData.data[0], recievedData.data[1]+6);
+		}
+		else if(messageStruct.messageID == IMI_ID_11 && WhoAmI == main_ecp)
+		{
+			valveTestStatus(recievedData.data[0], recievedData.data[1]+12);
+		}
+		else if(messageStruct.messageID == IMI_ID_20 && WhoAmI == main_ecp)
+		{
+			boardTestStatusChild(child1, recievedData.data[0]);
+		}
+		else if(messageStruct.messageID == IMI_ID_21 && WhoAmI == main_ecp)
+		{
+			boardTestStatusChild(child2, recievedData.data[0]);
+		}
 		//A value of zero allows another task to run, but will come back to this one the others are done.
 		vTaskDelay(2);
 	}
@@ -355,6 +402,20 @@ void CAN2_SendChild1Message(uint8_t ValveID , uint8_t ValveDirection)
 				i=i+1;
 		}
 }
+/*send child 1 DTC message*/
+void CAN2_SendChild1DTCMessage(bool pass, uint8_t valve)
+{
+	uint8_t	payloadChild[8],i;
+	status_t result= STATUS_BUSY;
+	payloadChild[0] = pass;
+	payloadChild[1] = valve;
+		i=0;
+		while((result == STATUS_BUSY) && (i < 200))
+		{
+				result = FLEXCAN_DRV_Send(CAN_INST_2,STATUS1_TX_MB,&CstatData1,IMI_ID_14,payloadChild);
+				i=i+1;
+		}
+}
 /*send child 2 message*/
 void CAN2_SendChild2Message(uint8_t ValveID , uint8_t ValveDirection)
 {
@@ -366,6 +427,20 @@ void CAN2_SendChild2Message(uint8_t ValveID , uint8_t ValveDirection)
 		while((result == STATUS_BUSY) && (i < 200))
 		{
 				result = FLEXCAN_DRV_Send(CAN_INST_2,STATUS1_TX_MB,&CstatData1,IMI_ID_05,payloadChild);
+				i=i+1;
+		}
+}
+/*send child 2 DTC message*/
+void CAN2_SendChild2DTCMessage(bool pass, uint8_t valve)
+{
+	uint8_t	payloadChild[8],i;
+	status_t result= STATUS_BUSY;
+	payloadChild[0] = pass;
+	payloadChild[1] = valve;
+		i=0;
+		while((result == STATUS_BUSY) && (i < 200))
+		{
+				result = FLEXCAN_DRV_Send(CAN_INST_2,STATUS1_TX_MB,&CstatData1,IMI_ID_15,payloadChild);
 				i=i+1;
 		}
 }
@@ -382,7 +457,33 @@ void CAN2_SendParentFromChild1Message(uint8_t ValveID , uint8_t ValveState)
 				i=i+1;
 		}
 }
-/*send child 1 to parent message*/
+/*send child 1 to parent DTC message*/
+void CAN2_SendParentFromChild1DTCMessage(bool pass, uint8_t valve)
+{
+	uint8_t	payloadChild[8],i;
+	status_t result= STATUS_BUSY;
+	payloadChild[0] = pass;
+	payloadChild[1] = valve;
+		while(result == STATUS_BUSY)
+		{
+				result = FLEXCAN_DRV_Send(CAN_INST_2,STATUS1_TX_MB,&CstatData1,IMI_ID_10,payloadChild);
+				i=i+1;
+		}
+}
+
+/*send child 1 to parent DTC message*/
+void CAN2_SendParentFromChild1DTC1Message(bool pass)
+{
+	uint8_t	payloadChild[8],i;
+	status_t result= STATUS_BUSY;
+	payloadChild[0] = pass;
+		while(result == STATUS_BUSY)
+		{
+				result = FLEXCAN_DRV_Send(CAN_INST_2,STATUS1_TX_MB,&CstatData1,IMI_ID_20,payloadChild);
+				i=i+1;
+		}
+}
+/*send child 2 to parent message*/
 void CAN2_SendParentFromChild2Message(uint8_t ValveID , uint8_t ValveState)
 {
 	uint8_t	payloadChild[8],i;
@@ -395,7 +496,31 @@ void CAN2_SendParentFromChild2Message(uint8_t ValveID , uint8_t ValveState)
 				i=i+1;
 		}
 }
-
+/*send child 2 to parent DTC message*/
+void CAN2_SendParentFromChild2DTCMessage(bool pass, uint8_t valve)
+{
+	uint8_t	payloadChild[8],i;
+	status_t result= STATUS_BUSY;
+	payloadChild[0] = pass;
+	payloadChild[1] = valve;
+		while(result == STATUS_BUSY)
+		{
+				result = FLEXCAN_DRV_Send(CAN_INST_2,STATUS1_TX_MB,&CstatData1,IMI_ID_11,payloadChild);
+				i=i+1;
+		}
+}
+/*send child 2 to parent DTC message*/
+void CAN2_SendParentFromChild2DTC1Message(bool pass)
+{
+	uint8_t	payloadChild[8],i;
+	status_t result= STATUS_BUSY;
+	payloadChild[0] = pass;
+		while(result == STATUS_BUSY)
+		{
+				result = FLEXCAN_DRV_Send(CAN_INST_2,STATUS1_TX_MB,&CstatData1,IMI_ID_21,payloadChild);
+				i=i+1;
+		}
+}
 /*
  * Task: CAN2_SendStatus
  * Input: 	vTaskCreate argument

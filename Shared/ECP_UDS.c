@@ -1930,7 +1930,7 @@ void PositiveResponseMessageReportExtendedDataRecordByDTCNumber(uint8_t* DTCRAMR
 	buf[0]= 0x59;
 	buf[1]= 6;
 	memcpy(&buf[2],DTCRAMReportRecordPtr,11);
-	payload_size = 13;
+	payload_size = 14;
 	ret = isotp_send_ts(mySendLink, buf, payload_size);
 	UDS_ReturnIsotpLinkSendBuf( mySendLink);
 }
