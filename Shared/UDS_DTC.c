@@ -352,6 +352,8 @@ void valveTestStatus(bool pass, uint8_t valve)
 	uint8_t	record;
 	uint32_t ValveDTC;
 	WhoAmI = utillities_GetEcpBankId();
+	uint8_t solenoidMap[SOLENOID_MAP_SIZE];
+	ConfigSettings_GetSolenoidMap(solenoidMap);
 	if (WhoAmI == child1)
 	{
 		CAN2_SendParentFromChild1DTCMessage(pass, valve);
@@ -362,35 +364,39 @@ void valveTestStatus(bool pass, uint8_t valve)
 	}
 	else
 	{
-		ValveDTC = ValveDTCMapping[valve];
-		record = Get_Valve_Record(ValveDTC);
-		if (record <21)
+		if (solenoidMap[valve] != NONE)
 		{
-			if (DTCRAMRecord[record].DTCStatus.values.TestFailed == 0 && ((uint8_t) !pass) == 1 && DTCRAMRecord[record].FrequencyCounter == 0)
+			ValveDTC = ValveDTCMapping[valve];
+			record = Get_Valve_Record(ValveDTC);
+			if (record <21)
 			{
-				DTCRAMRecord[record].OriginalOdometerValue=dtc_odometer;
-				DTCRAMRecord[record].MostRecentOdometerValue=dtc_odometer;
-			}
+				if (DTCRAMRecord[record].DTCStatus.values.TestFailed == 0 && ((uint8_t) !pass) == 1 && DTCRAMRecord[record].FrequencyCounter == 0)
+				{
+					DTCRAMRecord[record].OriginalOdometerValue=dtc_odometer;
+					DTCRAMRecord[record].MostRecentOdometerValue=dtc_odometer;
+				}
 
-			if (DTCRAMRecord[record].DTCStatus.values.TestFailed == 0 && ((uint8_t) !pass) == 1)
-			{
-				DTCRAMRecord[record].FrequencyCounter++;
-				DTCRAMRecord[record].MostRecentOdometerValue=dtc_odometer;
-			}
+				if (DTCRAMRecord[record].DTCStatus.values.TestFailed == 0 && ((uint8_t) !pass) == 1)
+				{
+					DTCRAMRecord[record].FrequencyCounter++;
+					DTCRAMRecord[record].MostRecentOdometerValue=dtc_odometer;
+				}
 
-			DTCRAMRecord[record].DTCStatus.values.TestFailedThisOperationCycle = DTCRAMRecord[0].DTCStatus.values.TestFailedThisOperationCycle | (uint8_t) !pass;
-			DTCRAMRecord[record].DTCStatus.values.ConfirmedDTC = DTCRAMRecord[0].DTCStatus.values.ConfirmedDTC | (uint8_t) !pass;
-			DTCRAMRecord[record].DTCStatus.values.TestNotCompletedSinceLastClear = 0;
-			DTCRAMRecord[record].DTCStatus.values.TestFailedSinceLastClear = DTCRAMRecord[0].DTCStatus.values.TestFailedSinceLastClear | (uint8_t) !pass;
-			DTCRAMRecord[record].DTCStatus.values.TestNotCompletedThisOperationCycle = 0;
-			DTCRAMRecord[record].EnhancedDTCInformation.values.ExternalTesterPresentFlag = TesterPresentStat;
+				DTCRAMRecord[record].DTCStatus.values.TestFailedThisOperationCycle = DTCRAMRecord[0].DTCStatus.values.TestFailedThisOperationCycle | (uint8_t) !pass;
+				DTCRAMRecord[record].DTCStatus.values.ConfirmedDTC = DTCRAMRecord[0].DTCStatus.values.ConfirmedDTC | (uint8_t) !pass;
+				DTCRAMRecord[record].DTCStatus.values.TestNotCompletedSinceLastClear = 0;
+				DTCRAMRecord[record].DTCStatus.values.TestFailedSinceLastClear = DTCRAMRecord[0].DTCStatus.values.TestFailedSinceLastClear | (uint8_t) !pass;
+				DTCRAMRecord[record].DTCStatus.values.TestNotCompletedThisOperationCycle = 0;
+				DTCRAMRecord[record].EnhancedDTCInformation.values.ExternalTesterPresentFlag = TesterPresentStat;
 
-			if (DTCRAMRecord[record].DTCStatus.values.TestFailed != !pass)
-			{
-				DTCRAMRecord[record].DTCStatus.values.TestFailed = (uint8_t) !pass;
-				AddToChronoStackRAM(record);
+				if (DTCRAMRecord[record].DTCStatus.values.TestFailed != !pass)
+				{
+					DTCRAMRecord[record].DTCStatus.values.TestFailed = (uint8_t) !pass;
+					AddToChronoStackRAM(record);
+				}
 			}
 		}
+
 	}
 
 }
