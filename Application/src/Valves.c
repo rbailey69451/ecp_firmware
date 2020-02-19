@@ -163,6 +163,10 @@ void clearPWMDirections()
  */
 void valveTransition(void * parameters)
 {
+	uint8_t	ValveCount = 0;
+	ValveStateTypeDef ValveDir;
+	ValveIdTypeDef Valve;
+
 	for ( ;; )
 	{
 
@@ -180,8 +184,14 @@ void valveTransition(void * parameters)
 			BaseType_t recieved = xQueueReceive( xQueue1, &valveMessage, pdMS_TO_TICKS(1) );
 			if(recieved == pdPASS)
 			{
-				ValveStateTypeDef ValveDir = valveMessage.ValveDir;
-				ValveIdTypeDef Valve = valveMessage.Valve;
+				ValveDir = valveMessage.ValveDir;
+				Valve = valveMessage.Valve;
+			} else {
+				ValveDir = valveCurrentStates[ValveCount].valveState;
+				Valve = ValveCount;
+				ValveCount++;
+				if (ValveCount == 6) ValveCount=0;
+			}
 
 				//set the transition flags
 				valveTransitionCheck.valveIndex = Valve;
@@ -219,7 +229,6 @@ void valveTransition(void * parameters)
 					valveTransitionCheck.isTransitioning = false;
 				}
 
-			}
 		}
 		else
 		{

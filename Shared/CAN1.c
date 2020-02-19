@@ -85,7 +85,7 @@ pins_channel_type_t temp2;
 uint8_t intcounter,beenhere1,beenhere2,beenhere3;
 
 status_t MCALstatus;
-flexcan_data_info_t statData1, statData2, statData3, statData4, statData5;
+flexcan_data_info_t statData1, statData2, statData3, statData4, statData5, statData6;
 uint8_t payload1[8], payload2[8], payload3[8];
 
 uint16_t	dtc_odometer;
@@ -108,7 +108,7 @@ void SleepISR(void)
     PINS_DRV_ClearPortIntFlagCmd(PORTE);
 
     //When the Wake on pin ISR happens we just clear the IRQ
-    //The code will than excute directly after the _WFI call that put the MCU to sleep.
+    //The code will than execute directly after the _WFI call that put the MCU to sleep.
     //The wake up code should all be handled back in that functoin and not in this ISR.
 }
 void SleepISR2(void)
@@ -322,6 +322,13 @@ AppStatusTypeDef CAN1_Init(void)
     statData5.is_remote = false;
     statData5.msg_id_type = FLEXCAN_MSG_ID_EXT;
 
+    statData5.data_length = 8;
+    statData5.enable_brs = false;
+    statData5.fd_enable = false;
+    statData5.fd_padding = 0;
+    statData5.is_remote = false;
+    statData5.msg_id_type = FLEXCAN_MSG_ID_EXT;
+
     MCALstatus = FLEXCAN_DRV_ConfigTxMb(CAN_INST_1, STATUS1_TX_MB, &statData1, ECP_C01_ID);
     MCALstatus = FLEXCAN_DRV_ConfigTxMb(CAN_INST_1, STATUS2_TX_MB, &statData2, ECP_C02_ID);
     MCALstatus = FLEXCAN_DRV_ConfigTxMb(CAN_INST_1, STATUS3_TX_MB, &statData3, PhyCanRspID);
@@ -392,6 +399,11 @@ void CAN1_Rec_Init(void)
 					.isRemoteFrame = 0U,
 					.isExtendedFrame = true,
 					.id = XMC_C12_ID
+			},
+			{
+					.isRemoteFrame = 0U,
+					.isExtendedFrame = true,
+					.id = XMC_C14_ID
 			},
 			{
 					.isRemoteFrame = 0U,
@@ -604,8 +616,8 @@ void CAN1_RecieveMessage(void * parameters)
 			checkForValve(bitFieldValue, DiffLkRA1_Sol_Cmd_SCA);
 			bitFieldValue = messageStruct.data.data32_64bits.sca_c23_ar.values.DiffLkIAR_Sol_Cmd_SCA;
 			checkForValve(bitFieldValue, DiffLkIAR_Sol_Cmd_SCA);
-			bitFieldValue = messageStruct.data.data32_64bits.sca_c23_ar.values.DiffLkIAF_Sol_Cmd_SCA;
-			checkForValve(bitFieldValue, DiffLkIAF_Sol_Cmd_SCA);
+			bitFieldValue = messageStruct.data.data32_64bits.sca_c23_ar.values.DiffLkIAR2_Sol_Cmd_SCA;
+			checkForValve(bitFieldValue, DiffLkIAR2_Sol_Cmd_SCA);
 			bitFieldValue = messageStruct.data.data32_64bits.sca_c23_ar.values.AirSldFthWhlSol_Cmd_SCA;
 			checkForValve(bitFieldValue, AirSldFthWhlSol_Cmd_SCA);
 			bitFieldValue = messageStruct.data.data32_64bits.sca_c23_ar.values.ActvLubMgmtSol_Cmd_SCA;
@@ -639,16 +651,7 @@ void CAN1_RecieveMessage(void * parameters)
 #ifndef FLASHLOADER
 			bitFieldValue = messageStruct.data.data0_32bits.xmc_c12.values.TwoSpdAxleSol_Cmd_XMC;
 			checkForValve(bitFieldValue, TwoSpdAxleSol_Cmd_XMC);
-			bitFieldValue = messageStruct.data.data0_32bits.xmc_c12.values.TGB_FA_PrtSol_Cmd_XMC;
-			checkForValve(bitFieldValue, TGB_FA_PrtSol_Cmd_XMC);
-			bitFieldValue = messageStruct.data.data0_32bits.xmc_c12.values.TGB_RA_PrtSol_Cmd_XMC;
-			checkForValve(bitFieldValue, TGB_RA_PrtSol_Cmd_XMC);
-			bitFieldValue = messageStruct.data.data0_32bits.xmc_c12.values.TGB_HiRngPrtSol_Cmd_XMC;
-			checkForValve(bitFieldValue, TGB_HiRngPrtSol_Cmd_XMC);
-			bitFieldValue = messageStruct.data.data0_32bits.xmc_c12.values.TGB_LoRngPrtSol_Cmd_XMC;
-			checkForValve(bitFieldValue, TGB_LoRngPrtSol_Cmd_XMC);
-			bitFieldValue = messageStruct.data.data0_32bits.xmc_c12.values.TGB_NeuRngPrtSol_Cmd_XMC;
-			checkForValve(bitFieldValue, TGB_NeuRngPrtSol_Cmd_XMC);
+
 			bitFieldValue = messageStruct.data.data0_32bits.xmc_c12.values.TGB_FA_Sol_Cmd_XMC;
 			checkForValve(bitFieldValue, TGB_FA_Sol_Cmd_XMC);
 			//start bits 32 - 64
@@ -680,6 +683,14 @@ void CAN1_RecieveMessage(void * parameters)
 			checkForValve(bitFieldValue, AuxTxHiPrtSol_Cmd_XMC);
 			bitFieldValue = messageStruct.data.data32_64bits.xmc_c12.values.SnowDoorSol_Rq;
 			checkForValve(bitFieldValue, SnowDoorSol_Rq);
+#endif
+		}
+		else if(messageStruct.messageID == XMC_C14_ID)
+		{
+#ifndef FLASHLOADER
+			bitFieldValue = messageStruct.data.data32_64bits.xmc_c14.values.TwoSpdAxleSol_Rear_Cmd_XMC;
+			checkForValve(bitFieldValue, TwoSpdAxleSol_Rear_Cmd_XMC);
+
 #endif
 		}
 		//We want all NM messageID's
@@ -971,6 +982,7 @@ void CAN1_SendStatus(void * argument)
 		epc_c02.data.data0_32bits.ecpcan2.values.OptAirSol2_Stat_ECP = get_status(OptAirSol2_Stat_ECP );
 		epc_c02.data.data0_32bits.ecpcan2.values.SnowDoorEngmnt_Stat_ECP = get_status(SnowDoorEngmnt_Stat_ECP );
 
+		epc_c03.data.data0_32bits.ecpcan3.values.TwoSpdAxleSol_Rear_Stat_ECP = get_status(TwoSpdAxleSol_Rear_Stat_ECP );
 
 		/*send ECP_C01 message*/
 		FLEXCAN_DRV_Send(
@@ -986,6 +998,13 @@ void CAN1_SendStatus(void * argument)
 		while((result == STATUS_BUSY) && (ii < 200))
 		{
 				result = FLEXCAN_DRV_Send(CAN_INST_1,STATUS2_TX_MB,&statData2,ECP_C02_ID,(uint8_t*)&epc_c02.data);
+				ii=ii+1;
+		}
+		ii=0;
+		result = STATUS_BUSY;
+		while((result == STATUS_BUSY) && (ii < 200))
+		{
+				result = FLEXCAN_DRV_Send(CAN_INST_1,STATUS2_TX_MB,&statData2,ECP_C03_ID,(uint8_t*)&epc_c03.data);
 				ii=ii+1;
 		}
 		ii=0;
