@@ -1,0 +1,101 @@
+/*@!Encoding:1252*/
+includes
+{
+  
+}
+
+variables
+{
+  message SCA_C23_AR control;
+  mstimer controlTimer;
+  msTimer cycleTimer1;
+  long messageRate = 200;
+  float currentCycle = 0;
+  double propA_timecheck = 0;
+  byte go = 0;
+  int state = 0;
+}
+
+on start
+{
+  openPanel("CyclerPanel");
+  control.byte(0) = 0x07;
+  control.byte(1) = 0;
+  control.byte(2) = 0;
+  control.byte(3) = 0;
+  control.byte(4) = 0;
+  control.byte(5) = 0;
+  control.byte(6) = 0xF0;
+  control.byte(7) = 0x0F;
+  
+  setTimer(controlTimer, messageRate);
+  @CycleLimit = 50000;
+  setTimer(cycleTimer1, @CycleTime); 
+
+}
+
+
+on timer controlTimer
+{
+  sendControl();
+  
+  setTimer(controlTimer, messageRate);
+}
+
+on message ECP_C02
+{
+  float temp, diff;
+  temp = timeNow();
+  diff = (temp - propA_timecheck)/100; //time in ms
+  
+  if (diff > 150)
+  {
+   write("PropA message dropped or delayed. Time difference is %fl ms, time is %fl ms", diff, temp);
+  }
+  propA_timecheck = temp;
+}
+
+sendControl()
+{
+  //this is an area to do ceck sum and counter if needed
+     
+  //output(control);
+}
+
+on timer cycleTimer1
+{
+  if ((currentCycle <= @CycleLimit) && @startstop)
+  {
+    if(control.byte(2) == 0x00)
+    {
+      control.byte(0) = 0x07;
+      control.byte(1) = 0x50;
+      control.byte(2) = 0x55;
+      control.byte(3) = 0x55;
+      control.byte(4) = 0x55;
+      control.byte(5) = 0x55;
+      control.byte(6) = 0xF5;
+      control.byte(7) = 0x0F;
+      output(control);
+    }
+    else
+    {
+      control.byte(0) = 0x07;
+      control.byte(1) = 0;
+      control.byte(2) = 0;
+      control.byte(3) = 0;
+      control.byte(4) = 0;
+      control.byte(5) = 0;
+      control.byte(6) = 0xF0;
+      control.byte(7) = 0x0F;
+      output(control);
+      currentCycle++;
+      @cycleCount = currentCycle;
+    }
+  }
+
+  if (@CycleTime < 600){
+    @CycleTime == 600;
+  }
+  setTimer(cycleTimer1, @CycleTime);
+}
