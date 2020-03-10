@@ -345,6 +345,8 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 				case HardResetPPR:
 					// change to default session per FLASH-992
 					// 10747 section 8.1.3.1 - ECU starts in Default after power up (Hard reset)
+
+
 					ConfigSettings_SetSessionControl(DefaultSession);
 
 					ConfigSettings_SetReasonForRestart(RestartReason_ECUReset_HardReset);
