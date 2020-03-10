@@ -1098,8 +1098,10 @@ int SendUdsMessageCAN1(const uint32_t arbitration_id,
 
 {
 	uint32_t arbitration_id_local;
+	uint8_t	SenderId_UDS1;
+	SenderId_UDS1 = (arbitration_id & 0x000000ff);
 	arbitration_id_local = arbitration_id & 0xffff0000;
-	arbitration_id_local = arbitration_id_local | SenderId_UDS<<8 | 0xDA;
+	arbitration_id_local = arbitration_id_local | SenderId_UDS1<<8 | 0xDA;
 
 	return FLEXCAN_DRV_Send(
 			CAN_INST_1,
