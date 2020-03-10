@@ -10,8 +10,8 @@
 
 #define VERSION_NUMBER 					2
 #define MIN_HARDWARE_VERSION_SUPPORTED 	2
-#define BUILD_YEAR 						19
-#define BUILD_WEEK 						46
+#define BUILD_YEAR 						20
+#define BUILD_WEEK 						11
 #define BUILD_PATCH_NUMBER 				1
 
 /* this is what DTNA/DIAMLER uses as a verison number: */
