@@ -280,7 +280,7 @@ AppStatusTypeDef CAN1_Init(void)
 {
 	AppStatusTypeDef AppStatus = APP_OK;
 	status_t MCALstatus;
-
+	SenderId_UDS=0xf1;
 	dtc_odometer = 0x0FFFF;
 
 	beenhere1 = 0;
@@ -510,6 +510,7 @@ void CAN1_Rec_Init(void)
 
 	FLEXCAN_DRV_SetRxMaskType(CAN_INST_1,FLEXCAN_RX_MASK_INDIVIDUAL );
 	ret = FLEXCAN_DRV_SetRxIndividualMask(CAN_INST_1, FLEXCAN_MSG_ID_EXT , 6 , 0x1FFFFF00);
+	ret = FLEXCAN_DRV_SetRxIndividualMask(CAN_INST_1, FLEXCAN_MSG_ID_EXT , 1 , 0x1FFFff00);
 	backdoor=0;
 }
 
@@ -746,8 +747,10 @@ void CAN1_RecieveMessage(void * parameters)
 		{
 			isotp_on_can_message_ts(&g_funclink, (uint8_t*)&recievedData.data, 8);
 		}
-		else if(messageStruct.messageID == PhyCanReqID)
+		else if((messageStruct.messageID & 0xffffff00) == (PhyCanReqID & 0xffffff00))
 		{
+			SenderId_UDS = (messageStruct.messageID & 0x000000ff);
+
 			isotp_on_can_message_ts(&g_phylink, (uint8_t*)&recievedData.data, 8);
 		}
 
@@ -1092,12 +1095,17 @@ int SendNmMessage(uint8_t MmMode , uint8_t DestinationID, uint8_t OpCodePt2)
 
 int SendUdsMessageCAN1(const uint32_t arbitration_id,
 		 const uint8_t* data, const uint8_t size)
+
 {
+	uint32_t arbitration_id_local;
+	arbitration_id_local = arbitration_id & 0xffff0000;
+	arbitration_id_local = arbitration_id_local | SenderId_UDS<<8 | 0xDA;
+
 	return FLEXCAN_DRV_Send(
 			CAN_INST_1,
 			STATUS3_TX_MB,
 			&statData3,
-			arbitration_id,
+			arbitration_id_local,
 			data);
 }
 

@@ -345,6 +345,8 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 				case HardResetPPR:
 					// change to default session per FLASH-992
 					// 10747 section 8.1.3.1 - ECU starts in Default after power up (Hard reset)
+
+
 					ConfigSettings_SetSessionControl(DefaultSession);
 
 					ConfigSettings_SetReasonForRestart(RestartReason_ECUReset_HardReset);
@@ -748,19 +750,23 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 					case ECUSerialNumber:
 					{
 						//Get the lower useful half of the UUID
+						uint32_t highUUID = SIM->UIDH;
+						uint32_t midHighUUID = SIM->UIDMH;
 						uint32_t midLowUUID = SIM->UIDML;
 						uint32_t lowUUID = SIM->UIDL;
+						uint32_t xorHighUUID = highUUID ^ midHighUUID;
+						uint32_t xorLowUUID = lowUUID ^ midLowUUID;
 						uint8_t ECUSN[10];
 						ECUSN[0] = 0x00;
-						ECUSN[1] = 0x00;
-						ECUSN[2] = (midLowUUID >> 24) & 0xff;
-						ECUSN[3] = (midLowUUID >> 16) & 0xff;
-						ECUSN[4] = (midLowUUID >> 8) & 0xff;
-						ECUSN[5] = midLowUUID & 0xff;
-						ECUSN[6] = (lowUUID >> 24) & 0xff;
-						ECUSN[7] = (lowUUID >> 16) & 0xff;
-						ECUSN[8] = (lowUUID >> 8) & 0xff;
-						ECUSN[9] = lowUUID & 0xff;
+						ECUSN[1] = 0x01;
+						ECUSN[2] = (xorHighUUID >> 24) & 0xff;
+						ECUSN[3] = (xorHighUUID >> 16) & 0xff;
+						ECUSN[4] = (xorHighUUID >> 8) & 0xff;
+						ECUSN[5] = xorHighUUID & 0xff;
+						ECUSN[6] = (xorLowUUID >> 24) & 0xff;
+						ECUSN[7] = (xorLowUUID >> 16) & 0xff;
+						ECUSN[8] = (xorLowUUID >> 8) & 0xff;
+						ECUSN[9] = xorLowUUID & 0xff;
 						PositiveResponseMessageReadDataByIdentifier(DataIdentifier, ECUSN, 10);
 						break;
 					}
