@@ -51,7 +51,6 @@ typedef struct __attribute__ ((packed))
 	uint8_t	VINOriginal[VIN_SIZE];
 	uint8_t discreteMap[DISCRETE_MAP_SIZE];
 
-
 	/******** READ ME: ***********
 	 * In production Data should only be added to the end of the EEPROM To
 	 * avoid any and all failures of data being misaligned

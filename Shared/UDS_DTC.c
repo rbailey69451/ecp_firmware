@@ -36,7 +36,7 @@ DTCRecord	ChronoStackRAM[8];
 void DTCUpdateINGCounter(void)
 {
 	uint8_t i;
-	for (i=0; i<21; i++)
+	for (i=0; i<=20; i++)
 	{
 		if (DTCRAMRecord[i].DTCStatus.values.ConfirmedDTC == true &&
 				DTCRAMRecord[i].DTCStatus.values.TestFailed == false)
@@ -140,7 +140,7 @@ void DTC_ReadDTCInformation(const uint8_t data[], uint16_t size)
 	switch (data[1])
 	{
 		case DTCReportNumberOfDTCByStatusMask:
-			for (i=0; i<21; i++)
+			for (i=0; i<=20; i++)
 			{
 				if ((DTCRAMRecord[i].DTCStatus.data_reg & data[2]) != 0)
 						{
@@ -150,7 +150,7 @@ void DTC_ReadDTCInformation(const uint8_t data[], uint16_t size)
 			PositiveResponseMessageReportNumberOfDTCByStatusMask(data[2], DTC_count);
 			break;
 		case DTCReportDTCByStatusMask:
-			for (i=0; i<21; i++)
+			for (i=0; i<=20; i++)
 			{
 				if ((DTCRAMRecord[i].DTCStatus.data_reg & data[2]) != 0)
 					{
@@ -179,7 +179,7 @@ void DTC_ReadDTCInformation(const uint8_t data[], uint16_t size)
 			PositiveResponseMessageReportExtendedDataRecordByDTCNumber(&ChronoStackRAM[i].DTCHighByte);
 			break;
 		case DTCReportSupportedDTCs:
-			for (i=0; i<21; i++)
+			for (i=0; i<=20; i++)
 			{
 				DTCRAMReportRecord[DTC_count].DTCHighByte = DTCRAMRecord[i].DTCHighByte;
 				DTCRAMReportRecord[DTC_count].DTCLowByte = DTCRAMRecord[i].DTCLowByte;
@@ -368,7 +368,7 @@ void valveTestStatus(bool pass, uint8_t valve)
 		{
 			ValveDTC = ValveDTCMapping[valve];
 			record = Get_Valve_Record(ValveDTC);
-			if (record <21)
+			if (record <20)
 			{
 				if (DTCRAMRecord[record].DTCStatus.values.TestFailed == 0 && ((uint8_t) !pass) == 1 && DTCRAMRecord[record].FrequencyCounter == 0)
 				{

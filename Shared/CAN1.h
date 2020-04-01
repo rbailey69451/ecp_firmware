@@ -47,6 +47,11 @@ status_t MCALstatus,retV;
 //status_t ret;        /* Store the driver APIs return code */
 uint32_t address;
 uint32_t size;
+
+
+uint8_t	SenderId_UDS;
+uint8_t	ReeciverId_UDS;
+
 /* Declare a FLASH config struct which initialized by FlashInit, and will be used by all flash operations */
 flash_ssd_config_t flashSSDConfig;
 
