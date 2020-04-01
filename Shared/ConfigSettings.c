@@ -50,6 +50,7 @@ typedef struct __attribute__ ((packed))
 	uint8_t	VINCurrent[VIN_SIZE];
 	uint8_t	VINOriginal[VIN_SIZE];
 	uint8_t discreteMap[DISCRETE_MAP_SIZE];
+	uint8_t	Saved_SenderId_UDS;
 
 	/******** READ ME: ***********
 	 * In production Data should only be added to the end of the EEPROM To
@@ -420,6 +421,30 @@ void ConfigSettings_SetConfigFingerPrint(uint8_t * buffer)
 void ConfigSettings_GetConfigFingerPrint(uint8_t *buffer)
 {
 	memcpy(buffer, &EEPROMData.ConfigurationFingerPrint, sizeof(FingerPrint_t));
+}
+
+
+/**
+ * Access function for getting the "Saved_SenderId_UDS" variable
+ * which is stored in the EEPROM.
+ *
+ * @return current value of the variables in NVM.
+ */
+uint8_t ConfigSettings_GetSaved_SenderId_UDS()
+{
+	return (uint8_t)EEPROMData.Saved_SenderId_UDS;
+}
+
+/**
+ * Access function for storing the "Saved_SenderId_UDS" variable
+ * which is stored in the EEPROM/NVM.
+ *
+ * @param input - The input value to be stored in NVM.
+ */
+void ConfigSettings_SetSaved_SenderId_UDS(uint8_t input)
+{
+	EEPROMData.Saved_SenderId_UDS = (uint8_t)input;
+	writeEEPROM();
 }
 
 /* Private Function implementations */

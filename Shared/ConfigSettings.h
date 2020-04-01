@@ -119,6 +119,9 @@ void ConfigSettings_SetVINCurrent(uint8_t *);
 void setDefaults();
 void setDefaultsParameters();
 
+uint8_t ConfigSettings_GetSaved_SenderId_UDS();
+void ConfigSettings_SetSaved_SenderId_UDS(uint8_t input);
+
 uint8_t	backdoor;
 
 #endif /* CONFIGSETTINGS_H__ */

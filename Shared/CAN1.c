@@ -280,7 +280,7 @@ AppStatusTypeDef CAN1_Init(void)
 {
 	AppStatusTypeDef AppStatus = APP_OK;
 	status_t MCALstatus;
-	SenderId_UDS=0xf1;
+	SenderId_UDS=ConfigSettings_GetSaved_SenderId_UDS();
 	dtc_odometer = 0x0FFFF;
 
 	beenhere1 = 0;
