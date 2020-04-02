@@ -43,15 +43,15 @@
  */
 
 /* Write your local variable definition here */
-    status_t ret;        /* Store the driver APIs return code */
+status_t ret;        /* Store the driver APIs return code */
 //    uint32_t address;
 //    uint32_t size;
-    uint32_t failAddr;
-    uint32_t i,j;
-    TickType_t	temp1;
+uint32_t failAddr;
+uint32_t i,j;
+TickType_t	temp1;
 
-    void checkForValve_Child1(uint8_t, controlTypeNames );
-    void checkForValve_Child2(uint8_t, controlTypeNames );
+void checkForValve_Child1(uint8_t, controlTypeNames );
+void checkForValve_Child2(uint8_t, controlTypeNames );
 
 /* Data source for program operation */
 #define BUFFER_SIZE         0x100u          /* Size of data source */
@@ -87,51 +87,51 @@ AppStatusTypeDef CAN2_Init(void)
 	BaseType_t RTOSstatus;
 
 
-    CstatData1.data_length = 8;
-    CstatData1.enable_brs = false;
-    CstatData1.fd_enable = false;
-    CstatData1.fd_padding = 0;
-    CstatData1.is_remote = false;
-    CstatData1.msg_id_type = FLEXCAN_MSG_ID_EXT;
+	CstatData1.data_length = 8;
+	CstatData1.enable_brs = false;
+	CstatData1.fd_enable = false;
+	CstatData1.fd_padding = 0;
+	CstatData1.is_remote = false;
+	CstatData1.msg_id_type = FLEXCAN_MSG_ID_EXT;
 
-    CstatData2.data_length = 8;
-    CstatData2.enable_brs = false;
-    CstatData2.fd_enable = false;
-    CstatData2.fd_padding = 0;
-    CstatData2.is_remote = false;
-    CstatData2.msg_id_type = FLEXCAN_MSG_ID_EXT;
+	CstatData2.data_length = 8;
+	CstatData2.enable_brs = false;
+	CstatData2.fd_enable = false;
+	CstatData2.fd_padding = 0;
+	CstatData2.is_remote = false;
+	CstatData2.msg_id_type = FLEXCAN_MSG_ID_EXT;
 
-    CstatData3.data_length = 8;
-    CstatData3.enable_brs = false;
-    CstatData3.fd_enable = false;
-    CstatData3.fd_padding = 0;
-    CstatData3.is_remote = false;
-    CstatData3.msg_id_type = FLEXCAN_MSG_ID_EXT;
+	CstatData3.data_length = 8;
+	CstatData3.enable_brs = false;
+	CstatData3.fd_enable = false;
+	CstatData3.fd_padding = 0;
+	CstatData3.is_remote = false;
+	CstatData3.msg_id_type = FLEXCAN_MSG_ID_EXT;
 
-    CstatData4.data_length = 8;
-    CstatData4.enable_brs = false;
-    CstatData4.fd_enable = false;
-    CstatData4.fd_padding = 0;
-    CstatData4.is_remote = false;
-    CstatData4.msg_id_type = FLEXCAN_MSG_ID_EXT;
+	CstatData4.data_length = 8;
+	CstatData4.enable_brs = false;
+	CstatData4.fd_enable = false;
+	CstatData4.fd_padding = 0;
+	CstatData4.is_remote = false;
+	CstatData4.msg_id_type = FLEXCAN_MSG_ID_EXT;
 
 
-    MCALstatus = FLEXCAN_DRV_ConfigTxMb(CAN_INST_2, STATUS1_TX_MB, &CstatData1, IMI_ID_04);
-    MCALstatus = FLEXCAN_DRV_ConfigTxMb(CAN_INST_2, STATUS2_TX_MB, &CstatData2, IMI_ID_05);
-    MCALstatus = FLEXCAN_DRV_ConfigTxMb(CAN_INST_2, STATUS3_TX_MB, &CstatData3, PARENT_CHILD1_ID);
-    MCALstatus = FLEXCAN_DRV_ConfigTxMb(CAN_INST_2, STATUS4_TX_MB, &CstatData4, PARENT_CHILD2_ID);
+	MCALstatus = FLEXCAN_DRV_ConfigTxMb(CAN_INST_2, STATUS1_TX_MB, &CstatData1, IMI_ID_04);
+	MCALstatus = FLEXCAN_DRV_ConfigTxMb(CAN_INST_2, STATUS2_TX_MB, &CstatData2, IMI_ID_05);
+	MCALstatus = FLEXCAN_DRV_ConfigTxMb(CAN_INST_2, STATUS3_TX_MB, &CstatData3, PARENT_CHILD1_ID);
+	MCALstatus = FLEXCAN_DRV_ConfigTxMb(CAN_INST_2, STATUS4_TX_MB, &CstatData4, PARENT_CHILD2_ID);
 
 	/*init using NXP libraries*/
-	MCALstatus = FLEXCAN_DRV_Init(CAN_INST_2, &canCom2_State, &canCom2_InitConfig0);
+			MCALstatus = FLEXCAN_DRV_Init(CAN_INST_2, &canCom2_State, &canCom2_InitConfig0);
 
 
-	if(STATUS_SUCCESS != MCALstatus)
-	{
-		AppStatus = APP_ERROR;
-	}
-	CAN2_Rec_Init();
+			if(STATUS_SUCCESS != MCALstatus)
+			{
+				AppStatus = APP_ERROR;
+			}
+			CAN2_Rec_Init();
 
-	return AppStatus;
+			return AppStatus;
 }
 
 /*
@@ -246,18 +246,18 @@ void CAN2_RecieveMessage(void * parameters)
 	canMessageType messageStruct;
 	flexcan_msgbuff_t recievedData;
 	const static flexcan_msgbuff_t emptyData = {0};
-/***************************************************
-*			Start CODE
-*
-*			Initialize the CAN 1 interface for FIFO receive operation
-*
-**************************************************/
+	/***************************************************
+	 *			Start CODE
+	 *
+	 *			Initialize the CAN 1 interface for FIFO receive operation
+	 *
+	 **************************************************/
 
 
 
 	for( ;; )
 	{
-/*
+		/*
 		if (sleep_flag == SLEEPING)
 		{
 			xTimerStart(xOneShotTimer,0);
@@ -265,7 +265,7 @@ void CAN2_RecieveMessage(void * parameters)
 		}
 
 //		xTimerReset(xOneShotTimer2,0);
-*/
+		 */
 
 		WhoAmI = utillities_GetEcpBankId();
 
@@ -273,15 +273,15 @@ void CAN2_RecieveMessage(void * parameters)
 		recievedData = emptyData;
 #endif
 
-/* Start receive data after a Rx FIFO interrupt occurs */
+		/* Start receive data after a Rx FIFO interrupt occurs */
 		FLEXCAN_DRV_RxFifo(CAN_INST_2, &recievedData);
 
-/* Wait until the previous FlexCAN receive is completed */
+		/* Wait until the previous FlexCAN receive is completed */
 		while(FLEXCAN_DRV_GetTransferStatus(CAN_INST_2, STATUS1_RX_MB) == STATUS_BUSY);
 
-// copy data from CAN message to message structure for processing by the following code
+		// copy data from CAN message to message structure for processing by the following code
 		messageStruct.messageID = recievedData.msgId;
-// TODO: FIx length from hard define of 8
+		// TODO: FIx length from hard define of 8
 		memcpy (&messageStruct.data,&recievedData.data,8);
 
 
@@ -360,12 +360,12 @@ void CAN2_SendChild1Message(uint8_t ValveID , uint8_t ValveDirection)
 	status_t result= STATUS_BUSY;
 	payloadChild[0] = ValveID;
 	payloadChild[1] = ValveDirection;
-		i=0;
-		while((result == STATUS_BUSY) && (i < 200))
-		{
-				result = FLEXCAN_DRV_Send(CAN_INST_2,STATUS1_TX_MB,&CstatData1,IMI_ID_04,payloadChild);
-				i=i+1;
-		}
+	i=0;
+	while((result == STATUS_BUSY) && (i < 200))
+	{
+		result = FLEXCAN_DRV_Send(CAN_INST_2,STATUS1_TX_MB,&CstatData1,IMI_ID_04,payloadChild);
+		i=i+1;
+	}
 }
 /*send child 1 DTC message*/
 void CAN2_SendChild1DTCMessage(bool pass, uint8_t valve)
@@ -374,12 +374,12 @@ void CAN2_SendChild1DTCMessage(bool pass, uint8_t valve)
 	status_t result= STATUS_BUSY;
 	payloadChild[0] = pass;
 	payloadChild[1] = valve;
-		i=0;
-		while((result == STATUS_BUSY) && (i < 200))
-		{
-				result = FLEXCAN_DRV_Send(CAN_INST_2,STATUS1_TX_MB,&CstatData1,IMI_ID_14,payloadChild);
-				i=i+1;
-		}
+	i=0;
+	while((result == STATUS_BUSY) && (i < 200))
+	{
+		result = FLEXCAN_DRV_Send(CAN_INST_2,STATUS1_TX_MB,&CstatData1,IMI_ID_14,payloadChild);
+		i=i+1;
+	}
 }
 /*send child 2 message*/
 void CAN2_SendChild2Message(uint8_t ValveID , uint8_t ValveDirection)
@@ -388,12 +388,12 @@ void CAN2_SendChild2Message(uint8_t ValveID , uint8_t ValveDirection)
 	status_t result= STATUS_BUSY;
 	payloadChild[0] = ValveID;
 	payloadChild[1] = ValveDirection;
-		i=0;
-		while((result == STATUS_BUSY) && (i < 200))
-		{
-				result = FLEXCAN_DRV_Send(CAN_INST_2,STATUS1_TX_MB,&CstatData1,IMI_ID_05,payloadChild);
-				i=i+1;
-		}
+	i=0;
+	while((result == STATUS_BUSY) && (i < 200))
+	{
+		result = FLEXCAN_DRV_Send(CAN_INST_2,STATUS1_TX_MB,&CstatData1,IMI_ID_05,payloadChild);
+		i=i+1;
+	}
 }
 /*send child 2 DTC message*/
 void CAN2_SendChild2DTCMessage(bool pass, uint8_t valve)
@@ -402,12 +402,12 @@ void CAN2_SendChild2DTCMessage(bool pass, uint8_t valve)
 	status_t result= STATUS_BUSY;
 	payloadChild[0] = pass;
 	payloadChild[1] = valve;
-		i=0;
-		while((result == STATUS_BUSY) && (i < 200))
-		{
-				result = FLEXCAN_DRV_Send(CAN_INST_2,STATUS1_TX_MB,&CstatData1,IMI_ID_15,payloadChild);
-				i=i+1;
-		}
+	i=0;
+	while((result == STATUS_BUSY) && (i < 200))
+	{
+		result = FLEXCAN_DRV_Send(CAN_INST_2,STATUS1_TX_MB,&CstatData1,IMI_ID_15,payloadChild);
+		i=i+1;
+	}
 }
 /*send child 1 to parent message*/
 void CAN2_SendParentFromChild1Message(uint8_t ValveID , uint8_t ValveState)
@@ -416,11 +416,11 @@ void CAN2_SendParentFromChild1Message(uint8_t ValveID , uint8_t ValveState)
 	status_t result= STATUS_BUSY;
 	payloadChild[0] = ValveID;
 	payloadChild[1] = ValveState;
-		while((result == STATUS_BUSY) && (i < 200))
-		{
-				result = FLEXCAN_DRV_Send(CAN_INST_2,STATUS1_TX_MB,&CstatData1,IMI_ID_00,payloadChild);
-				i=i+1;
-		}
+	while((result == STATUS_BUSY) && (i < 200))
+	{
+		result = FLEXCAN_DRV_Send(CAN_INST_2,STATUS1_TX_MB,&CstatData1,IMI_ID_00,payloadChild);
+		i=i+1;
+	}
 }
 /*send child 1 to parent DTC message*/
 void CAN2_SendParentFromChild1DTCMessage(bool pass, uint8_t valve)
@@ -429,11 +429,11 @@ void CAN2_SendParentFromChild1DTCMessage(bool pass, uint8_t valve)
 	status_t result= STATUS_BUSY;
 	payloadChild[0] = pass;
 	payloadChild[1] = valve;
-		while((result == STATUS_BUSY) && (i < 200))
-		{
-				result = FLEXCAN_DRV_Send(CAN_INST_2,STATUS1_TX_MB,&CstatData1,IMI_ID_10,payloadChild);
-				i=i+1;
-		}
+	while((result == STATUS_BUSY) && (i < 200))
+	{
+		result = FLEXCAN_DRV_Send(CAN_INST_2,STATUS1_TX_MB,&CstatData1,IMI_ID_10,payloadChild);
+		i=i+1;
+	}
 }
 
 /*send child 1 to parent DTC message*/
@@ -442,11 +442,11 @@ void CAN2_SendParentFromChild1DTC1Message(bool pass)
 	uint8_t	payloadChild[8],i;
 	status_t result= STATUS_BUSY;
 	payloadChild[0] = pass;
-		while((result == STATUS_BUSY) && (i < 200))
-		{
-				result = FLEXCAN_DRV_Send(CAN_INST_2,STATUS1_TX_MB,&CstatData1,IMI_ID_20,payloadChild);
-				i=i+1;
-		}
+	while((result == STATUS_BUSY) && (i < 200))
+	{
+		result = FLEXCAN_DRV_Send(CAN_INST_2,STATUS1_TX_MB,&CstatData1,IMI_ID_20,payloadChild);
+		i=i+1;
+	}
 }
 /*send child 2 to parent message*/
 void CAN2_SendParentFromChild2Message(uint8_t ValveID , uint8_t ValveState)
@@ -455,11 +455,11 @@ void CAN2_SendParentFromChild2Message(uint8_t ValveID , uint8_t ValveState)
 	status_t result= STATUS_BUSY;
 	payloadChild[0] = ValveID;
 	payloadChild[1] = ValveState;
-		while((result == STATUS_BUSY) && (i < 200))
-		{
-				result = FLEXCAN_DRV_Send(CAN_INST_2,STATUS1_TX_MB,&CstatData1,IMI_ID_01,payloadChild);
-				i=i+1;
-		}
+	while((result == STATUS_BUSY) && (i < 200))
+	{
+		result = FLEXCAN_DRV_Send(CAN_INST_2,STATUS1_TX_MB,&CstatData1,IMI_ID_01,payloadChild);
+		i=i+1;
+	}
 }
 /*send child 2 to parent DTC message*/
 void CAN2_SendParentFromChild2DTCMessage(bool pass, uint8_t valve)
@@ -468,11 +468,11 @@ void CAN2_SendParentFromChild2DTCMessage(bool pass, uint8_t valve)
 	status_t result= STATUS_BUSY;
 	payloadChild[0] = pass;
 	payloadChild[1] = valve;
-		while((result == STATUS_BUSY) && (i < 200))
-		{
-				result = FLEXCAN_DRV_Send(CAN_INST_2,STATUS1_TX_MB,&CstatData1,IMI_ID_11,payloadChild);
-				i=i+1;
-		}
+	while((result == STATUS_BUSY) && (i < 200))
+	{
+		result = FLEXCAN_DRV_Send(CAN_INST_2,STATUS1_TX_MB,&CstatData1,IMI_ID_11,payloadChild);
+		i=i+1;
+	}
 }
 /*send child 2 to parent DTC message*/
 void CAN2_SendParentFromChild2DTC1Message(bool pass)
@@ -480,11 +480,11 @@ void CAN2_SendParentFromChild2DTC1Message(bool pass)
 	uint8_t	payloadChild[8],i;
 	status_t result= STATUS_BUSY;
 	payloadChild[0] = pass;
-		while((result == STATUS_BUSY) && (i < 200))
-		{
-				result = FLEXCAN_DRV_Send(CAN_INST_2,STATUS1_TX_MB,&CstatData1,IMI_ID_21,payloadChild);
-				i=i+1;
-		}
+	while((result == STATUS_BUSY) && (i < 200))
+	{
+		result = FLEXCAN_DRV_Send(CAN_INST_2,STATUS1_TX_MB,&CstatData1,IMI_ID_21,payloadChild);
+		i=i+1;
+	}
 }
 //Send NM Message from Parent to the chileren, only ment for wake and sleep....
 void CAN2_SendChildNmMessage(bool goToSleep)
@@ -509,9 +509,11 @@ void CAN2_SendChildNmMessage(bool goToSleep)
 		payloadChild[5]= 0x00 ;
 		payloadChild[6]= 0xFF ;
 		payloadChild[7]= 0x04 ;
-
-	result =FLEXCAN_DRV_Send(CAN_INST_2,STATUS2_TX_MB,&CstatData2,NM_APPL_NWT_ID,payloadChild);
-
+		while((result == STATUS_BUSY) && (i < 200))
+		{
+			result =FLEXCAN_DRV_Send(CAN_INST_2,STATUS2_TX_MB,&CstatData2,NM_APPL_NWT_ID,payloadChild);
+			i++;
+		}
 
 
 	}
@@ -530,10 +532,11 @@ void CAN2_SendStatus(void * argument)
 
 
 int CAN2_SendUdsMessage(const uint32_t arbitration_id,
-		 const uint8_t* data, const uint8_t size)
+		const uint8_t* data, const uint8_t size)
 {
 	status_t result= STATUS_BUSY;
 	uint8_t send_mb_idx = STATUS3_TX_MB;  // child 1 MB
+	uint16_t i =0;
 	flexcan_data_info_t * send_mb_status = &CstatData3;
 	int ret_val = ISOTP_RET_OK;
 
@@ -545,11 +548,12 @@ int CAN2_SendUdsMessage(const uint32_t arbitration_id,
 	while((result == STATUS_BUSY) && (i < 2000))
 	{
 		result = FLEXCAN_DRV_Send(
-					CAN_INST_2,
-					send_mb_idx,
-					send_mb_status,
-					arbitration_id,
-					data);
+				CAN_INST_2,
+				send_mb_idx,
+				send_mb_status,
+				arbitration_id,
+				data);
+		i++;
 	}
 
 	return ret_val;
