@@ -241,7 +241,7 @@ void AddToChronoStackRAM(int8_t DTCRecordNum)
 /*
  * Move everyone down one to overwrite existing DTC and then add updated DTC to the top
  */
-			for (i=MatchNumber; i>=0 ; i--)
+			for (i=MatchNumber; i>=1 ; i--)//this should stop at 1 or we decrement 0 to a large number, as i is a unsigned number
 			{
 				ChronoStackRAM[i] = ChronoStackRAM[i-1];
 			}
