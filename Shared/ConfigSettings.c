@@ -50,7 +50,6 @@ typedef struct __attribute__ ((packed))
 	uint8_t	VINCurrent[VIN_SIZE];
 	uint8_t	VINOriginal[VIN_SIZE];
 	uint8_t discreteMap[DISCRETE_MAP_SIZE];
-	uint8_t	Saved_SenderId_UDS;
 
 	/******** READ ME: ***********
 	 * In production Data should only be added to the end of the EEPROM To
@@ -432,7 +431,7 @@ void ConfigSettings_GetConfigFingerPrint(uint8_t *buffer)
  */
 uint8_t ConfigSettings_GetSaved_SenderId_UDS()
 {
-	return (uint8_t)EEPROMData.Saved_SenderId_UDS;
+	return (uint8_t)EEPROMData.solenoidMap[18];
 }
 
 /**
@@ -443,7 +442,7 @@ uint8_t ConfigSettings_GetSaved_SenderId_UDS()
  */
 void ConfigSettings_SetSaved_SenderId_UDS(uint8_t input)
 {
-	EEPROMData.Saved_SenderId_UDS = (uint8_t)input;
+	EEPROMData.solenoidMap[18] = (uint8_t)input;
 	writeEEPROM();
 }
 

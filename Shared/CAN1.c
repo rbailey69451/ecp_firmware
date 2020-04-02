@@ -280,7 +280,9 @@ AppStatusTypeDef CAN1_Init(void)
 {
 	AppStatusTypeDef AppStatus = APP_OK;
 	status_t MCALstatus;
-	SenderId_UDS=ConfigSettings_GetSaved_SenderId_UDS();
+	uint8_t solenoidMap[SOLENOID_MAP_SIZE];
+//	ConfigSettings_GetSolenoidMap(solenoidMap);
+//	SenderId_UDS=ConfigSettings_GetSaved_SenderId_UDS();
 	dtc_odometer = 0x0FFFF;
 
 	beenhere1 = 0;
@@ -899,19 +901,9 @@ void initVEPS()
 	uint8_t solenoidMap[SOLENOID_MAP_SIZE];
 	ConfigSettings_GetSolenoidMap(solenoidMap);
 
-	// This is really ugly but good enough for now to remember the delay prior to sleep
-	if ( solenoidMap[19] > 0)
-	{
-		temp1 = pdMS_TO_TICKS( solenoidMap[19]*1000 );
 
-	}
-	else
-	{
-		temp1 = pdMS_TO_TICKS( 1000 );
-
-	}
-
-			xTimerChangePeriod(xOneShotTimer2, temp1 ,0);
+	temp1 = pdMS_TO_TICKS( 2000 );
+	xTimerChangePeriod(xOneShotTimer2, temp1 ,0);
 
     initVEPSMap();
 
