@@ -281,8 +281,8 @@ AppStatusTypeDef CAN1_Init(void)
 	AppStatusTypeDef AppStatus = APP_OK;
 	status_t MCALstatus;
 	uint8_t solenoidMap[SOLENOID_MAP_SIZE];
-//	ConfigSettings_GetSolenoidMap(solenoidMap);
-//	SenderId_UDS=ConfigSettings_GetSaved_SenderId_UDS();
+	ConfigSettings_GetSolenoidMap(solenoidMap);
+	SenderId_UDS=ConfigSettings_GetSaved_SenderId_UDS();
 	dtc_odometer = 0x0FFFF;
 
 	beenhere1 = 0;
