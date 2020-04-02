@@ -115,6 +115,6 @@ AppStatusTypeDef valveInit(void);
 void clearPWMDirections(void);
 
 
-
+extern uint8_t sleep_flag;
 
 #endif /* SOURCES_VALVES_H_ */
