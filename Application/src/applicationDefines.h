@@ -15,6 +15,6 @@
 #define BUILD_PATCH_NUMBER 				1
 
 /* this is what DTNA/DIAMLER uses as a verison number: */
-#define SW_PART_NUMBER {'0','0','0','4','4','8','0','1','7','8','0','0','1'}
+#define SW_PART_NUMBER {'0','0','0','4','4','8','0','0','7','8','0','0','3'}
 
 #endif /* SRC_APPLICATIONDEFINES_H_ */
