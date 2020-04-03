@@ -28,6 +28,10 @@
 #include "isotp_link.h"
 #include "UDS_DTC.h"
 
+#ifndef FLASHLOADER
+#include "OsWatchDog.h"
+#endif
+
 /*--Defines--*/
 
 
@@ -277,7 +281,12 @@ void CAN2_RecieveMessage(void * parameters)
 		FLEXCAN_DRV_RxFifo(CAN_INST_2, &recievedData);
 
 		/* Wait until the previous FlexCAN receive is completed */
-		while(FLEXCAN_DRV_GetTransferStatus(CAN_INST_2, STATUS1_RX_MB) == STATUS_BUSY);
+		while(FLEXCAN_DRV_GetTransferStatus(CAN_INST_2, STATUS1_RX_MB) == STATUS_BUSY)
+		{
+#ifndef FLASHLOADER
+		can2RecWatchCount=0;
+#endif
+		}
 
 		// copy data from CAN message to message structure for processing by the following code
 		messageStruct.messageID = recievedData.msgId;
@@ -350,6 +359,10 @@ void CAN2_RecieveMessage(void * parameters)
 		}
 		//A value of zero allows another task to run, but will come back to this one the others are done.
 		vTaskDelay(2);
+#ifndef FLASHLOADER
+		can2RecWatchCount=0;
+#endif
+
 	}
 
 }

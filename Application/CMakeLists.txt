@@ -41,6 +41,7 @@ SET(SRC
 	src/Valves.c
 	src/rtos.c
 	src/osif_freertos.c
+	src/OsWatchDog.c
 )
 
 include_directories(

@@ -32,7 +32,9 @@
 #include "isotp_link.h"
 #include "UDS_DTC.h"
 #include "allInOneDefines.h"
-
+#ifndef FLASHLOADER
+#include "OsWatchDog.h"
+#endif
 
 
 /*--Defines--*/
@@ -141,6 +143,7 @@ static void prvOneShotTimerCallback2( TimerHandle_t xTimer )
 		vTaskSuspend(can1_rec);
 		vTaskSuspend(can2_rec);
 		vTaskSuspend(ECP_UDS1);
+		vTaskSuspend(os_Watch);
 	}
 	//xTimerStop(xOneShotTimer2,0);
 #endif
@@ -166,6 +169,7 @@ static void prvOneShotTimerCallback( TimerHandle_t xTimer )
 		vTaskSuspend(can1_rec);
 		vTaskSuspend(can2_rec);
 		vTaskSuspend(ECP_UDS1);
+		vTaskSuspend(os_Watch);
 		//xTimerStop(xOneShotTimer,0);
 	}
 #endif
@@ -577,7 +581,12 @@ void CAN1_RecieveMessage(void * parameters)
 		FLEXCAN_DRV_RxFifo(CAN_INST_1, &recievedData);
 
 /* Wait until the previous FlexCAN receive is completed */
-		while(FLEXCAN_DRV_GetTransferStatus(CAN_INST_1, STATUS1_RX_MB) == STATUS_BUSY);
+		while(FLEXCAN_DRV_GetTransferStatus(CAN_INST_1, STATUS1_RX_MB) == STATUS_BUSY)
+		{
+#ifndef FLASHLOADER
+		can1RecWatchCount=0;
+#endif
+		}
 
 // copy data from CAN message to message structure for processing by the following code
 		messageStruct.messageID = recievedData.msgId;
@@ -769,6 +778,9 @@ void CAN1_RecieveMessage(void * parameters)
 
 		//A value of zero allows another task to run, but will come back to this one the others are done.
 		vTaskDelay(0);
+#ifndef FLASHLOADER
+		can1RecWatchCount = 0;
+#endif
 	}
 }
 
@@ -1032,6 +1044,9 @@ void CAN1_SendStatus(void * argument)
 		}
 //	Wait for 100ms ish to send next status messages
 		vTaskDelay(STATUS1_CYCLE_TIME);
+#ifndef FLASHLOADER
+		can1SendWatchCount = 0;
+#endif
 	}
 }
 

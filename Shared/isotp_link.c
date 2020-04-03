@@ -14,6 +14,10 @@
 #include "CAN1.h"
 #include "CAN2.h"
 
+#ifndef FLASHLOADER
+#include "OsWatchDog.h"
+#endif
+
 
 
 // Flash-1028: The Flashloader shall provide a diagnostic communication input buffer size of at least 4094 Byte.
@@ -460,7 +464,9 @@ void isotpSendToChildrenTask(void * argument)
 		 */
 		while(1) {
 			vTaskDelay(1000);
-
+#ifndef FLASHLOADER
+			istopWatchCount = 0;
+#endif
 		}
 	}
 	while (1) {
@@ -496,6 +502,9 @@ void isotpSendToChildrenTask(void * argument)
 				vTaskDelay(pdMS_TO_TICKS(200));
 			}
 		}
+#ifndef FLASHLOADER
+			istopWatchCount = 0;
+#endif
 
 	}
 }

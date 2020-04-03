@@ -528,6 +528,7 @@ TaskHandle_t	convert_acd;
 TaskHandle_t	valve_tran;
 TaskHandle_t	ECP_UDS1;
 TaskHandle_t	istopSendChildTask;
+TaskHandle_t	os_Watch;
 
 
 #endif /* SOURCES_CAN1_H_ */

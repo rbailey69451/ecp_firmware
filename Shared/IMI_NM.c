@@ -182,6 +182,7 @@ void IMI_NM_can( canMessageType* message)
 
 			vTaskResume(ECP_UDS1);
 			vTaskResume(istopSendChildTask);
+			vTaskResume(os_Watch);
 			sleep_flag=AWAKE;
 
 			xTimerStop(xOneShotTimer,0);

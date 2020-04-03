@@ -29,7 +29,9 @@
 #include "pFlashStorage.h"
 #include "utilities.h"
 #include "UDS_DTC.h"
-
+#ifndef FLASHLOADER
+#include "OsWatchDog.h"
+#endif
 #ifdef FLASHLOADER
 #include "bootloaderSeedKey.h"
 #include "UdsFlashProgramming.h"
@@ -273,6 +275,9 @@ void IMI_UDS(void * argument)
 
 		//A value of zero allows another task to run, but will come back to this one the others are done.
 		vTaskDelay(1);
+#ifndef FLASHLOADER
+		ECP_UDS1WatchCount = 0;
+#endif
 	}
 }
 

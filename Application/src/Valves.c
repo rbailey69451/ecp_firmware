@@ -22,6 +22,8 @@
 #include "utilities.h"
 #include "UDS_DTC.h"
 
+#include "OsWatchDog.h"
+
 
 //How different the valve current ADC readings can be before we throw an error
 #define CURRENT_ERROR_DIF 500
@@ -236,6 +238,8 @@ void valveTransition(void * parameters)
 							vTaskDelay(7);
 
 		}
+
+		valveTranWatchCount = 0;
 
 
 	}
