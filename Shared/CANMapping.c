@@ -2,7 +2,7 @@
 **     This component module is auto - generated. Do not modify it.
 **     Filename    : CANMapping.c
 **     Project     : ECP
-**     CAN file    : ECP_EXTERIOR_dbc_2019_46a_2001.dbc
+**     CAN file    : EXTERIOR_ECP2_dbc_2019_07a_NotReleased
 ** ###################################################################*/
 
 
@@ -26,9 +26,9 @@
 
 void initVEPSMap(void)
 {
-solenoidIndexMap[0].controlName = NONE;
+solenoidIndexMap[0].controlName = CRC_SG_SCA_C23_AR_Pkt;
 solenoidIndexMap[0].ECPName = CRC_SG_ECP_C01_AR_Pkt;
-solenoidIndexMap[1].controlName = NONE;
+solenoidIndexMap[1].controlName = SQC_SG_SCA_C23_AR_Pkt;
 solenoidIndexMap[1].ECPName = SQC_SG_ECP_C01_AR_Pkt;
 solenoidIndexMap[2].controlName = WnchBrkSol_Cmd_SCA;
 solenoidIndexMap[2].ECPName = WnchBrkSol_Stat_ECP;
@@ -56,7 +56,7 @@ solenoidIndexMap[13].controlName = DiffLkRA1_Sol_Cmd_SCA;
 solenoidIndexMap[13].ECPName = DiffLkRA1_Sol_Stat_ECP;
 solenoidIndexMap[14].controlName = DiffLkIAR_Sol_Cmd_SCA;
 solenoidIndexMap[14].ECPName = DiffLkIAR_Sol_Stat_ECP;
-solenoidIndexMap[15].controlName = DiffLkIAR2_Sol_Cmd_SCA;
+solenoidIndexMap[15].controlName = DiffLkIAF_Sol_Cmd_SCA;
 solenoidIndexMap[15].ECPName = DiffLkIAR2_Sol_Stat_ECP;
 solenoidIndexMap[16].controlName = AirSldFthWhlSol_Cmd_SCA;
 solenoidIndexMap[16].ECPName = AirSldFthWhlSol_Stat_ECP;
@@ -94,24 +94,23 @@ solenoidIndexMap[32].controlName = NONE;
 solenoidIndexMap[32].ECPName = DigIn5_Stat_ECP;
 solenoidIndexMap[33].controlName = NONE;
 solenoidIndexMap[33].ECPName = DigIn6_Stat_ECP;
-solenoidIndexMap[34].controlName = OptAirSw1_Cmd_SCA;
-solenoidIndexMap[34].ECPName = OptAirSol1_Stat_ECP;
-solenoidIndexMap[35].controlName = OptAirSw2_Cmd_SCA;
-solenoidIndexMap[35].ECPName = OptAirSol2_Stat_ECP;
-solenoidIndexMap[36].controlName = SnowDoorSol_Rq;
-solenoidIndexMap[36].ECPName = SnowDoorEngmnt_Stat_ECP;
-solenoidIndexMap[37].controlName = TGB_FA_Sol_Cmd_XMC;
-solenoidIndexMap[37].ECPName = TGB_FA_PrtSol_Stat_ECP;
-solenoidIndexMap[38].controlName = TGB_HiRngSol_Cmd_XMC;
-solenoidIndexMap[38].ECPName = TGB_HiRngPrtSol_Stat_ECP;
-solenoidIndexMap[39].controlName = TGB_LoRngSol_Cmd_XMC;
-solenoidIndexMap[39].ECPName = TGB_LoRngPrtSol_Stat_ECP;
-solenoidIndexMap[40].controlName = TGB_NeuRngSol_Cmd_XMC;
-solenoidIndexMap[40].ECPName = TGB_NeuRngPrtSol_Stat_ECP;
-solenoidIndexMap[41].controlName = TGB_RA_Sol_Cmd_XMC;
-solenoidIndexMap[41].ECPName = TGB_RA_PrtSol_Stat_ECP;
-solenoidIndexMap[42].controlName = TwoSpdAxleSol_Cmd_XMC;
-solenoidIndexMap[42].ECPName = TwoSpdAxleSol_Stat_ECP;
-solenoidIndexMap[43].controlName = TwoSpdAxleSol_Rear_Cmd_XMC;
-solenoidIndexMap[43].ECPName = TwoSpdAxleSol_Rear_Stat_ECP;
+solenoidIndexMap[34].controlName = TGB_FA_Sol_Cmd_XMC;
+solenoidIndexMap[34].ECPName = TGB_FA_PrtSol_Stat_ECP;
+solenoidIndexMap[35].controlName = TGB_RA_Sol_Cmd_XMC;
+solenoidIndexMap[35].ECPName = TGB_RA_PrtSol_Stat_ECP;
+solenoidIndexMap[36].controlName = TGB_LoRngPrtSol_Cmd_XMC;
+solenoidIndexMap[36].ECPName = TGB_LoRngPrtSol_Stat_ECP;
+solenoidIndexMap[37].controlName = TGB_HiRngPrtSol_Cmd_XMC;
+solenoidIndexMap[37].ECPName = TGB_HiRngPrtSol_Stat_ECP;
+solenoidIndexMap[38].controlName = TGB_NeuRngPrtSol_Cmd_XMC;
+solenoidIndexMap[38].ECPName = TGB_NeuRngPrtSol_Stat_ECP;
+solenoidIndexMap[39].controlName = TwoSpdAxleSol_Cmd_XMC;
+solenoidIndexMap[39].ECPName = TwoSpdAxleSol_Stat_ECP;
+solenoidIndexMap[40].controlName = OptAirSw1_Cmd_SCA;
+solenoidIndexMap[40].ECPName = OptAirSol1_Stat_ECP;
+solenoidIndexMap[41].controlName = OptAirSw2_Cmd_SCA;
+solenoidIndexMap[41].ECPName = OptAirSol2_Stat_ECP;
+solenoidIndexMap[42].controlName = SnowDoorSol_Rq;
+solenoidIndexMap[42].ECPName = SnowDoorEngmnt_Stat_ECP;
 }
+

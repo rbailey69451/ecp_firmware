@@ -221,28 +221,6 @@ typedef union
 	uint32_t data_reg;
 } ecpcan2_message_32_64;
 
-/*
-**define structure for ecpcan2_ID
-*/
-typedef union
-{
-	struct
-	{
-		uint32_t TwoSpdAxleSol_Rear_Stat_ECP: 2;
-		uint32_t : 0; //fill the other bits with the rest
-	} values;
-	uint32_t data_reg;
-} ecpcan3_message_0_32;
-
-
-typedef union
-{
-	struct
-	{
-		uint32_t : 0; //nothing in the most sig for this type
-	} values;
-	uint32_t data_reg;
-} ecpcan3_message_32_64;
 
 /*                                       
 **define structure for sca_c23_ar_ID
@@ -274,7 +252,7 @@ typedef union
 		uint32_t DiffLkRA2_Sol_Cmd_SCA : 2;
 		uint32_t DiffLkRA1_Sol_Cmd_SCA : 2;
 		uint32_t DiffLkIAR_Sol_Cmd_SCA : 2;
-		uint32_t DiffLkIAR2_Sol_Cmd_SCA : 2;
+		uint32_t DiffLkIAF_Sol_Cmd_SCA : 2;
 		uint32_t AirSldFthWhlSol_Cmd_SCA : 2;
 		uint32_t ActvLubMgmtSol_Cmd_SCA : 2;
 		uint32_t BrkChkSol_Dmd_SCA : 2;
@@ -356,27 +334,6 @@ typedef union
 	uint32_t data_reg;
 } xmc_c09_ar_message_32_64;
 
-/*
-**define structure for xmc_c14_ID
-*/
-typedef union
-{
-	struct
-	{
-		uint32_t : 0; //fill the rest of the bits
-	} values;
-	uint32_t data_reg;
-} xmc_c14_message_0_32;
-
-typedef union
-{
-	struct
-	{
-		uint32_t : 4; //fill up to bit 36
-		uint32_t TwoSpdAxleSol_Rear_Cmd_XMC: 2;
-	} values;
-	uint32_t data_reg;
-} xmc_c14_message_32_64;
 
 /*                                       
 **define structure for xmc_c12_ar_ID
@@ -385,9 +342,14 @@ typedef union
 {
 	struct
 	{
-		uint32_t : 12; //fill up to bit 12
+		uint32_t : 12; //fill up to the start bit
 		uint32_t TwoSpdAxleSol_Cmd_XMC : 2;
-		uint32_t : 16; //fill up to bit 30
+		uint32_t TGB_FA_PrtSol_Cmd_XMC : 2;
+		uint32_t TGB_RA_PrtSol_Cmd_XMC : 2;
+		uint32_t TGB_HiRngPrtSol_Cmd_XMC : 2;
+		uint32_t TGB_LoRngPrtSol_Cmd_XMC : 2;
+		uint32_t TGB_NeuRngPrtSol_Cmd_XMC : 2;
+		uint32_t : 6; //fill up to bit 30
 		uint32_t TGB_FA_Sol_Cmd_XMC : 2;
 	} values;
 	uint32_t data_reg;
@@ -464,11 +426,9 @@ typedef struct
 			sca_c2_message_0_32 sca_c2;
 			ecpcan1_message_0_32 ecpcan1;
 			ecpcan2_message_0_32 ecpcan2;
-			ecpcan3_message_0_32 ecpcan3;
 			sca_c23_ar_message_0_32 sca_c23_ar;
 			xmc_c09_ar_message_0_32 xmc_c09_ar;
 			xmc_c12_message_0_32 xmc_c12;
-			xmc_c14_message_0_32 xmc_c14;
 			nm_appl_nmt_message_0_32 nm_appl_nmt;
 			cgw_c1_message_0_32 cgw_c1;
 		} data0_32bits; //stores bits 0 - 32
@@ -478,18 +438,16 @@ typedef struct
 			sca_c2_message_32_64 sca_c2;
 			ecpcan1_message_32_64 ecpcan1;
 			ecpcan2_message_32_64 ecpcan2;
-			ecpcan3_message_32_64 ecpcan3;
 			sca_c23_ar_message_32_64 sca_c23_ar;
 			xmc_c09_ar_message_32_64 xmc_c09_ar;
 			xmc_c12_message_32_64 xmc_c12;
-			xmc_c14_message_32_64 xmc_c14;
 			nm_appl_nmt_message_32_64 nm_appl_nmt;
 			cgw_c1_message_32_64 cgw_c1;
 		} data32_64bits; //stores bits 32 to 64
 	} data; //stores the message data
 } canMessageType;
 
-canMessageType epc_c01,epc_c02,epc_c03;
+canMessageType epc_c01,epc_c02;
 
 typedef struct
 {
