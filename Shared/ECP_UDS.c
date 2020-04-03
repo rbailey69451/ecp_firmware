@@ -29,7 +29,9 @@
 #include "pFlashStorage.h"
 #include "utilities.h"
 #include "UDS_DTC.h"
-
+#ifndef FLASHLOADER
+#include "OsWatchDog.h"
+#endif
 #ifdef FLASHLOADER
 #include "bootloaderSeedKey.h"
 #include "UdsFlashProgramming.h"
@@ -273,6 +275,9 @@ void IMI_UDS(void * argument)
 
 		//A value of zero allows another task to run, but will come back to this one the others are done.
 		vTaskDelay(1);
+#ifndef FLASHLOADER
+		ECP_UDS1WatchCount = 0;
+#endif
 	}
 }
 
@@ -333,6 +338,7 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 #endif
 			/* If a reset is required, we will now restart the device */
 			if (resetRequired) {
+				ConfigSettings_SetSaved_SenderId_UDS(SenderId_UDS);
 				vTaskDelay ( RESET_WAIT );
 				S32K144_SystemSoftwareReset();
 			}
@@ -350,6 +356,7 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 					ConfigSettings_SetSessionControl(DefaultSession);
 
 					ConfigSettings_SetReasonForRestart(RestartReason_ECUReset_HardReset);
+					ConfigSettings_SetSaved_SenderId_UDS(SenderId_UDS);
 					NegativeResponseMessage(EcuReset, RequestCorrectRecievedResponsePending);
 					vTaskDelay ( RESET_WAIT );
 					S32K144_SystemSoftwareReset();
@@ -359,6 +366,7 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 					// change to default session per FLASH-992
 					// 10747 section 8.1.3.1 - ECU starts in Default after power up (Hard reset)
 					ConfigSettings_SetSessionControl(DefaultSession);
+					ConfigSettings_SetSaved_SenderId_UDS(SenderId_UDS);
 					// no response needed just reset
 					vTaskDelay ( RESET_WAIT );
 					S32K144_SystemSoftwareReset();

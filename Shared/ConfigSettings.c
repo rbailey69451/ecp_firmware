@@ -422,6 +422,30 @@ void ConfigSettings_GetConfigFingerPrint(uint8_t *buffer)
 	memcpy(buffer, &EEPROMData.ConfigurationFingerPrint, sizeof(FingerPrint_t));
 }
 
+
+/**
+ * Access function for getting the "Saved_SenderId_UDS" variable
+ * which is stored in the EEPROM.
+ *
+ * @return current value of the variables in NVM.
+ */
+uint8_t ConfigSettings_GetSaved_SenderId_UDS()
+{
+	return (uint8_t)EEPROMData.solenoidMap[18];
+}
+
+/**
+ * Access function for storing the "Saved_SenderId_UDS" variable
+ * which is stored in the EEPROM/NVM.
+ *
+ * @param input - The input value to be stored in NVM.
+ */
+void ConfigSettings_SetSaved_SenderId_UDS(uint8_t input)
+{
+	EEPROMData.solenoidMap[18] = (uint8_t)input;
+	writeEEPROM();
+}
+
 /* Private Function implementations */
 
 /**

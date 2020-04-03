@@ -8,6 +8,9 @@
 #include "task.h"
 
 #include "pdb_driver.h"
+#ifndef FLASHLOADER
+#include "OsWatchDog.h"
+#endif
 
 #define LOW_THREASHOLD 1500
 #define HIGH_THREASHOLD 3500
@@ -244,6 +247,9 @@ void runADC_convert(void *parameters)
 				xSemaphoreGive(xAdcMutex);
 		}
 		vTaskDelay(1);
+#ifndef FLASHLOADER
+		convertAcdWatchCount=0;
+#endif
 	}
 }
 

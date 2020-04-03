@@ -22,6 +22,8 @@
 #include "utilities.h"
 #include "UDS_DTC.h"
 
+#include "OsWatchDog.h"
+
 
 //How different the valve current ADC readings can be before we throw an error
 #define CURRENT_ERROR_DIF 500
@@ -163,10 +165,14 @@ void clearPWMDirections()
  */
 void valveTransition(void * parameters)
 {
+	uint8_t	ValveCount = 0;
+	ValveStateTypeDef ValveDir;
+	ValveIdTypeDef Valve;
+
 	for ( ;; )
 	{
 
-		if(!valveTransitionCheck.isTransitioning) //make sure a valve is not currently transitioning
+		if((!valveTransitionCheck.isTransitioning) && ( sleep_flag == AWAKE)) //make sure a valve is not currently transitioning
 		{
 			QueueHandle_t xQueue1;
 
@@ -180,52 +186,60 @@ void valveTransition(void * parameters)
 			BaseType_t recieved = xQueueReceive( xQueue1, &valveMessage, pdMS_TO_TICKS(1) );
 			if(recieved == pdPASS)
 			{
-				ValveStateTypeDef ValveDir = valveMessage.ValveDir;
-				ValveIdTypeDef Valve = valveMessage.Valve;
+				ValveDir = valveMessage.ValveDir;
+				Valve = valveMessage.Valve;
+			} else {
+				ValveDir = valveCurrentStates[ValveCount].valveState;
+				Valve = ValveCount;
+				ValveCount++;
+				if (ValveCount == 6) ValveCount=0;
+			}
 
-				//set the transition flags
-				valveTransitionCheck.valveIndex = Valve;
-				valveTransitionCheck.isTransitioning = true;
-
-
-				//Run the valve test code
-				if(valveTest())
-				{
-
-
-					AppStatus = valveDirectionSet(ValveDir);
+			//set the transition flags
+			valveTransitionCheck.valveIndex = Valve;
+			valveTransitionCheck.isTransitioning = true;
 
 
-					AppStatus = startValveTransition(Valve, ValveDir);
+			//Run the valve test code
+			if(valveTest())
+			{
 
-					/*
-					 ** delay the rest of this function till later
-					 ** if the time has passed before a detected transition end,
-					 ** then this will end the transition early
-					 */
-					vTaskDelay(VALVE_HIT_TIME);
-					endValveTransition(false);
 
-					//a delay to help let the coil voltage drop safely
-					vTaskDelay(6);
+				AppStatus = valveDirectionSet(ValveDir);
 
-					clearValvePins();
-					valveTest();
 
-				}
-				else
-				{
-					//The test failed, so set the transtion flag back so we don't get stuck
-					valveTransitionCheck.isTransitioning = false;
-				}
+				AppStatus = startValveTransition(Valve, ValveDir);
+
+				/*
+				 ** delay the rest of this function till later
+				 ** if the time has passed before a detected transition end,
+				 ** then this will end the transition early
+				 */
+				vTaskDelay(VALVE_HIT_TIME);
+				endValveTransition(false);
+
+				//a delay to help let the coil voltage drop safely
+				vTaskDelay(6);
+
+				clearValvePins();
+				valveTest();
 
 			}
+			else
+			{
+				//The test failed, so set the transtion flag back so we don't get stuck
+				valveTransitionCheck.isTransitioning = false;
+			}
+
 		}
 		else
 		{
-			//TODO: Add error condtion code for if we try and turn more than one valve on at a time.
+			//a delay for when we are trying to go to sleep so we don't hang other tasks.
+							vTaskDelay(7);
 
 		}
+
+		valveTranWatchCount = 0;
 
 
 	}
