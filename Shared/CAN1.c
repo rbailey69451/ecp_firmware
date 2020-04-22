@@ -545,7 +545,7 @@ void CAN1_RecieveMessage(void * parameters)
 
 	canMessageType messageStruct;
 	flexcan_msgbuff_t recievedData;
-	const static flexcan_msgbuff_t emptyData = {0};
+	static const flexcan_msgbuff_t emptyData = {0};
 	uint8_t bitFieldValue;
 
 /***************************************************

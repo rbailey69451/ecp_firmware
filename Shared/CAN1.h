@@ -59,7 +59,7 @@ flash_ssd_config_t flashSSDConfig;
 //check if valid input
 AppStatusTypeDef CAN1_Init(void);
 void CAN1_Rec_Init(void);
-void initVEPS();
+void initVEPS(void);
 void GoToSleep(void);
 
 /*Value Defines*/

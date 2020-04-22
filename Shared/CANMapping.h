@@ -22,10 +22,10 @@
 #define NUM_SOLENOIDS 18
 #define NUM_SOLENOIDS_BOARD 6
 #define NUM_ECPS      3
-#define NUM_Stat_Maps      42
+#define NUM_Stat_Maps      44
 
 
-void initVEPSMap();
+void initVEPSMap(void);
 
 
 typedef enum
