@@ -71,7 +71,7 @@
 uint8_t sourceBuffer[BUFFER_SIZE];
 
 /* Function declarations */
-void CCIF_Handler(void);
+//void CCIF_Handler(void);
 
 
 /*--Global Variables--*/

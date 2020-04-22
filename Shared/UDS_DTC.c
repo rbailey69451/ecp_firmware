@@ -416,7 +416,7 @@ uint8_t	Get_Valve_Record(uint32_t ValveDTC)
    return i;
 }
 
-void UDS_DTC_Init()
+void UDS_DTC_Init(void)
 {
 	/*--Variables initialivation--*/
 	ValveDTCMapping[0] = Solenoid1Fault;

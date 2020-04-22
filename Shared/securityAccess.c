@@ -70,7 +70,7 @@ SecurityAccessTypes_t seedGeneratedForWhichAccessType = SA_NUMBER_OF_ACCESS_TYPE
 TimerHandle_t SecurityTimer = NULL;
 
 /* Public functions */
-void securityAccess_Init()
+void securityAccess_Init(void)
 {
 	/*Get the devices Unique ID.*/
 	SIM_MemMapPtr temp;
@@ -244,7 +244,7 @@ bool securityAccess_isLocked(SecurityLevel_t securityLevel)
 	}
 }
 
-static void securityAccess_initalizeTimer()
+static void securityAccess_initalizeTimer(void)
 {
 	xTimerStart(SecurityTimer, 0 );
 }
@@ -254,7 +254,7 @@ static void securityAccess_initalizeTimer()
  *
  * DPRS 1386 & 1385
  */
-void securityAccess_ResetSecurity()
+void securityAccess_ResetSecurity(void)
 {
 	securityAccess_StateMachine(SA_EXIT_SECURITY, SA_NOT_APPLICABLE, SA_LEVEL_NOT_APPLICABLE, 0);
 }

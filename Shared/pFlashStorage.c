@@ -30,7 +30,7 @@ const pFLashData_t pFlashData __attribute__((section(".flash_buffer"))) =
 			 * The code that calculates the CRC of the logical Block expects the CRC at this offset
 			 * The 8 bytes at this offset are not included in the CRC calculation
 			 */
-			.CRC32.BlockCRC = {},
+			.CRC32.BlockCRC = {0},
 			.CRCStartAddress = (uint8_t*)&__CRC_START,
 			.CRCEndAddress = (uint8_t*)&__CRC_END,
 			.VersionNumber = VERSION_NUMBER,
@@ -46,8 +46,8 @@ const pFLashData_t pFlashData __attribute__((section(".flash_buffer"))) =
 };
 
 
-void readApplicationData();
-void readBootLoaderData();
+void readApplicationData(void);
+void readBootLoaderData(void);
 
 int pFlashStorage_init()
 {
@@ -127,12 +127,12 @@ void pFlashStorage_getFreightlinerECUIdentificationSWPartNumber(uint8_t *PartNum
 
 /* Private Functions */
 
-void readApplicationData()
+void readApplicationData(void)
 {
 	memcpy(&appData,(void *)PFLASH_APP_DATA_MEMEORY_LOCATION, PFLASH_DATA_SIZE);
 }
 
-void readBootLoaderData()
+void readBootLoaderData(void)
 {
 	memcpy(&bootData,(void *)PFLASH_BOOT_DATA_MEMEORY_LOCATION, PFLASH_DATA_SIZE);
 }

@@ -57,7 +57,7 @@ static void prvOneShotTimerCallback3( TimerHandle_t xTimer )
 	}
 
 
-void IMI_NM_Init()
+void IMI_NM_Init(void)
 {
     /* Create the one shot timer, storing the handle to the created timer in xOneShotTimer. */
     xOneShotTimer3 = xTimerCreate(

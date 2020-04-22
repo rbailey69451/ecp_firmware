@@ -15,7 +15,7 @@
 #define CRASH_SIZE 128
 
 void add_to_crash_array(uint32_t data_to_save);
-void reset_crash_data();
+void reset_crash_data(void);
 void copy_crash_data(void *buffer);
 void crash_func(void);
 

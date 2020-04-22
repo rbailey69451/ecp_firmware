@@ -251,7 +251,7 @@ void valveTransition(void * parameters)
  * Return: 	none
  * Notes: 	TODO : sets the PWM modulation value based off the current battery voltage
  */
-void setPWMModulation()
+void setPWMModulation(void)
 {
 	uint32_t batt0 = analogValues.BATT_VALUE0;
 	uint32_t batt1 = analogValues.BATT_VALUE1;

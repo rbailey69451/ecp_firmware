@@ -16,7 +16,7 @@
 void boardTestStatus(bool pass);
 void valveTestStatus(bool pass, uint8_t valve);
 void boardTestStatusChild(WhatAmI_states WhoAmI, bool pass);
-void UDS_DTC_Init();
+void UDS_DTC_Init(void);
 uint8_t	Get_Valve_Record(uint32_t ValveDTC);
 void AddToChronoStackRAM(int8_t DTCRecordNum);
 void UpdateToChronoStackRAM(int8_t DTCRecordNum);

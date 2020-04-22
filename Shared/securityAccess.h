@@ -51,11 +51,11 @@ typedef enum
 	SA_INCORRECT_MSG_LENGTH,
 }SecurityAccessResponse_t;
 
-void securityAccess_Init();
+void securityAccess_Init(void);
 uint16_t securityAccess_RequestSeed(SecurityAccessTypes_t accessType, SecurityAccessResponse_t* outputResponse);
 SecurityAccessResponse_t securityAccess_SendKey(SecurityAccessTypes_t accessType, uint16_t givenKey);
 bool securityAccess_isLocked(SecurityLevel_t SecurityLevelRequired);
-void securityAccess_ResetSecurity();
+void securityAccess_ResetSecurity(void);
 uint16_t Security_GetKeyForChild(uint8_t *seed, SecurityAccessTypes_t accessType);
 
 #endif /* SRC_SECURITYACCESS_H_ */

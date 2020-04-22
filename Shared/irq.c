@@ -206,7 +206,7 @@ void add_to_crash_array(uint32_t data_to_save)
 		crash_count = 0;
 	}
 }
-void reset_crash_data()
+void reset_crash_data(void)
 {
 	reboot_cause = 0;
 	for (uint16_t i = 0; i< CRASH_SIZE; i++)
@@ -220,7 +220,7 @@ void copy_crash_data(void *buffer)
 	__builtin_memcpy((uint32_t*) buffer, (uint32_t*)crash_array, CRASH_SIZE );
 
 }
-uint32_t get_reboot_cause()
+uint32_t get_reboot_cause(void)
 {
 	//SI32_RSTSRC_A_RESETFLAG_Struct
 	return *((volatile uint32_t*)0x4002C010);

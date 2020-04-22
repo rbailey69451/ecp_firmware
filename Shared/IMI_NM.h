@@ -45,7 +45,7 @@ typedef struct
 /*--Prototypes--*/
 void IMI_NM_can(canMessageType*);
 int SendNmMessage(uint8_t, uint8_t, uint8_t);
-void IMI_NM_Init();
+void IMI_NM_Init(void);
 
 TimerHandle_t  xOneShotTimer3;
 
