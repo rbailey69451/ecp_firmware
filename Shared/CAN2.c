@@ -39,7 +39,7 @@
 #define STATUS2_TX_MB 13 /*Status 2 Message Buffer*/
 #define STATUS3_TX_MB 14 /*Status 2 Message Buffer*/
 #define STATUS4_TX_MB 15 /*Status 2 Message Buffer*/
-#define STATUS5_TX_MB 16
+
 #define STATUS1_RX_MB 0	/*Status 1  Message Buffer*/
 
 #define SEND_RETRY_COUNTER	200

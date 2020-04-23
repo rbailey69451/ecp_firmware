@@ -76,8 +76,8 @@ void PositiveResponseMessageDiagnosticSessionControl(uint8_t);
 void PositiveResponseMessageSecurityAccessWithSeed(uint8_t, uint16_t);
 void PositiveResponseMessageBootloaderSecurityAccessWithSeed(uint8_t SubFunction, uint64_t Seed);
 void PositiveResponseMessageReadDataByIdentifier( uint16_t dataIdentifier, uint8_t *data, int dataSize);
-void PositiveResponseMessageSoftwarePartNumber();
-void NegativeResponseMessageSoftwarePartNumber();
+void PositiveResponseMessageSoftwarePartNumber(void);
+void NegativeResponseMessageSoftwarePartNumber(void);
 
 void WriteDataByIdentifierWriteSWFingerPrint(  uint8_t * data, uint16_t * Msg_Size  );
 void RoutineControlRoutineEraseMemory( uint8_t * data, uint16_t* Msg_Size  );
@@ -87,7 +87,7 @@ void RoutineControlRoutineCheckCompatibilityDependencies( uint8_t * data, uint16
 void PositiveResponseMessageSimple(uint8_t ServiceID, uint8_t SubFunction);
 bool security_isAccessTypeRequestSeed(uint8_t accessType);
 SecurityAccessTypes_t security_AccessToSecurityAccessType(uint8_t accessType);
-void checkAndSendRestartMessage();
+void checkAndSendRestartMessage(void);
 void ReadDataByIdentifierReadSoftwareFingerPrint( uint8_t * data, uint16_t * Msg_Size);
 void ReadDataByIdentifierReadConfigurationFingerPrint( uint8_t * data, uint16_t * Msg_Size);
 void RoutineControlRoutineReloadOriginalSupplierConfiguration( uint8_t * data, uint16_t* Msg_Size  );
@@ -97,9 +97,9 @@ void sendKeyToChild_16(uint8_t subFunction, uint32_t key, WhatAmI_states child);
 void sendKeyToChild_32(uint8_t subFunction, uint32_t key, WhatAmI_states child);
 void sendTesterPresentToChild (WhatAmI_states child);
 void aggregateAndSendSecurityResponse(uint8_t *data);
-void SwPartNumberAggregatorSendMessage();
+void SwPartNumberAggregatorSendMessage(void);
 void manageSecurityAccessRSI(uint8_t * data, uint16_t *Msg_Size, WhatAmI_states child);
-bool isSystemLocked();
+bool isSystemLocked(void);
 void RoutineControlRoutineReloadOriginalSupplierConfiguration(uint8_t * data, uint16_t* Msg_Size  );
 void RoutineControlRoutineReloadSupplierDeliveryState( uint8_t * data, uint16_t* Msg_Size  );
 /*--Private Structures--*/
@@ -665,6 +665,7 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 						buf[2] = (MAX_REPROGRAM_ATTEMPT >> 8) & 0xFF;
 						buf[2] = (MAX_REPROGRAM_ATTEMPT >> 0) & 0xFF;
 						PositiveResponseMessageReadDataByIdentifier(DataIdentifier, buf, 4);
+						break;
 					}
 					case NumberOfAvailableDiscreteValueBytes:
 					{
@@ -1853,7 +1854,7 @@ void PositiveResponseMessageTransferData( uint8_t SequenceNumber, uint8_t * data
 			// Data too big trim
 			DataLen = sizeof(buf)-payload_size;
 		}
-		for (int i = 0; i < DataLen; i++) {
+		for (uint32_t i = 0; i < DataLen; i++) {
 			buf[payload_size++] = data[i];
 		}
 	}
