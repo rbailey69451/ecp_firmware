@@ -250,6 +250,7 @@ void CAN2_RecieveMessage(void * parameters)
 
 	canMessageType messageStruct;
 	flexcan_msgbuff_t recievedData;
+	flexcan_msgbuff_t localCanData;
 	static const flexcan_msgbuff_t emptyData = {0};
 	/***************************************************
 	 *			Start CODE
@@ -257,23 +258,34 @@ void CAN2_RecieveMessage(void * parameters)
 	 *			Initialize the CAN 1 interface for FIFO receive operation
 	 *
 	 **************************************************/
+#ifndef FLASHLOADER
+		recievedData = emptyData;
+		localCanData = emptyData;
+#endif
 
+		/* Start receive data after a Rx FIFO interrupt occurs */
+		FLEXCAN_DRV_RxFifo(CAN_INST_2, &recievedData);
 
 
 	for( ;; )
 	{
-		/*
-		if (sleep_flag == SLEEPING)
-		{
-			xTimerStart(xOneShotTimer,0);
-			sleep_flag = WAKEING;
-		}
 
-//		xTimerReset(xOneShotTimer2,0);
-		 */
 
 		WhoAmI = utillities_GetEcpBankId();
 
+
+
+		/* Wait until the previous FlexCAN receive is completed */
+		if(FLEXCAN_DRV_GetTransferStatus(CAN_INST_2, STATUS1_RX_MB) == STATUS_SUCCESS)
+		{
+
+
+
+		// copy data from CAN message to message structure for processing by the following code
+		messageStruct.messageID = recievedData.msgId;
+		// TODO: FIx length from hard define of 8
+		memcpy (&messageStruct.data,&recievedData.data,8);
+		memcpy (&localCanData, &recievedData, sizeof(recievedData));
 #ifndef FLASHLOADER
 		recievedData = emptyData;
 #endif
@@ -281,76 +293,62 @@ void CAN2_RecieveMessage(void * parameters)
 		/* Start receive data after a Rx FIFO interrupt occurs */
 		FLEXCAN_DRV_RxFifo(CAN_INST_2, &recievedData);
 
-		/* Wait until the previous FlexCAN receive is completed */
-		while(FLEXCAN_DRV_GetTransferStatus(CAN_INST_2, STATUS1_RX_MB) == STATUS_BUSY)
-		{
-#ifndef FLASHLOADER
-		can2RecWatchCount=0;
-#endif
-		}
-
-		// copy data from CAN message to message structure for processing by the following code
-		messageStruct.messageID = recievedData.msgId;
-		// TODO: FIx length from hard define of 8
-		memcpy (&messageStruct.data,&recievedData.data,8);
-
-
 		if(messageStruct.messageID == PARENT_CHILD1_ID)
 		{
 			if (WhoAmI == child1 ) {
-				isotp_on_can_message_ts(&g_Can2PtoC1Link, (uint8_t*)&recievedData.data, 8);
+				isotp_on_can_message_ts(&g_Can2PtoC1Link, (uint8_t*)&messageStruct.data, 8);
 			}
 		}
 		if(messageStruct.messageID == PARENT_CHILD2_ID)
 		{
 			if (WhoAmI == child2 ) {
-				isotp_on_can_message_ts(&g_Can2PtoC2Link, (uint8_t*)&recievedData.data, 8);
+				isotp_on_can_message_ts(&g_Can2PtoC2Link, (uint8_t*)&messageStruct.data, 8);
 			}
 		}
 		else if(messageStruct.messageID == CHILD1_PARENT_ID)
 		{
 
 			if (WhoAmI == main_ecp) {
-				isotp_on_can_message_ts(&g_Can2PtoC1Link, (uint8_t*)&recievedData.data, 8);
+				isotp_on_can_message_ts(&g_Can2PtoC1Link, (uint8_t*)&messageStruct.data, 8);
 			}
 		}
 		else if(messageStruct.messageID == CHILD2_PARENT_ID)
 		{
 			if (WhoAmI == main_ecp) {
-				isotp_on_can_message_ts(&g_Can2PtoC2Link, (uint8_t*)&recievedData.data, 8);
+				isotp_on_can_message_ts(&g_Can2PtoC2Link, (uint8_t*)&messageStruct.data, 8);
 			}
 		}
 		else if(messageStruct.messageID == IMI_ID_04 && WhoAmI == child1 )	//child 1
 		{
-			checkForValve_Child1(recievedData.data[0], recievedData.data[1]);
+			checkForValve_Child1(localCanData.data[0], localCanData.data[1]);
 		}
 		else if(messageStruct.messageID == IMI_ID_05 && WhoAmI == child2)	//child 2
 		{
-			checkForValve_Child2(recievedData.data[0], recievedData.data[1]);
+			checkForValve_Child2(localCanData.data[0], localCanData.data[1]);
 		}
 		else if(messageStruct.messageID == IMI_ID_00)
 		{
-			valveCurrentStates[recievedData.data[0]+6].valveState = recievedData.data[1];
+			valveCurrentStates[localCanData.data[0]+6].valveState = localCanData.data[1];
 		}
 		else if(messageStruct.messageID == IMI_ID_01)
 		{
-			valveCurrentStates[recievedData.data[0]+12].valveState = recievedData.data[1];
+			valveCurrentStates[localCanData.data[0]+12].valveState = localCanData.data[1];
 		}
 		else if(messageStruct.messageID == IMI_ID_10 && WhoAmI == main_ecp)
 		{
-			valveTestStatus(recievedData.data[0], recievedData.data[1]+6);
+			valveTestStatus(localCanData.data[0], localCanData.data[1]+6);
 		}
 		else if(messageStruct.messageID == IMI_ID_11 && WhoAmI == main_ecp)
 		{
-			valveTestStatus(recievedData.data[0], recievedData.data[1]+12);
+			valveTestStatus(localCanData.data[0], localCanData.data[1]+12);
 		}
 		else if(messageStruct.messageID == IMI_ID_20 && WhoAmI == main_ecp)
 		{
-			boardTestStatusChild(child1, recievedData.data[0]);
+			boardTestStatusChild(child1, localCanData.data[0]);
 		}
 		else if(messageStruct.messageID == IMI_ID_21 && WhoAmI == main_ecp)
 		{
-			boardTestStatusChild(child2, recievedData.data[0]);
+			boardTestStatusChild(child2, localCanData.data[0]);
 		}
 		else if(WhoAmI != main_ecp && ((messageStruct.messageID & 0xffffff00) == 0x18ff8000) )
 		{
@@ -358,8 +356,9 @@ void CAN2_RecieveMessage(void * parameters)
 			IMI_NM_can((canMessageType*)&messageStruct);
 #endif
 		}
+		}
 		//A value of zero allows another task to run, but will come back to this one the others are done.
-		vTaskDelay(2);
+		vTaskDelay(0);
 #ifndef FLASHLOADER
 		can2RecWatchCount=0;
 #endif
