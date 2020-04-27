@@ -486,6 +486,12 @@ void CAN1_RecieveMessage(void * parameters)
 	uint8_t productionTestReturn[8];
 	productionTestReturn[0] = BUILD_ID;
 
+#ifndef FLASHLOADER
+		recievedData = emptyData;
+#endif
+/* Start receive data after a Rx FIFO interrupt occurs */
+		FLEXCAN_DRV_RxFifo(CAN_INST_1, &recievedData);
+
 	for( ;; )
 	{
 
@@ -497,19 +503,13 @@ void CAN1_RecieveMessage(void * parameters)
 		}
 
 		WhoAmI = utillities_GetEcpBankId();
-#ifndef FLASHLOADER
-		recievedData = emptyData;
-#endif
-/* Start receive data after a Rx FIFO interrupt occurs */
-		FLEXCAN_DRV_RxFifo(CAN_INST_1, &recievedData);
+
 
 /* Wait until the previous FlexCAN receive is completed */
-		while(FLEXCAN_DRV_GetTransferStatus(CAN_INST_1, STATUS1_RX_MB) == STATUS_BUSY)
+		if(FLEXCAN_DRV_GetTransferStatus(CAN_INST_1, STATUS1_RX_MB) == STATUS_SUCCESS)
 		{
-#ifndef FLASHLOADER
-		can1RecWatchCount=0;
-#endif
-		}
+
+
 
 // copy data from CAN message to message structure for processing by the following code
 		messageStruct.messageID = recievedData.msgId;
@@ -517,6 +517,11 @@ void CAN1_RecieveMessage(void * parameters)
 		memcpy (&messageStruct.data,&recievedData.data,8);
 		beenhere1++;
 		bitFieldValue = 0;
+#ifndef FLASHLOADER
+		recievedData = emptyData;
+#endif
+/* Start receive data after a Rx FIFO interrupt occurs */
+		FLEXCAN_DRV_RxFifo(CAN_INST_1, &recievedData);
 
 		if(messageStruct.messageID == SCA_C23_AR_ID)
 		{
@@ -690,15 +695,15 @@ void CAN1_RecieveMessage(void * parameters)
 		}
 		else if(messageStruct.messageID == FunCanID)
 		{
-			isotp_on_can_message_ts(&g_funclink, (uint8_t*)&recievedData.data, 8);
+			isotp_on_can_message_ts(&g_funclink, (uint8_t*)&messageStruct.data, 8);
 		}
 		else if((messageStruct.messageID & 0xffffff00) == (PhyCanReqID & 0xffffff00))
 		{
 			SenderId_UDS = (messageStruct.messageID & 0x000000ff);
 
-			isotp_on_can_message_ts(&g_phylink, (uint8_t*)&recievedData.data, 8);
+			isotp_on_can_message_ts(&g_phylink, (uint8_t*)&messageStruct.data, 8);
 		}
-
+	}
 		//A value of zero allows another task to run, but will come back to this one the others are done.
 		vTaskDelay(0);
 #ifndef FLASHLOADER
