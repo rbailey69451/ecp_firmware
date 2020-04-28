@@ -26,7 +26,7 @@
 
 
 /*--Public Prototypes--*/
-
+TimerHandle_t  DTCCAN2Timer;
 
 
 //check if valid input

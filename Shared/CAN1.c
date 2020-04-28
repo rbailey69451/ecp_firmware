@@ -835,6 +835,19 @@ void initVEPS()
 
 	uint8_t solenoidMap[SOLENOID_MAP_SIZE];
 	ConfigSettings_GetSolenoidMap(solenoidMap);
+//
+//	check to see if children should be present by looking for assigned valve mapping
+//
+	Child1Installed = false;
+	for(int i = 6; i < 12; i++)
+	{
+		if (solenoidMap[i] > 0)	Child1Installed = true;
+	}
+	Child2Installed = false;
+	for(int i = 12; i < 18; i++)
+	{
+		if (solenoidMap[i] > 0)	Child2Installed = true;
+	}
 
 
 	temp1 = pdMS_TO_TICKS( 2000 );
