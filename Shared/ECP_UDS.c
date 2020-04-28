@@ -42,6 +42,7 @@
 // time to wait before reset after reset request
 // Should provide enough time for messages to get sent should be less than time out P2 (10761 figure 15.3-2)
 #define RESET_WAIT pdMS_TO_TICKS(1000)
+#define VersionCheckTimer_PERIOD pdMS_TO_TICKS( 2000 )
 
 /* Function declarations */
 void	UDS_parse (uint8_t *, uint16_t *);
@@ -121,6 +122,62 @@ struct
 
 /*--CODE--*/
 
+/*
+ * timer service routine for ECP check version numbers
+ */
+static void VersionCheckTimerCallback( TimerHandle_t xTimer )
+{
+	if(SwPartNumberAggregator.numberOfPositiveResponses == SwPartNumberAggregator.requiredNumberOfPositiveResponses)
+	{
+		bool mismatch = false; //Assume everything is good.
+			//Alright we have received the correct number of responses. Do the responses from the children match "main"?
+			if(Child1Present == true)
+			{
+				if(memcmp(SwPartNumberAggregator.Child1Version, SwPartNumberAggregator.mainVersion,3) != 0)
+				{
+					//They do not match!
+					mismatch = true;
+					ECP2VerFaultStatus(false);
+				}
+				else
+				{
+					ECP2VerFaultStatus(true);
+				}
+			}
+			if(Child2Present == true)
+			{
+				if(memcmp(SwPartNumberAggregator.Child2Version, SwPartNumberAggregator.mainVersion,3) != 0)
+				{
+					//They do not match!
+					mismatch = true;
+					ECP3VerFaultStatus(false);
+				}
+				else
+				{
+					ECP3VerFaultStatus(true);
+				}
+			}
+
+	}
+
+	SwPartNumberAggregator.requiredNumberOfPositiveResponses = UDS_numberOfChildrenPresent()+1; //Plus one for master and number of children
+	SwPartNumberAggregator.numberOfPositiveResponses = 0;
+
+	pFlashStorage_getFreightlinerECUIdentificationSWPartNumber(SwPartNumberAggregator.mainVersion);
+	SwPartNumberAggregator.numberOfPositiveResponses++;
+
+	if (WhoAmI == main_ecp)
+	{
+		uint8_t tempBuf[3];
+		tempBuf[0] = ReadDataByIdentifier;
+		tempBuf[1] = (FreightlinerECUIdentificationSWPartNumber>>8)&0xFF;
+		tempBuf[2] = (FreightlinerECUIdentificationSWPartNumber)&0xFF;
+		/* Send a request for seed to the children */
+		UDS_sendToChildren(tempBuf, 3);
+	}
+
+}
+
 
 /* RTOS task that constantly checks to see if a
 *
@@ -171,6 +228,24 @@ void IMI_UDS(void * argument)
 		 */
 		sendTesterPresentToChild(child1);
 		sendTesterPresentToChild(child2);
+
+
+	    /* Create the one shot timer, storing the handle to the created timer in xOneShotTimer. */
+	    VersionCheckTimer = xTimerCreate(
+	    /* Text name for the software timer - not used by FreeRTOS. */
+	    "2Second",
+	    /* The software timer's period in ticks. */
+		VersionCheckTimer_PERIOD,
+	    /* Setting uxAutoRealod to pdFALSE creates a one-shot software timer. */
+	    pdTRUE,
+	    /* This example does not use the timer id. */
+	    0,
+	    /* The callback function to be used by the software timer being created. */
+		VersionCheckTimerCallback );
+
+		SwPartNumberAggregator.numberOfPositiveResponses = 0;
+
+	    xTimerStart(VersionCheckTimer,0);
 	}
 
 
@@ -700,26 +775,8 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 					}
 					case FreightlinerECUIdentificationSWPartNumber:
 					{
-						SwPartNumberAggregator.requiredNumberOfPositiveResponses = UDS_numberOfChildrenPresent()+1; //Plus one for master and number of children
-						SwPartNumberAggregator.numberOfPositiveResponses = 0;
 
-						pFlashStorage_getFreightlinerECUIdentificationSWPartNumber(SwPartNumberAggregator.mainVersion);
-						SwPartNumberAggregator.numberOfPositiveResponses++;
-
-						if(SwPartNumberAggregator.numberOfPositiveResponses == SwPartNumberAggregator.requiredNumberOfPositiveResponses)
-						{
-							SwPartNumberAggregatorSendMessage();
-						}
-
-						if (WhoAmI == main_ecp)
-						{
-							uint8_t tempBuf[3];
-							tempBuf[0] = ReadDataByIdentifier;
-							tempBuf[1] = (FreightlinerECUIdentificationSWPartNumber>>8)&0xFF;
-							tempBuf[2] = (FreightlinerECUIdentificationSWPartNumber)&0xFF;
-							/* Send a request for seed to the children */
-							UDS_sendToChildren(tempBuf, 3);
-						}
+						SwPartNumberAggregatorSendMessage();
 						break;
 					}
 					case HardwareVersionInformation:
@@ -2092,10 +2149,10 @@ void	UDS_parse_response (uint8_t * data, uint16_t *Msg_Size, WhatAmI_states chil
 					memcpy(SwPartNumberAggregator.Child2Version, &data[3],13);
 					SwPartNumberAggregator.numberOfPositiveResponses++;
 				}
-				if(SwPartNumberAggregator.numberOfPositiveResponses == SwPartNumberAggregator.requiredNumberOfPositiveResponses)
-				{
-					SwPartNumberAggregatorSendMessage();
-				}
+//				if(SwPartNumberAggregator.numberOfPositiveResponses == SwPartNumberAggregator.requiredNumberOfPositiveResponses)
+//				{
+//					SwPartNumberAggregatorSendMessage();
+//				}
 				break;
 			}
 			default: break;
@@ -2392,8 +2449,8 @@ void aggregateAndSendSecurityResponse(uint8_t *data)
 void SwPartNumberAggregatorSendMessage()
 {
 	bool mismatch = false; //Assume everything is good.
-	if(SwPartNumberAggregator.numberOfPositiveResponses == SwPartNumberAggregator.requiredNumberOfPositiveResponses)
-	{
+//	if(SwPartNumberAggregator.numberOfPositiveResponses == SwPartNumberAggregator.requiredNumberOfPositiveResponses)
+//	{
 		//Alright we have received the correct number of responses. Do the responses from the children match "main"?
 		if(Child1Present == true)
 		{
@@ -2421,7 +2478,7 @@ void SwPartNumberAggregatorSendMessage()
 		{
 			PositiveResponseMessageSoftwarePartNumber();
 		}
-	}
+//	}
 }
 
 
