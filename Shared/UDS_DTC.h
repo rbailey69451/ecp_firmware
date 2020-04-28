@@ -13,8 +13,13 @@
 #include "utilities.h"
 
 /*Function List*/
+
+void ECP2VerFaultStatus(bool pass);
+void ECP3VerFaultStatus(bool pass);
+
 void ECP2ComFaultStatus(bool pass);
 void ECP3ComFaultStatus(bool pass);
+
 void boardTestStatus(bool pass);
 void valveTestStatus(bool pass, uint8_t valve);
 void boardTestStatusChild(WhatAmI_states WhoAmI, bool pass);
@@ -27,7 +32,7 @@ void DTC_ReadDTCInformation(const uint8_t payload[], uint16_t size);
 void DTCUpdateINGCounter(void);
 
 /*Value Defines*/
-#define NUM_OF_DTCs	23
+#define NUM_OF_DTCs	25
 
 
 typedef enum
@@ -56,6 +61,8 @@ typedef enum
 	Solenoid18Fault = 0x74FDE5,
 	ECP2ComFault = 0x64FDFF,
 	ECP3ComFault = 0x6EFDff,
+	ECP2VerFault = 0x64FDEB,
+	ECP3VerFault = 0x6EFDEB,
 } DTCValueDefines;
 
 /*Structure Defines*/

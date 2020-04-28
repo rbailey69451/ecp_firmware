@@ -25,6 +25,8 @@
 
 #define	ECUModel_NUMBER 1
 
+/*--Public Prototypes--*/
+TimerHandle_t  VersionCheckTimer;
 
 /*
  * Variable declares
