@@ -44,6 +44,8 @@
 
 #define SEND_RETRY_COUNTER	200
 
+#define DTCCAN2Timer_PERIOD pdMS_TO_TICKS( 2000 )
+
 /*
  * flash variables declared here
  */
@@ -78,7 +80,42 @@ uint8_t payload1[8], payload2[8], payload3[8];
 
 /*--CODE--*/
 
+/*
+ * timer service routine for ECP children communication
+ */
+static void DTCCAN2TimerTimerCallback( TimerHandle_t xTimer )
+{
+	if (Child1Installed == true)
+	{
+		if (Child1CAN2ComCounter == 0)
+			{
+				ECP2ComFaultStatus(1);
+			}
+			else
+			{
+				ECP2ComFaultStatus(0);
+			}
+	}
 
+	Child1CAN2ComCounter =0;
+
+// now for child 2
+
+	if (Child2Installed == true)
+	{
+		if (Child2CAN2ComCounter == 0)
+		{
+			ECP3ComFaultStatus(1);
+		}
+		else
+		{
+			ECP3ComFaultStatus(0);
+		}
+	}
+
+	Child2CAN2ComCounter =0;
+
+}
 
 /*
  *Function: CAN2_Init
@@ -236,6 +273,25 @@ void CAN2_Rec_Init(void)
 	//And how the masking works on this chip before we use it...
 	//FLEXCAN_DRV_SetRxIndividualMask(CAN_INST_1,FLEXCAN_MSG_ID_EXT , );
 
+
+
+    /* Create the one shot timer, storing the handle to the created timer in xOneShotTimer. */
+    DTCCAN2Timer = xTimerCreate(
+    /* Text name for the software timer - not used by FreeRTOS. */
+    "2Second",
+    /* The software timer's period in ticks. */
+	DTCCAN2Timer_PERIOD,
+    /* Setting uxAutoRealod to pdFALSE creates a one-shot software timer. */
+    pdTRUE,
+    /* This example does not use the timer id. */
+    0,
+    /* The callback function to be used by the software timer being created. */
+	DTCCAN2TimerTimerCallback );
+
+    Child1CAN2ComCounter = 0;
+    Child2CAN2ComCounter = 0;
+
+    xTimerStart(DTCCAN2Timer,0);
 }
 
 /*
@@ -310,12 +366,14 @@ void CAN2_RecieveMessage(void * parameters)
 
 			if (WhoAmI == main_ecp) {
 				isotp_on_can_message_ts(&g_Can2PtoC1Link, (uint8_t*)&messageStruct.data, 8);
+				Child1CAN2ComCounter++;
 			}
 		}
 		else if(messageStruct.messageID == CHILD2_PARENT_ID)
 		{
 			if (WhoAmI == main_ecp) {
 				isotp_on_can_message_ts(&g_Can2PtoC2Link, (uint8_t*)&messageStruct.data, 8);
+				Child2CAN2ComCounter++;
 			}
 		}
 		else if(messageStruct.messageID == IMI_ID_04 && WhoAmI == child1 )	//child 1
@@ -337,18 +395,22 @@ void CAN2_RecieveMessage(void * parameters)
 		else if(messageStruct.messageID == IMI_ID_10 && WhoAmI == main_ecp)
 		{
 			valveTestStatus(localCanData.data[0], localCanData.data[1]+6);
+			Child1CAN2ComCounter++;
 		}
 		else if(messageStruct.messageID == IMI_ID_11 && WhoAmI == main_ecp)
 		{
 			valveTestStatus(localCanData.data[0], localCanData.data[1]+12);
+			Child2CAN2ComCounter++;
 		}
 		else if(messageStruct.messageID == IMI_ID_20 && WhoAmI == main_ecp)
 		{
 			boardTestStatusChild(child1, localCanData.data[0]);
+			Child1CAN2ComCounter++;
 		}
 		else if(messageStruct.messageID == IMI_ID_21 && WhoAmI == main_ecp)
 		{
 			boardTestStatusChild(child2, localCanData.data[0]);
+			Child2CAN2ComCounter++;
 		}
 		else if(WhoAmI != main_ecp && ((messageStruct.messageID & 0xffffff00) == 0x18ff8000) )
 		{

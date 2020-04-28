@@ -13,6 +13,8 @@
 #include "utilities.h"
 
 /*Function List*/
+void ECP2ComFaultStatus(bool pass);
+void ECP3ComFaultStatus(bool pass);
 void boardTestStatus(bool pass);
 void valveTestStatus(bool pass, uint8_t valve);
 void boardTestStatusChild(WhatAmI_states WhoAmI, bool pass);
@@ -25,6 +27,9 @@ void DTC_ReadDTCInformation(const uint8_t payload[], uint16_t size);
 void DTCUpdateINGCounter(void);
 
 /*Value Defines*/
+#define NUM_OF_DTCs	23
+
+
 typedef enum
 {
 
@@ -49,6 +54,8 @@ typedef enum
 	Solenoid16Fault = 0x72FDE5,
 	Solenoid17Fault = 0x73FDE5,
 	Solenoid18Fault = 0x74FDE5,
+	ECP2ComFault = 0x64FDFF,
+	ECP3ComFault = 0x6EFDff,
 } DTCValueDefines;
 
 /*Structure Defines*/
@@ -113,12 +120,16 @@ typedef enum {
 uint32_t	ValveDTCMapping[18];
 uint32_t	ECPDTCMapping[3];
 
-DTCRecord	DTCRAMRecord[21];
+DTCRecord	DTCRAMRecord[NUM_OF_DTCs];
 DTCRecord	ChronoStackRAM[8];
 
-DTCReportRecord	DTCRAMReportRecord[21];
+DTCReportRecord	DTCRAMReportRecord[NUM_OF_DTCs];
 
 uint16_t	dtc_odometer;
 uint8_t		ing_switch_status, ing_switch_status_last;
+
+uint32_t	Child1CAN2ComCounter,Child2CAN2ComCounter;
+uint8_t		Child1Installed, Child2Installed;
+
 
 #endif /* SHARED_UDS_DTC_H_ */
