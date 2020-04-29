@@ -13,6 +13,7 @@
 #include "string.h"
 #include "FreeRTOS.h"
 #include "flexcan_driver.h"
+#include "flexcan_hw_access.h"
 #include "CAN1.h"
 #include "CAN2.h"
 #include "ADC.h"
@@ -51,6 +52,8 @@
 
 #define mainONE_SHOT_TIMER_PERIOD pdMS_TO_TICKS( 5000 )
 #define mainONE_SHOT_TIMER_PERIOD2 pdMS_TO_TICKS( 2000 )
+
+#define SEND_RETRY_COUNTER 200
 /*
  * flash variables declared here
  */
@@ -660,7 +663,7 @@ void CAN1_RecieveMessage(void * parameters)
 			{
 				//return the production build IDCODE
 				/*send ECP_C01 message*/
-				FLEXCAN_DRV_Send(
+				sendCan1Message(
 					CAN_INST_1,
 					STATUS4_TX_MB,
 				    &statData4,
@@ -933,7 +936,7 @@ void CAN1_SendStatus(void * argument)
 		epc_c03.data.data0_32bits.ecpcan3.values.TwoSpdAxleSol_Rear_Stat_ECP = get_status(TwoSpdAxleSol_Rear_Stat_ECP );
 
 		/*send ECP_C01 message*/
-		FLEXCAN_DRV_Send(
+		sendCan1Message(
 			CAN_INST_1,
 			STATUS1_TX_MB,
 		    &statData1,
@@ -941,21 +944,13 @@ void CAN1_SendStatus(void * argument)
 			(uint8_t*)&epc_c01.data);
 
 		/*send ECP_C02 message*/
-		ii=0;
-		result = STATUS_BUSY;
-		while((result == STATUS_BUSY) && (ii < 200))
-		{
-				result = FLEXCAN_DRV_Send(CAN_INST_1,STATUS2_TX_MB,&statData2,ECP_C02_ID,(uint8_t*)&epc_c02.data);
+
+				result = sendCan1Message(CAN_INST_1,STATUS2_TX_MB,&statData2,ECP_C02_ID,(uint8_t*)&epc_c02.data);
+
+
+				result = sendCan1Message(CAN_INST_1,STATUS2_TX_MB,&statData2,ECP_C03_ID,(uint8_t*)&epc_c03.data);
 				ii=ii+1;
-		}
-		ii=0;
-		result = STATUS_BUSY;
-		while((result == STATUS_BUSY) && (ii < 200))
-		{
-				result = FLEXCAN_DRV_Send(CAN_INST_1,STATUS2_TX_MB,&statData2,ECP_C03_ID,(uint8_t*)&epc_c03.data);
-				ii=ii+1;
-		}
-		ii=0;
+
 		i++;
 		if (i>9)
 		{
@@ -970,16 +965,14 @@ void CAN1_SendStatus(void * argument)
 			payloadChild[5] = ChronoStackRAM[i].FrequencyCounter;
 			payloadChild[6] = 0;
 			payloadChild[7] = 0;
-			while((result == STATUS_BUSY) && (ii < 200))
-			{
-					result = 			FLEXCAN_DRV_Send(
+
+					result =sendCan1Message(
 							CAN_INST_1,
 							STATUS2_TX_MB,
 						    &statData4,
 							DM1MSG,
 							payloadChild);
-					ii=ii+1;
-			}
+
 
 		}
 		}
@@ -1051,7 +1044,7 @@ int SendNmMessage(uint8_t MmMode , uint8_t DestinationID, uint8_t OpCodePt2)
 	payload3[4]=0;
 
 /*send IMI NM message*/
-	return FLEXCAN_DRV_Send(
+	return sendCan1Message(
 		CAN_INST_1,
 		STATUS4_TX_MB,
 	    &statData4,
@@ -1068,11 +1061,29 @@ int SendUdsMessageCAN1(const uint32_t arbitration_id,
 	arbitration_id_local = arbitration_id & 0xffff0000;
 	arbitration_id_local = arbitration_id_local | SenderId_UDS<<8 | 0xDA;
 
-	return FLEXCAN_DRV_Send(
+	return sendCan1Message(
 			CAN_INST_1,
 			STATUS3_TX_MB,
 			&statData3,
 			arbitration_id_local,
 			data);
+}
+
+status_t sendCan1Message(uint8_t instance, uint8_t mailBoxId, const flexcan_data_info_t *txInfo, uint32_t canMsgId, const uint8_t *messageData)
+{
+	uint16_t retryCount = 0;
+	status_t result= STATUS_BUSY;
+
+	while((result == STATUS_BUSY) && (retryCount < SEND_RETRY_COUNTER))
+	{
+		result =FLEXCAN_DRV_Send(instance,mailBoxId,txInfo,canMsgId,messageData);
+		retryCount++;
+	}
+	if(retryCount >= SEND_RETRY_COUNTER)
+	{
+
+		FLEXCAN_SetMsgBuffIntCmd(CAN0, mailBoxId, true);
+	}
+	return result;
 }
 

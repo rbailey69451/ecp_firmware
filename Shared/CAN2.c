@@ -10,6 +10,7 @@
 #include "string.h"
 #include "FreeRTOS.h"
 #include "flexcan_driver.h"
+#include "flexcan_hw_access.h"
 #include "CAN2.h"
 #include "ECP_MASTER_DEFS.h"
 #include "canCom2.h"
@@ -28,6 +29,7 @@
 #include "isotp_link.h"
 #include "UDS_DTC.h"
 
+
 #ifndef FLASHLOADER
 #include "OsWatchDog.h"
 #endif
@@ -42,7 +44,7 @@
 
 #define STATUS1_RX_MB 0	/*Status 1  Message Buffer*/
 
-#define SEND_RETRY_COUNTER	200
+#define SEND_RETRY_COUNTER2	200
 
 #define DTCCAN2Timer_PERIOD pdMS_TO_TICKS( 2000 )
 
@@ -594,16 +596,15 @@ int CAN2_SendUdsMessage(const uint32_t arbitration_id,
 		send_mb_status = &CstatData4;
 	}
 
-	while((result == STATUS_BUSY) && (i < 2000))
-	{
-		result = FLEXCAN_DRV_Send(
+
+		result = sendCan2Message(
 				CAN_INST_2,
 				send_mb_idx,
 				send_mb_status,
 				arbitration_id,
 				data);
-		i++;
-	}
+
+
 
 	return ret_val;
 }
@@ -613,10 +614,15 @@ status_t sendCan2Message(uint8_t instance, uint8_t mailBoxId, const flexcan_data
 	uint16_t retryCount = 0;
 	status_t result= STATUS_BUSY;
 
-	while((result == STATUS_BUSY) && (retryCount < SEND_RETRY_COUNTER))
+	while((result == STATUS_BUSY) && (retryCount < SEND_RETRY_COUNTER2))
 	{
 		result =FLEXCAN_DRV_Send(instance,mailBoxId,txInfo,canMsgId,messageData);
 		retryCount++;
+	}
+	if(retryCount >= SEND_RETRY_COUNTER2)
+	{
+
+		FLEXCAN_SetMsgBuffIntCmd(CAN1, mailBoxId, true);
 	}
 	return result;
 }

@@ -61,6 +61,8 @@ AppStatusTypeDef CAN1_Init(void);
 void CAN1_Rec_Init(void);
 void initVEPS(void);
 void GoToSleep(void);
+status_t sendCan1Message(uint8_t instance, uint8_t mailBoxId, const flexcan_data_info_t *txInfo, uint32_t canMsgId, const uint8_t *messageData);
+
 
 /*Value Defines*/
 typedef enum

@@ -971,12 +971,14 @@ status_t FLEXCAN_DRV_Send(
     status_t result;
     CAN_Type * base = g_flexcanBase[instance];
 
+    INT_SYS_DisableIRQGlobal();
     result = FLEXCAN_StartSendData(instance, mb_idx, tx_info, msg_id, mb_data, false);
     if(result == STATUS_SUCCESS)
     {
         /* Enable message buffer interrupt*/
         result = FLEXCAN_SetMsgBuffIntCmd(base, mb_idx, true);
     }
+    INT_SYS_EnableIRQGlobal();
 
     return result;
 }
