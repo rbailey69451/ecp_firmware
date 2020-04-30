@@ -13,7 +13,7 @@
 #include "OsWatchDog.h"
 #include "task.h"
 
-#define TIMEOUT_FOR_RESET	10000
+#define TIMEOUT_FOR_RESET	3000
 
 
 uint16_t	can1SendWatchCount = 0;
