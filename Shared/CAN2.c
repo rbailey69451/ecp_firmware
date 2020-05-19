@@ -188,7 +188,7 @@ AppStatusTypeDef CAN2_Init(void)
 void CAN2_Rec_Init(void)
 {
 	// set ID table elements, specifies an IDs to be used as acceptance criteria for the FIFO
-	const flexcan_id_table_t IDTable2[] = {
+	const flexcan_id_table_t IDTable2[24] = {
 			{
 					.isRemoteFrame = 0U,
 					.isExtendedFrame = true,
