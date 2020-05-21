@@ -1043,8 +1043,11 @@ int SendNmMessage(uint8_t MmMode , uint8_t DestinationID, uint8_t OpCodePt2)
 	payload3[0]=MmMode;
 	payload3[1]=DestinationID;
 	payload3[2]= OpCodePt2;
-	payload3[3]=0;
-	payload3[4]=0;
+	payload3[3]=0xff;
+	payload3[4]=0xff;
+	payload3[5]=0xff;
+	payload3[6]=0xff;
+	payload3[7]=0xff;
 
 /*send IMI NM message*/
 	return sendCan1Message(
