@@ -5,6 +5,7 @@
 
 
 #include "irq.h"
+#include "S32K144_Functions.h"
 
 // sticking this array in its own section of ram that doesn't get zeroed on startup
 //__attribute__ ((section(".assertion")))
@@ -47,6 +48,8 @@ void crash_func(void)
 			add_to_crash_array(stackpointer);
 			//send registers not stacked
 			add_to_crash_array(r7_value);
+
+			S32K144_SystemSoftwareReset();
 
 
 }

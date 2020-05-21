@@ -393,12 +393,7 @@ AppStatusTypeDef CAN1_Init(void)
 void CAN1_Rec_Init(void)
 {
 	// set ID table elements, specifies an IDs to be used as acceptance criteria for the FIFO
-	const flexcan_id_table_t IDTable[] = {
-			{
-					.isRemoteFrame = 0U,
-					.isExtendedFrame = true,
-					.id = SCA_C23_AR_ID
-			},
+	const flexcan_id_table_t IDTable[24] = {
 			{
 					.isRemoteFrame = 0U,
 					.isExtendedFrame = true,
@@ -407,12 +402,18 @@ void CAN1_Rec_Init(void)
 			{
 					.isRemoteFrame = 0U,
 					.isExtendedFrame = true,
-					.id = XMC_C12_ID
+					.id = NM_ECP_RX_ID
+			},
+			//Do not Add messages above here, It will brake UDS or NM message masking
+			{
+					.isRemoteFrame = 0U,
+					.isExtendedFrame = true,
+					.id = SCA_C23_AR_ID
 			},
 			{
 					.isRemoteFrame = 0U,
 					.isExtendedFrame = true,
-					.id = XMC_C14_ID
+					.id = XMC_C12_ID
 			},
 			{
 					.isRemoteFrame = 0U,
@@ -432,18 +433,18 @@ void CAN1_Rec_Init(void)
 			{
 					.isRemoteFrame = 0U,
 					.isExtendedFrame = true,
-					.id = NM_APPL_NWT_ID
+					.id = XMC_C14_ID
 			},
 
 			{
 					.isRemoteFrame = 0U,
 					.isExtendedFrame = true,
-					.id = NM_ECP_RX_ID
+					.id = CGW_C1
 			},
 			{
 					.isRemoteFrame = 0U,
 					.isExtendedFrame = true,
-					.id = CGW_C1
+					.id = 0
 
 			}
 
@@ -452,9 +453,11 @@ void CAN1_Rec_Init(void)
 
 	FLEXCAN_DRV_ConfigRxFifo(CAN_INST_1, FLEXCAN_RX_FIFO_ID_FORMAT_A, IDTable);
 
+
+	//These masks are used for UDS and NM messages. The number is the postion in the ID table above
 	FLEXCAN_DRV_SetRxMaskType(CAN_INST_1,FLEXCAN_RX_MASK_INDIVIDUAL );
-	ret = FLEXCAN_DRV_SetRxIndividualMask(CAN_INST_1, FLEXCAN_MSG_ID_EXT , 6 , 0x1FFFFF00);
-	ret = FLEXCAN_DRV_SetRxIndividualMask(CAN_INST_1, FLEXCAN_MSG_ID_EXT , 1 , 0x1FFFff00);
+	ret = FLEXCAN_DRV_SetRxIndividualMask(CAN_INST_1, FLEXCAN_MSG_ID_EXT , 0 , 0x1FFFFF00);
+	ret = FLEXCAN_DRV_SetRxIndividualMask(CAN_INST_1, FLEXCAN_MSG_ID_EXT , 1 , 0x1FFFFF00);
 	backdoor=0;
 }
 
@@ -585,10 +588,10 @@ void CAN1_RecieveMessage(void * parameters)
 			checkForValve(bitFieldValue, TrlrHldSol_Cmd_SCA);
 #endif
 		}
-		else if(messageStruct.messageID == XMC_C09_AR_ID)
-		{
-
-		}
+//		else if(messageStruct.messageID == XMC_C09_AR_ID)
+//		{
+//
+//		}
 		else if(messageStruct.messageID == XMC_C12_ID)
 		{
 #ifndef FLASHLOADER

@@ -31,7 +31,7 @@
  */
 
 #define SCA_C23_AR_ID	0x14FF2321					/*Command message from SCA*/
-#define XMC_C09_AR_ID	0x18FF09E6					/*Command message 1 from XMC*/
+//#define XMC_C09_AR_ID	0x18FF09E6					/*Command message 1 from XMC*/
 #define XMC_C12_ID		0x18FF0BE6					/*Command message 2 from XMC*/
 #define XMC_C14_ID		0x14FF0DE6					/*Command message 3 from XMC*/
 #define CGW_C1			0x18FF0025
