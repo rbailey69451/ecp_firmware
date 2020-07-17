@@ -208,7 +208,8 @@ typedef union
 		uint32_t OptAirSol1_Stat_ECP : 2;
 		uint32_t OptAirSol2_Stat_ECP : 2;
 		uint32_t SnowDoorEngmnt_Stat_ECP : 2;
-		uint32_t : 0; //fill the other bits with the rest
+		uint32_t WrkBrk_Sol_Stat_ECP : 2;
+
 	} values;
 	uint32_t data_reg;
 } ecpcan2_message_0_32;
@@ -218,6 +219,7 @@ typedef union
 {
 	struct
 	{
+		uint32_t AirHrn_Stat : 2;
 		uint32_t : 0; //nothing in the most sig for this type
 	} values;
 	uint32_t data_reg;
@@ -413,10 +415,37 @@ typedef union
 		uint32_t AuxTxOverDrvPrtSol_Cmd_XMC : 2;
 		uint32_t AuxTxHiPrtSol_Cmd_XMC : 2;
 		uint32_t SnowDoorSol_Rq : 2;
+		uint32_t AirHrn_Cmd_XMC : 2;
 		uint32_t : 0;
 	} values;
 	uint32_t data_reg;
 } xmc_c12_message_32_64;
+
+
+/*
+**define structure for xmc_c15_ID
+*/
+
+typedef union
+{
+	struct
+	{
+		uint32_t : 26; //fill up to bit 26
+		uint32_t WrkBrk_Sol_Cmd_XMC: 2;
+	} values;
+	uint32_t data_reg;
+} xmc_c15_message_0_32;
+
+
+typedef union
+{
+	struct
+	{
+		uint32_t : 0; //This half is unused for now
+	} values;
+	uint32_t data_reg;
+} xmc_c15_message_32_64;
+
 
 
 /*
@@ -471,6 +500,7 @@ typedef struct
 			xmc_c09_ar_message_0_32 xmc_c09_ar;
 			xmc_c12_message_0_32 xmc_c12;
 			xmc_c14_message_0_32 xmc_c14;
+			xmc_c15_message_0_32 xmc_c15;
 			nm_appl_nmt_message_0_32 nm_appl_nmt;
 			cgw_c1_message_0_32 cgw_c1;
 		} data0_32bits; //stores bits 0 - 32
@@ -485,6 +515,7 @@ typedef struct
 			xmc_c09_ar_message_32_64 xmc_c09_ar;
 			xmc_c12_message_32_64 xmc_c12;
 			xmc_c14_message_32_64 xmc_c14;
+			xmc_c15_message_32_64 xmc_c15;
 			nm_appl_nmt_message_32_64 nm_appl_nmt;
 			cgw_c1_message_32_64 cgw_c1;
 		} data32_64bits; //stores bits 32 to 64

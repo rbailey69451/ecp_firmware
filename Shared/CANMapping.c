@@ -114,4 +114,8 @@ solenoidIndexMap[42].controlName = TwoSpdAxleSol_Cmd_XMC;
 solenoidIndexMap[42].ECPName = TwoSpdAxleSol_Stat_ECP;
 solenoidIndexMap[43].controlName = TwoSpdAxleSol_Rear_Cmd_XMC;
 solenoidIndexMap[43].ECPName = TwoSpdAxleSol_Rear_Stat_ECP;
+solenoidIndexMap[44].controlName = WrkBrk_Sol_Cmd_XMC;
+solenoidIndexMap[44].ECPName = WrkBrk_Sol_Stat_ECP;
+solenoidIndexMap[45].controlName = AirHrn_Cmd_XMC;
+solenoidIndexMap[45].ECPName = AirHrn_Stat;
 }
