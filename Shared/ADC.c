@@ -17,6 +17,7 @@
 #define ERROR_DIF		500
 
 struct discreteInputStates inputStates;
+struct discretePressureStates pres_status;
 
 pdb_timer_config_t PDB_setup_config =
 {
@@ -278,7 +279,7 @@ bool is_adc_done(void)
  * Input: 	none
  * Return: 	void
  * Notes: 	Reads the ADC register values into the correct place in the ADC channel structure
- */
+
 void read_adc_chx(void)
 {
 
@@ -313,6 +314,48 @@ void read_adc_chx(void)
 	analogValues.INPUT6_ADC0 = (uint32_t)((5000*(ADC0->R[7]))/0xFFF);
 	analogValues.INPUT6_ADC1 = (uint32_t)((5000*(ADC1->R[7]))/0xFFF);
 	inputStates.input_6 = adcToDiscrete(analogValues.INPUT6_ADC0,analogValues.INPUT6_ADC1, INPUT6);
+}*/
+
+/*
+ * Function: read_adc_chx
+ * Input: 	none
+ * Return: 	void
+ * Notes: 	Reads the ADC register values into the correct place in the ADC channel structure
+ */
+void read_adc_chx(void)
+{
+
+	//get the current channels Name save the read data in the corresponding variable
+
+	analogValues.BATT_VALUE0 = (uint32_t)((5000*(ADC0->R[0]))/0xFFF);
+	analogValues.BATT_VALUE1 = (uint32_t)((5000*(ADC1->R[0]))/0xFFF);
+
+	analogValues.CURRENT_VALUE0 = (uint32_t)((5000*(ADC0->R[1]))/0xFFF);
+	analogValues.CURRENT_VALUE1 = (uint32_t)((5000*(ADC1->R[1]))/0xFFF);
+
+	analogValues.INPUT1_ADC0 = (uint32_t)((5000*(ADC0->R[2]))/0xFFF);
+	analogValues.INPUT1_ADC1 = (uint32_t)((5000*(ADC1->R[2]))/0xFFF);
+	pres_status.pres_input_1 = adcToDiscrete(analogValues.INPUT1_ADC0,analogValues.INPUT1_ADC1, INPUT1);
+
+	analogValues.INPUT2_ADC0 = (uint32_t)((5000*(ADC0->R[3]))/0xFFF);
+	analogValues.INPUT2_ADC1 = (uint32_t)((5000*(ADC1->R[3]))/0xFFF);
+	pres_status.pres_input_2 = adcToDiscrete(analogValues.INPUT2_ADC0,analogValues.INPUT2_ADC1, INPUT2);
+
+	analogValues.INPUT3_ADC0 = (uint32_t)((5000*(ADC0->R[4]))/0xFFF);
+	analogValues.INPUT3_ADC1 = (uint32_t)((5000*(ADC1->R[4]))/0xFFF);
+	pres_status.pres_input_3 = adcToDiscrete(analogValues.INPUT3_ADC0,analogValues.INPUT3_ADC1, INPUT3);
+
+	analogValues.INPUT4_ADC0 = (uint32_t)((5000*(ADC0->R[5]))/0xFFF);
+	analogValues.INPUT4_ADC1 = (uint32_t)((5000*(ADC1->R[5]))/0xFFF);
+	pres_status.pres_input_4 = adcToDiscrete(analogValues.INPUT4_ADC0,analogValues.INPUT4_ADC1, INPUT4);
+
+	analogValues.INPUT5_ADC0 = (uint32_t)((5000*(ADC0->R[6]))/0xFFF);
+	analogValues.INPUT5_ADC1 = (uint32_t)((5000*(ADC1->R[6]))/0xFFF);
+	pres_status.pres_input_5 = adcToDiscrete(analogValues.INPUT5_ADC0,analogValues.INPUT5_ADC1, INPUT5);
+
+	analogValues.INPUT6_ADC0 = (uint32_t)((5000*(ADC0->R[7]))/0xFFF);
+	analogValues.INPUT6_ADC1 = (uint32_t)((5000*(ADC1->R[7]))/0xFFF);
+	pres_status.pres_input_6 = adcToDiscrete(analogValues.INPUT6_ADC0,analogValues.INPUT6_ADC1, INPUT6);
 
 
 }

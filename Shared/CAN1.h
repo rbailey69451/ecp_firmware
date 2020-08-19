@@ -24,13 +24,13 @@
 
 /*--Definitions--*/
 
-#define	STATUS1_CYCLE_TIME			100			/*Cycle time in ms for the ECP status update*/
+#define	STATUS1_CYCLE_TIME			50			/*Cycle time in ms for the Pressure Sensor status update*/
 
 /*Function List*/
 
 #define CAN_INST_1 0	/*CAN instance 1 (channel 1)*/
 /* Definition of power modes indexes, as configured in Power Manager Component
- *  Refer to the Reference Manual for details about the power modes.
+ * Refer to the Reference Manual for details about the power modes.
  */
 #define RUN   (0u) /* Run                 */
 #define VLPR  (1u) /* Very low power run  */
@@ -450,6 +450,34 @@ typedef union
 	uint32_t data_reg;
 } nm_appl_nmt_message_32_64;
 
+/*
+**define structure for elam message (pressure status)
+*/
+typedef union
+{
+	struct
+	{
+		uint32_t BCM_ELAM_DataPage: 8;
+		uint32_t BCM_LiftAxle1PressCmd: 8;
+		uint32_t BCM_LiftAxle2PressCmd: 8;
+		uint32_t BCM_LiftAxle3PressCmd: 8;
+	} values;
+	uint32_t data_reg;
+} PropA1_BCM_ELAM_message_0_32;
+
+
+typedef union
+{
+	struct
+	{
+		uint32_t BCM_LiftAxle0PressStat: 8; //Not present in the screenshot sent by Richard. Start bit 32 is missing
+		uint32_t BCM_LiftAxle1PressStat: 8;
+		uint32_t BCM_LiftAxle2PressStat: 8;
+		uint32_t BCM_LiftAxle3PressStat: 8;
+	} values;
+	uint32_t data_reg;
+} PropA1_BCM_ELAM_message_32_64;
+
 /*                                       
 **define structure for a can message
 **
@@ -473,6 +501,7 @@ typedef struct
 			xmc_c14_message_0_32 xmc_c14;
 			nm_appl_nmt_message_0_32 nm_appl_nmt;
 			cgw_c1_message_0_32 cgw_c1;
+			PropA1_BCM_ELAM_message_0_32 elam_msg;
 		} data0_32bits; //stores bits 0 - 32
 		union
 		{
@@ -487,11 +516,12 @@ typedef struct
 			xmc_c14_message_32_64 xmc_c14;
 			nm_appl_nmt_message_32_64 nm_appl_nmt;
 			cgw_c1_message_32_64 cgw_c1;
+			PropA1_BCM_ELAM_message_32_64 elam_msg;
 		} data32_64bits; //stores bits 32 to 64
 	} data; //stores the message data
 } canMessageType;
 
-canMessageType epc_c01,epc_c02,epc_c03;
+canMessageType epc_c01,epc_c02,epc_c03, elam_stat;
 
 typedef struct
 {

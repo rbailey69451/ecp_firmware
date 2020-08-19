@@ -19,12 +19,12 @@
  * ECP send - non UDS
  */
 
-#define ECP_C01_ID		0x14FF00DA					/*First status message that comes from the ECP*/
-#define ECP_C02_ID		0x14FF01DA					/*Second status message that comes from the ECP*/
-#define ECP_C03_ID		0x14FF02DA					/*Second status message that comes from the ECP*/
-#define NM_ECP_ID		0x18FF80DA					/*NM that comes from the ECP*/
-#define DM1MSG			0x10FECADA
-
+#define ECP_C01_ID					0x14FF00DA					/*First status message that comes from the ECP*/
+#define ECP_C02_ID					0x14FF01DA					/*Second status message that comes from the ECP*/
+#define ECP_C03_ID					0x14FF02DA					/*Second status message that comes from the ECP*/
+#define NM_ECP_ID					0x18FF80DA					/*NM that comes from the ECP*/
+#define DM1MSG						0x10FECADA
+#define PropA1_BCM_ELAM_ID			0x1CEFD821					/*Pressure sensor status message that comes from the ECP*/
 /*
  * Arbitration IDs
  * ECP receive - non UDS

@@ -481,11 +481,26 @@ uint32_t valveCurrentAverage (void)
 }
 
 /*
+
+ * Function: valveTest
+ * Input: 	none
+ * Return: 	boolean value
+ * Notes: 	Commented out the original valveTest code for the purpose of Pressure Sensor Test.
+ * 			Currently valveTest() method always returns true.
+ * */
+
+bool valveTest(void)
+{
+	return true;
+}
+
+/*
+
  * Function: valveTest
  * Input: 	none
  * Return: 	none
  * Notes: 	Test all the valves to see there is any open or shorts
- */
+
 
 bool valveTest(void)
 {
@@ -698,3 +713,4 @@ bool valveTest(void)
 	return safeToDriveValve;
 
 }
+*/

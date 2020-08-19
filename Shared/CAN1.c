@@ -874,7 +874,7 @@ void initVEPS()
  * Input: 	vTaskCreate argument
  * Return: 	none
  * Notes: 	task for periodically sending the status of the ECP
- */
+
 void CAN1_SendStatus(void * argument)
 {
 
@@ -887,7 +887,7 @@ void CAN1_SendStatus(void * argument)
 	while(1)
 	{
 		//only send the status if we are fully awake, in case the task happens to run when transtioning...
-/*		if(AWAKE == sleep_flag)
+		if(AWAKE == sleep_flag)
 		{
 		epc_c01.data.data0_32bits.ecpcan1.values.WnchBRKSol_Stat_ECP = get_status(WnchBrkSol_Stat_ECP);
 		epc_c01.data.data0_32bits.ecpcan1.values.TrlrHldSol_Stat_ECP = get_status(TrlrHldSol_Stat_ECP);
@@ -918,7 +918,7 @@ void CAN1_SendStatus(void * argument)
 		epc_c01.data.data32_64bits.ecpcan1.values.LiftAxle1Sol_Stat_ECP = get_status(LiftAxle1Sol_Stat_ECP);
 		epc_c01.data.data32_64bits.ecpcan1.values.LiftAxle2Sol_stat_ECP = get_status(LiftAxle2Sol_Stat_ECP);
 		epc_c01.data.data32_64bits.ecpcan1.values.LiftAxle3Sol_stat_ECP = get_status(LiftAxle3Sol_Stat_ECP);
-		epc_c01.data.data32_64bits.ecpcan1.values.LiftAxle4Sol_stat_ECP = get_status(LiftAxle4Sol_Stat_ECP);*/
+		epc_c01.data.data32_64bits.ecpcan1.values.LiftAxle4Sol_stat_ECP = get_status(LiftAxle4Sol_Stat_ECP);
 
 		epc_c02.data.data0_32bits.ecpcan2.values.DigIn1_Stat_ECP = getInputStatus(INPUT1);
 		epc_c02.data.data0_32bits.ecpcan2.values.DigIn2_Stat_ECP = getInputStatus(INPUT2);
@@ -926,7 +926,7 @@ void CAN1_SendStatus(void * argument)
 		epc_c02.data.data0_32bits.ecpcan2.values.DigIn4_Stat_ECP = getInputStatus(INPUT4);
 		epc_c02.data.data0_32bits.ecpcan2.values.DigIn5_Stat_ECP = getInputStatus(INPUT5);
 		epc_c02.data.data0_32bits.ecpcan2.values.DigIn6_Stat_ECP = getInputStatus(INPUT6);
-		/*epc_c02.data.data0_32bits.ecpcan2.values.TGB_FA_PrtSol_Stat_ECP = get_status(TGB_FA_PrtSol_Stat_ECP);
+		epc_c02.data.data0_32bits.ecpcan2.values.TGB_FA_PrtSol_Stat_ECP = get_status(TGB_FA_PrtSol_Stat_ECP);
 		epc_c02.data.data0_32bits.ecpcan2.values.TGB_RA_PrtSol_Stat_ECP = get_status(TGB_RA_PrtSol_Stat_ECP);
 		epc_c02.data.data0_32bits.ecpcan2.values.TGB_LoRngPrtSol_Stat_ECP = get_status(TGB_LoRngPrtSol_Stat_ECP);
 		epc_c02.data.data0_32bits.ecpcan2.values.TGB_HiRngPrtSol_Stat_ECP = get_status(TGB_HiRngPrtSol_Stat_ECP);
@@ -938,7 +938,7 @@ void CAN1_SendStatus(void * argument)
 
 		epc_c03.data.data0_32bits.ecpcan3.values.TwoSpdAxleSol_Rear_Stat_ECP = get_status(TwoSpdAxleSol_Rear_Stat_ECP );
 
-		/*send ECP_C01 message*/
+		/*send ECP_C01 message
 		sendCan1Message(
 			CAN_INST_1,
 			STATUS1_TX_MB,
@@ -946,7 +946,7 @@ void CAN1_SendStatus(void * argument)
 			PropA1_BCM_ELAM_ID,
 			(uint8_t*)&epc_c01.data);
 
-		/*send ECP_C02 message*/
+		send ECP_C02 message
 
 				result = sendCan1Message(CAN_INST_1,STATUS2_TX_MB,&statData2,ECP_C02_ID,(uint8_t*)&epc_c02.data);
 
@@ -959,7 +959,7 @@ void CAN1_SendStatus(void * argument)
 		{
 			result = STATUS_BUSY;
 			i=0;
-			/*send DM1 message*/
+			send DM1 message
 			payloadChild[0] = 0;
 			payloadChild[1] = 0xff;
 			payloadChild[2] = ChronoStackRAM[i].DTCLowByte;
@@ -985,8 +985,44 @@ void CAN1_SendStatus(void * argument)
 		can1SendWatchCount = 0;
 #endif
 	}
-}
+}*/
 
+/*
+ * Task: CAN1_SendStatus
+ * Input: 	vTaskCreate argument
+ * Return: 	none
+ * Notes: 	task for periodically sending the pressure sensor status
+ */
+void CAN1_SendStatus(void * argument)
+{
+	//while the condition is true, perform these tasks.
+	while(1)
+	{
+		elam_stat.data.data0_32bits.elam_msg.values.BCM_ELAM_DataPage = getInputStatus(INPUT1);
+		elam_stat.data.data0_32bits.elam_msg.values.BCM_LiftAxle1PressCmd = getInputStatus(INPUT1);
+		elam_stat.data.data0_32bits.elam_msg.values.BCM_LiftAxle2PressCmd = getInputStatus(INPUT1);
+		elam_stat.data.data0_32bits.elam_msg.values.BCM_LiftAxle3PressCmd = getInputStatus(INPUT1);
+
+		elam_stat.data.data32_64bits.elam_msg.values.BCM_LiftAxle0PressStat = getInputStatus(INPUT2); //Not present in the screenshot sent by Richard. Start bit 32 is missing
+		elam_stat.data.data32_64bits.elam_msg.values.BCM_LiftAxle1PressStat = getInputStatus(INPUT2);
+		elam_stat.data.data32_64bits.elam_msg.values.BCM_LiftAxle2PressStat = getInputStatus(INPUT2);
+		elam_stat.data.data32_64bits.elam_msg.values.BCM_LiftAxle3PressStat = getInputStatus(INPUT2);
+
+		/*send ECP_C01 message*/
+		sendCan1Message(
+			CAN_INST_1,
+			STATUS1_TX_MB,
+		    &statData1,
+			PropA1_BCM_ELAM_ID,
+			(uint8_t*)&elam_stat.data);
+
+	}
+//	Wait for 50ms to send next status messages
+		vTaskDelay(STATUS1_CYCLE_TIME);
+#ifndef FLASHLOADER
+		can1SendWatchCount = 0;
+#endif
+}
 
 /*
  * Task: get_status
