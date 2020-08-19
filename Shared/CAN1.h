@@ -470,7 +470,7 @@ typedef union
 {
 	struct
 	{
-		uint32_t BCM_LiftAxle0PressStat: 8; //Not present in the screenshot sent by Richard. Start bit 32 is missing
+		uint32_t : 8; //fill up to bit 40
 		uint32_t BCM_LiftAxle1PressStat: 8;
 		uint32_t BCM_LiftAxle2PressStat: 8;
 		uint32_t BCM_LiftAxle3PressStat: 8;

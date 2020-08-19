@@ -998,15 +998,9 @@ void CAN1_SendStatus(void * argument)
 	//while the condition is true, perform these tasks.
 	while(1)
 	{
-		elam_stat.data.data0_32bits.elam_msg.values.BCM_ELAM_DataPage = getInputStatus(INPUT1);
-		elam_stat.data.data0_32bits.elam_msg.values.BCM_LiftAxle1PressCmd = getInputStatus(INPUT1);
-		elam_stat.data.data0_32bits.elam_msg.values.BCM_LiftAxle2PressCmd = getInputStatus(INPUT1);
-		elam_stat.data.data0_32bits.elam_msg.values.BCM_LiftAxle3PressCmd = getInputStatus(INPUT1);
-
-		elam_stat.data.data32_64bits.elam_msg.values.BCM_LiftAxle0PressStat = getInputStatus(INPUT2); //Not present in the screenshot sent by Richard. Start bit 32 is missing
-		elam_stat.data.data32_64bits.elam_msg.values.BCM_LiftAxle1PressStat = getInputStatus(INPUT2);
-		elam_stat.data.data32_64bits.elam_msg.values.BCM_LiftAxle2PressStat = getInputStatus(INPUT2);
-		elam_stat.data.data32_64bits.elam_msg.values.BCM_LiftAxle3PressStat = getInputStatus(INPUT2);
+		elam_stat.data.data0_32bits.elam_msg.values.BCM_LiftAxle1PressCmd = pres_status.pres_input_1;
+		elam_stat.data.data0_32bits.elam_msg.values.BCM_LiftAxle2PressCmd = pres_status.pres_input_2;
+		elam_stat.data.data0_32bits.elam_msg.values.BCM_LiftAxle3PressCmd = pres_status.pres_input_3;
 
 		/*send ECP_C01 message*/
 		sendCan1Message(
