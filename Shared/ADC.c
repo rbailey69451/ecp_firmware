@@ -356,27 +356,69 @@ void read_adc_chx(void)
 
 	analogValues.INPUT1_ADC0 = (uint32_t)((5000*(ADC0->R[2]))/0xFFF);
 	analogValues.INPUT1_ADC1 = (uint32_t)((5000*(ADC1->R[2]))/0xFFF);
-	pres_status.pres_input_1 = (uint8_t)((avg_INPUT1 - offset) * scaling_factor);
+	if(avg_INPUT1 > offset)
+	{
+		pres_status.pres_input_1 = (uint8_t)((avg_INPUT1 - offset) * scaling_factor);
+	}
+	else
+	{
+		pres_status.pres_input_1 = 0;
+	}
 
 	analogValues.INPUT2_ADC0 = (uint32_t)((5000*(ADC0->R[3]))/0xFFF);
 	analogValues.INPUT2_ADC1 = (uint32_t)((5000*(ADC1->R[3]))/0xFFF);
-	pres_status.pres_input_2 = (uint8_t)((avg_INPUT2 - offset) * scaling_factor);
+	if(avg_INPUT2 > offset)
+	{
+		pres_status.pres_input_2 = (uint8_t)((avg_INPUT2 - offset) * scaling_factor);
+	}
+	else
+	{
+		pres_status.pres_input_2 = 0;
+	}
 
 	analogValues.INPUT3_ADC0 = (uint32_t)((5000*(ADC0->R[4]))/0xFFF);
 	analogValues.INPUT3_ADC1 = (uint32_t)((5000*(ADC1->R[4]))/0xFFF);
-	pres_status.pres_input_3 = (uint8_t)((avg_INPUT3 - offset) * scaling_factor);
+	if(avg_INPUT3 > offset)
+	{
+		pres_status.pres_input_3 = (uint8_t)((avg_INPUT3 - offset) * scaling_factor);
+	}
+	else
+	{
+		pres_status.pres_input_3 = 0;
+	}
 
 	analogValues.INPUT4_ADC0 = (uint32_t)((5000*(ADC0->R[5]))/0xFFF);
 	analogValues.INPUT4_ADC1 = (uint32_t)((5000*(ADC1->R[5]))/0xFFF);
-	pres_status.pres_input_4 = (uint8_t)((avg_INPUT4 - offset) * scaling_factor);
+	if(avg_INPUT4 > offset)
+	{
+		pres_status.pres_input_4 = (uint8_t)((avg_INPUT4 - offset) * scaling_factor);
+	}
+	else
+	{
+		pres_status.pres_input_4 = 0;
+	}
 
 	analogValues.INPUT5_ADC0 = (uint32_t)((5000*(ADC0->R[6]))/0xFFF);
 	analogValues.INPUT5_ADC1 = (uint32_t)((5000*(ADC1->R[6]))/0xFFF);
-	pres_status.pres_input_5 = (uint8_t)((avg_INPUT5 - offset) * scaling_factor);
+	if(avg_INPUT5 > offset)
+	{
+		pres_status.pres_input_5 = (uint8_t)((avg_INPUT5 - offset) * scaling_factor);
+	}
+	else
+	{
+		pres_status.pres_input_5 = 0;
+	}
 
 	analogValues.INPUT6_ADC0 = (uint32_t)((5000*(ADC0->R[7]))/0xFFF);
 	analogValues.INPUT6_ADC1 = (uint32_t)((5000*(ADC1->R[7]))/0xFFF);
-	pres_status.pres_input_6 = (uint8_t)((avg_INPUT6 - offset) * scaling_factor);
+	if(avg_INPUT6 > offset)
+	{
+		pres_status.pres_input_6 = (uint8_t)((avg_INPUT6 - offset) * scaling_factor);
+	}
+	else
+	{
+		pres_status.pres_input_6 = 0;
+	}
 
 }
 
