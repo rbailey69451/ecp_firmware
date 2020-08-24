@@ -96,6 +96,7 @@ uint8_t payload1[8], payload2[8], payload3[8];
 uint16_t	dtc_odometer;
 uint8_t		ing_switch_status, ing_switch_status_last;
 
+extern struct discretePressureStates pres_status;
 
 /*--Prototypes--*/
 void checkForValve(uint8_t ,  controlTypeNames );
@@ -1010,12 +1011,12 @@ void CAN1_SendStatus(void * argument)
 			PropA1_BCM_ELAM_ID,
 			(uint8_t*)&elam_stat.data);
 
-	}
-//	Wait for 50ms to send next status messages
+	//	Wait for 50ms to send next status messages
 		vTaskDelay(STATUS1_CYCLE_TIME);
 #ifndef FLASHLOADER
 		can1SendWatchCount = 0;
 #endif
+	}
 }
 
 /*

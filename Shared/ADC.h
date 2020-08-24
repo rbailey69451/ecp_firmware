@@ -56,12 +56,12 @@ struct discreteInputStates
 
 struct discretePressureStates
 {
-	enum inputStateValue pres_input_1;
-	enum inputStateValue pres_input_2;
-	enum inputStateValue pres_input_3;
-	enum inputStateValue pres_input_4;
-	enum inputStateValue pres_input_5;
-	enum inputStateValue pres_input_6;
+	uint8_t pres_input_1;
+	uint8_t pres_input_2;
+	uint8_t pres_input_3;
+	uint8_t pres_input_4;
+	uint8_t pres_input_5;
+	uint8_t pres_input_6;
 };
 
 typedef enum IO_Id
