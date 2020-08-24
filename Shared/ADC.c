@@ -337,6 +337,17 @@ void read_adc_chx(void)
 	uint32_t avg_INPUT5 = ((ADC0->R[6] + ADC1->R[6])/2);
 	uint32_t avg_INPUT6 = ((ADC0->R[7] + ADC1->R[7])/2);
 
+	/* Bendix pressure sensor scaling information from Levi:
+	   * Collected data points at an interval of 10 psi from 0 to 140 psi
+	   * Took the average of the raw values and scaled them up to 12 bits.
+	   * Plotted these and grabbed a trend line to get the offset of 415.
+	   * Inverse of the slope to get psi/rawbit of adc (.04401), than used our desired bits/desired pressure range (1.758)
+	   * Multiplied together to get the 0.0077 scaling factor.
+	   *
+	 */
+	int offset = 415;
+	double scaling_factor = 0.07738;
+
 	analogValues.BATT_VALUE0 = (uint32_t)((5000*(ADC0->R[0]))/0xFFF);
 	analogValues.BATT_VALUE1 = (uint32_t)((5000*(ADC1->R[0]))/0xFFF);
 
@@ -345,27 +356,27 @@ void read_adc_chx(void)
 
 	analogValues.INPUT1_ADC0 = (uint32_t)((5000*(ADC0->R[2]))/0xFFF);
 	analogValues.INPUT1_ADC1 = (uint32_t)((5000*(ADC1->R[2]))/0xFFF);
-	pres_status.pres_input_1 = (uint8_t)((avg_INPUT1)>>4);
+	pres_status.pres_input_1 = (uint8_t)((avg_INPUT1 - offset) * scaling_factor);
 
 	analogValues.INPUT2_ADC0 = (uint32_t)((5000*(ADC0->R[3]))/0xFFF);
 	analogValues.INPUT2_ADC1 = (uint32_t)((5000*(ADC1->R[3]))/0xFFF);
-	pres_status.pres_input_2 = (uint8_t)((avg_INPUT2)>>4);
+	pres_status.pres_input_2 = (uint8_t)((avg_INPUT2 - offset) * scaling_factor);
 
 	analogValues.INPUT3_ADC0 = (uint32_t)((5000*(ADC0->R[4]))/0xFFF);
 	analogValues.INPUT3_ADC1 = (uint32_t)((5000*(ADC1->R[4]))/0xFFF);
-	pres_status.pres_input_3 = (uint8_t)((avg_INPUT3)>>4);
+	pres_status.pres_input_3 = (uint8_t)((avg_INPUT3 - offset) * scaling_factor);
 
 	analogValues.INPUT4_ADC0 = (uint32_t)((5000*(ADC0->R[5]))/0xFFF);
 	analogValues.INPUT4_ADC1 = (uint32_t)((5000*(ADC1->R[5]))/0xFFF);
-	pres_status.pres_input_4 = (uint8_t)((avg_INPUT4)>>4);
+	pres_status.pres_input_4 = (uint8_t)((avg_INPUT4 - offset) * scaling_factor);
 
 	analogValues.INPUT5_ADC0 = (uint32_t)((5000*(ADC0->R[6]))/0xFFF);
 	analogValues.INPUT5_ADC1 = (uint32_t)((5000*(ADC1->R[6]))/0xFFF);
-	pres_status.pres_input_5 = (uint8_t)((avg_INPUT5)>>4);
+	pres_status.pres_input_5 = (uint8_t)((avg_INPUT5 - offset) * scaling_factor);
 
 	analogValues.INPUT6_ADC0 = (uint32_t)((5000*(ADC0->R[7]))/0xFFF);
 	analogValues.INPUT6_ADC1 = (uint32_t)((5000*(ADC1->R[7]))/0xFFF);
-	pres_status.pres_input_6 = (uint8_t)((avg_INPUT6)>>4);
+	pres_status.pres_input_6 = (uint8_t)((avg_INPUT6 - offset) * scaling_factor);
 
 }
 
