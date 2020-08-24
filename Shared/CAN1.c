@@ -529,64 +529,14 @@ void CAN1_RecieveMessage(void * parameters)
 #endif
 /* Start receive data after a Rx FIFO interrupt occurs */
 		FLEXCAN_DRV_RxFifo(CAN_INST_1, &recievedData);
-
+//Repurposing to accept command message from canoe, forward it to the elam.
 		if(messageStruct.messageID == SCA_C23_AR_ID)
 		{
 #ifndef FLASHLOADER
-			bitFieldValue = messageStruct.data.data0_32bits.sca_c23_ar.values.CRC_SG_SCA_C23_AR_Pkt;
-			//do nothing with this for now
 
-			bitFieldValue = messageStruct.data.data0_32bits.sca_c23_ar.values.SQC_SG_SCA_C23_AR_Pkt;
-			//do nothing with this for now
-
-
-			bitFieldValue = messageStruct.data.data0_32bits.sca_c23_ar.values.SuspDmpApplySol_Cmd_SCA;
-			checkForValve(bitFieldValue, SuspDmpApplySol_Cmd_SCA);
-			bitFieldValue = messageStruct.data.data0_32bits.sca_c23_ar.values.SuspDmpRaiseSol_Cmd_SCA;
-			checkForValve(bitFieldValue, SuspDmpRaiseSol_Cmd_SCA);
-			bitFieldValue = messageStruct.data.data0_32bits.sca_c23_ar.values.SuspDmpRelsSol_Cmd_SCA;
-			checkForValve(bitFieldValue, SuspDmpRelsSol_Cmd_SCA);
-			bitFieldValue = messageStruct.data.data0_32bits.sca_c23_ar.values.PTO_3_Sol_Cmd_SCA;
-			checkForValve(bitFieldValue, PTO_3_Sol_Cmd_SCA);
-			bitFieldValue = messageStruct.data.data0_32bits.sca_c23_ar.values.PTO_2_Sol_Cmd_SCA;
-			checkForValve(bitFieldValue, PTO_2_Sol_Cmd_SCA);
-			bitFieldValue = messageStruct.data.data0_32bits.sca_c23_ar.values.PTO_1_Sol_Cmd_SCA;
-			checkForValve(bitFieldValue, PTO_1_Sol_Cmd_SCA);
-			bitFieldValue = messageStruct.data.data0_32bits.sca_c23_ar.values.KPinRelSol_Cmd_SCA;
-			checkForValve(bitFieldValue, KPinRelSol_Cmd_SCA);
-			bitFieldValue = messageStruct.data.data0_32bits.sca_c23_ar.values.DiffLkRA3_Sol_Cmd_SCA;
-			checkForValve(bitFieldValue, DiffLkRA3_Sol_Cmd_SCA);
-			//start bits 32 - 64
-			bitFieldValue = messageStruct.data.data32_64bits.sca_c23_ar.values.DiffLkRA2_Sol_Cmd_SCA;
-			checkForValve(bitFieldValue, DiffLkRA2_Sol_Cmd_SCA);
-			bitFieldValue = messageStruct.data.data32_64bits.sca_c23_ar.values.DiffLkRA1_Sol_Cmd_SCA;
-			checkForValve(bitFieldValue, DiffLkRA1_Sol_Cmd_SCA);
-			bitFieldValue = messageStruct.data.data32_64bits.sca_c23_ar.values.DiffLkIAR_Sol_Cmd_SCA;
-			checkForValve(bitFieldValue, DiffLkIAR_Sol_Cmd_SCA);
-			bitFieldValue = messageStruct.data.data32_64bits.sca_c23_ar.values.DiffLkIAR2_Sol_Cmd_SCA;
-			checkForValve(bitFieldValue, DiffLkIAR2_Sol_Cmd_SCA);
-			bitFieldValue = messageStruct.data.data32_64bits.sca_c23_ar.values.AirSldFthWhlSol_Cmd_SCA;
-			checkForValve(bitFieldValue, AirSldFthWhlSol_Cmd_SCA);
-			bitFieldValue = messageStruct.data.data32_64bits.sca_c23_ar.values.ActvLubMgmtSol_Cmd_SCA;
-			checkForValve(bitFieldValue, ActvLubMgmtSol_Cmd_SCA);
-			bitFieldValue = messageStruct.data.data32_64bits.sca_c23_ar.values.BrkChkSol_Dmd_SCA;
-			checkForValve(bitFieldValue,  BrkChkSol_Cmd_SCA);
-			bitFieldValue = messageStruct.data.data32_64bits.sca_c23_ar.values.PTO_1_SolOff_Cmd_SCA;
-			checkForValve(bitFieldValue, PTO_1_SolOff_Cmd_SCA);
-			bitFieldValue = messageStruct.data.data32_64bits.sca_c23_ar.values.PTO_2_SolOff_Cmd_SCA;
-			checkForValve(bitFieldValue, PTO_2_SolOff_Cmd_SCA);
-			bitFieldValue = messageStruct.data.data32_64bits.sca_c23_ar.values.PTO_3_SolOff_Cmd_SCA;
-			checkForValve(bitFieldValue, PTO_3_SolOff_Cmd_SCA);
-
-			bitFieldValue = messageStruct.data.data32_64bits.sca_c23_ar.values.OptAirSw1_Cmd_SCA;
-			checkForValve(bitFieldValue, OptAirSw1_Cmd_SCA);
-			bitFieldValue = messageStruct.data.data32_64bits.sca_c23_ar.values.OptAirSw2_Cmd_SCA;
-			checkForValve(bitFieldValue, OptAirSw2_Cmd_SCA);
-
-			bitFieldValue = messageStruct.data.data32_64bits.sca_c23_ar.values.WnchBrkSol_Cmd_SCA;
-			checkForValve(bitFieldValue, WnchBrkSol_Cmd_SCA);
-			bitFieldValue = messageStruct.data.data32_64bits.sca_c23_ar.values.TrlrHldSol_Cmd_SCA;
-			checkForValve(bitFieldValue, TrlrHldSol_Cmd_SCA);
+			elam_stat.data.data0_32bits.elam_msg.values.BCM_LiftAxle1PressCmd = messageStruct.data.data0_32bits.elam_msg.values.BCM_LiftAxle1PressCmd;
+			elam_stat.data.data0_32bits.elam_msg.values.BCM_LiftAxle2PressCmd = messageStruct.data.data0_32bits.elam_msg.values.BCM_LiftAxle2PressCmd;
+			elam_stat.data.data0_32bits.elam_msg.values.BCM_LiftAxle3PressCmd = messageStruct.data.data0_32bits.elam_msg.values.BCM_LiftAxle3PressCmd;
 #endif
 		}
 //		else if(messageStruct.messageID == XMC_C09_AR_ID)
@@ -999,9 +949,16 @@ void CAN1_SendStatus(void * argument)
 	//while the condition is true, perform these tasks.
 	while(1)
 	{
+		//These are command values are set from an incoming message in CAN1_recv
+		/*
 		elam_stat.data.data0_32bits.elam_msg.values.BCM_LiftAxle1PressCmd = pres_status.pres_input_1;
 		elam_stat.data.data0_32bits.elam_msg.values.BCM_LiftAxle2PressCmd = pres_status.pres_input_2;
 		elam_stat.data.data0_32bits.elam_msg.values.BCM_LiftAxle3PressCmd = pres_status.pres_input_3;
+		 */
+
+		elam_stat.data.data32_64bits.elam_msg.values.BCM_LiftAxle1PressStat = pres_status.pres_input_1;
+		elam_stat.data.data32_64bits.elam_msg.values.BCM_LiftAxle2PressStat = pres_status.pres_input_2;
+		elam_stat.data.data32_64bits.elam_msg.values.BCM_LiftAxle3PressStat = pres_status.pres_input_3;
 
 		/*send ECP_C01 message*/
 		sendCan1Message(
