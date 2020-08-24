@@ -30,13 +30,13 @@
 
 
 /*--Variables--*/
-AppStatusTypeDef AppStatus = APP_OK;
+
 
 /*--Prototypes--*/
-AppStatusTypeDef valveDirectionSet(ValveStateTypeDef ValveDir);
+void valveDirectionSet(ValveStateTypeDef ValveDir);
 
 
-AppStatusTypeDef startValveTransition(ValveIdTypeDef Valve, ValveStateTypeDef ValveDir);
+void startValveTransition(ValveIdTypeDef Valve, ValveStateTypeDef ValveDir);
 void turnOnPWM(void);
 void turnOffPWM(void);
 void selectGPIOValve(uint32_t valveIndex);
@@ -59,7 +59,7 @@ void ifChildSendState(int valveIndex);
  * Return: 	AppStatus - did funciton succeed?
  * Notes: 	Performs check on each solenoid
  */
-AppStatusTypeDef valveInit(void)
+void valveInit(void)
 {
 	//initialize the board pin defs
 	valveIndexPinDefs[0].pinPointer = PTA;
@@ -99,11 +99,7 @@ AppStatusTypeDef valveInit(void)
 	bridgeCurrentSelect.selChannel = 5;
 
 
-	AppStatusTypeDef AppStatus = APP_OK;
 
-
-
-	return AppStatus;
 }
 
 
@@ -113,9 +109,9 @@ AppStatusTypeDef valveInit(void)
  * Return: 	AppStatus
  * Notes: 	Sets the two H-bridge pins to the correct direction
  */
-AppStatusTypeDef valveDirectionSet(ValveStateTypeDef ValveDir)
+void valveDirectionSet(ValveStateTypeDef ValveDir)
 {
-	AppStatusTypeDef AppStatus = APP_OK;
+
 	clearPWMDirections();
 
 	if(VALVE_OPEN == ValveDir)
@@ -132,12 +128,8 @@ AppStatusTypeDef valveDirectionSet(ValveStateTypeDef ValveDir)
 		PINS_DRV_SetPins(bridgeCurrentSelect.pinPointer, 1 << bridgeCurrentSelect.selChannel);
 
 	}
-	else
-	{
-		AppStatus = APP_BAD_INPUT;
-	}
 
-	return AppStatus;
+
 }
 
 
@@ -205,10 +197,10 @@ void valveTransition(void * parameters)
 			{
 
 
-				AppStatus = valveDirectionSet(ValveDir);
+				valveDirectionSet(ValveDir);
 
 
-				AppStatus = startValveTransition(Valve, ValveDir);
+				startValveTransition(Valve, ValveDir);
 
 				/*
 				 ** delay the rest of this function till later
@@ -291,12 +283,12 @@ void setPWMModulation(void)
  * Return: 	none
  * Notes: 	starts a valve transition
  */
-AppStatusTypeDef startValveTransition(ValveIdTypeDef Valve, ValveStateTypeDef ValveDir)
+void startValveTransition(ValveIdTypeDef Valve, ValveStateTypeDef ValveDir)
 {
-	AppStatusTypeDef AppStatus = APP_ERROR;
+
 	if(Valve != 0xff) //make sure we are given a valid valve index
 	{
-		AppStatus = APP_OK;
+
 		uint32_t valveIndex = (uint32_t)Valve;
 
 		selectGPIOValve(valveIndex); //select the valve to transition
@@ -315,7 +307,6 @@ AppStatusTypeDef startValveTransition(ValveIdTypeDef Valve, ValveStateTypeDef Va
 			valveCurrentStates[valveIndex].valveTransitionState = VALVE_CLOSING;
 		}
 	}
-	return AppStatus;
 }
 
 /*
@@ -571,7 +562,7 @@ bool valveTest(void)
 			uint32_t openAverage = 0;
 			uint32_t closeAverage = 0;
 			uint8_t valveCount =0;
-			bool failedDirectionIsOpen;
+			bool failedDirectionIsOpen = false;
 			if(valveIndexCurrentDef[0].open >= 30)
 			{
 				failedDirectionIsOpen = true;
@@ -583,6 +574,7 @@ bool valveTest(void)
 			else
 			{
 				//A dual point failure has happened and we can't safely proceeded
+				failedDirectionIsOpen = false;
 			}
 			//Find the number of valves and their average current
 			for(uint8_t v =1; v<= NUM_SOLINOIDS_CHIP; v++)

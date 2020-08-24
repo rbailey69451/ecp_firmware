@@ -82,7 +82,6 @@ SemaphoreHandle_t xAdcMutex = NULL;
 
 void rtos_start( void )
 {
-	uint32_t	ddd;
 	/* Configure the NVIC, LED outputs and button inputs. */
 	prvSetupHardware();
 	// setup segger rtt here so we can have debug output & tracing early on
@@ -117,8 +116,7 @@ void rtos_start( void )
 	/*
 	** Create a  queue. Currently used store a message struct.
 	*/
-    valveStartParam uuu;
-    ddd=sizeof(valveStartParam);
+
 
 	xQueue1 = xQueueCreate( mainQUEUE_LENGTH, sizeof(valveStartParam) );
 	xAdcMutex = xSemaphoreCreateMutex();

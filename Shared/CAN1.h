@@ -45,8 +45,8 @@ BaseType_t xTimer1Started;
 status_t MCALstatus,retV;
 
 //status_t ret;        /* Store the driver APIs return code */
-uint32_t address;
-uint32_t size;
+//uint32_t address;
+//uint32_t size;
 
 
 uint8_t	SenderId_UDS;

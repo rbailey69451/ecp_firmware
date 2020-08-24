@@ -686,7 +686,7 @@ void UdsFlashProgramming_main(void * argument)
 					if (child1ResponseCode != RequestCorrectRecievedResponsePending)
 					{
 						negativeResponseCode = child1ResponseCode;
-					} else if(child1ResponseCode != RequestCorrectRecievedResponsePending)
+					} else if(child2ResponseCode != RequestCorrectRecievedResponsePending)
 					{
 						negativeResponseCode = child2ResponseCode;
 					}
