@@ -11,7 +11,7 @@
 /* Declare a FLASH config struct which initialized by FlashInit, and will be used by all flash operations */
 flash_ssd_config_t flashSSDConfig;
 
-int FlashAccess_Init()
+int FlashAccess_Init(void)
 {
 	int ret = STATUS_SUCCESS;
 	/* Always initialize the driver before calling other functions */
@@ -60,7 +60,7 @@ int FlashAccess_Init()
 }
 
 
-int FlashAccess_GetEmulatedEEPROMStartAddress()
+int FlashAccess_GetEmulatedEEPROMStartAddress(void)
 {
 	return flashSSDConfig.EERAMBase;
 }

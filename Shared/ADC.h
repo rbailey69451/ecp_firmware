@@ -168,7 +168,7 @@ void PDB_config_init(void);
 /*!
  * @brief Starts an ADC channel conversion process on the input channels index
  */
-void convertAdcChan();
+void convertAdcChan(void);
 /*!
  * @brief checks if either ADC is currently converting an analog value
  */

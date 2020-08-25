@@ -10,6 +10,7 @@
 #include "string.h"
 #include "FreeRTOS.h"
 #include "flexcan_driver.h"
+#include "flexcan_hw_access.h"
 #include "CAN2.h"
 #include "ECP_MASTER_DEFS.h"
 #include "canCom2.h"
@@ -28,6 +29,11 @@
 #include "isotp_link.h"
 #include "UDS_DTC.h"
 
+
+#ifndef FLASHLOADER
+#include "OsWatchDog.h"
+#endif
+
 /*--Defines--*/
 
 
@@ -35,23 +41,28 @@
 #define STATUS2_TX_MB 13 /*Status 2 Message Buffer*/
 #define STATUS3_TX_MB 14 /*Status 2 Message Buffer*/
 #define STATUS4_TX_MB 15 /*Status 2 Message Buffer*/
-#define STATUS5_TX_MB 16
+
 #define STATUS1_RX_MB 0	/*Status 1  Message Buffer*/
+
+#define SEND_RETRY_COUNTER2	200
+
+#define DTCCAN2Timer_PERIOD pdMS_TO_TICKS( 2000 )
 
 /*
  * flash variables declared here
  */
 
 /* Write your local variable definition here */
-    status_t ret;        /* Store the driver APIs return code */
+status_t ret;        /* Store the driver APIs return code */
 //    uint32_t address;
 //    uint32_t size;
-    uint32_t failAddr;
-    uint32_t i,j;
-    TickType_t	temp1;
+uint32_t failAddr;
+uint32_t i,j;
+TickType_t	temp1;
 
-    void checkForValve_Child1(uint8_t, controlTypeNames );
-    void checkForValve_Child2(uint8_t, controlTypeNames );
+void checkForValve_Child1(uint8_t, controlTypeNames );
+void checkForValve_Child2(uint8_t, controlTypeNames );
+status_t sendCan2Message(uint8_t instance, uint8_t mailBoxId, const flexcan_data_info_t *txInfo, uint32_t canMsgId, const uint8_t *messageData);
 
 /* Data source for program operation */
 #define BUFFER_SIZE         0x100u          /* Size of data source */
@@ -71,7 +82,42 @@ uint8_t payload1[8], payload2[8], payload3[8];
 
 /*--CODE--*/
 
+/*
+ * timer service routine for ECP children communication
+ */
+static void DTCCAN2TimerTimerCallback( TimerHandle_t xTimer )
+{
+	if (Child1Installed == true)
+	{
+		if (Child1CAN2ComCounter == 0)
+		{
+			ECP2ComFaultStatus(1);
+		}
+		else
+		{
+			ECP2ComFaultStatus(0);
+		}
+	}
 
+	Child1CAN2ComCounter =0;
+
+	// now for child 2
+
+	if (Child2Installed == true)
+	{
+		if (Child2CAN2ComCounter == 0)
+		{
+			ECP3ComFaultStatus(1);
+		}
+		else
+		{
+			ECP3ComFaultStatus(0);
+		}
+	}
+
+	Child2CAN2ComCounter =0;
+
+}
 
 /*
  *Function: CAN2_Init
@@ -84,46 +130,56 @@ AppStatusTypeDef CAN2_Init(void)
 {
 	AppStatusTypeDef AppStatus = APP_OK;
 	status_t MCALstatus;
-	BaseType_t RTOSstatus;
 
 
-    CstatData1.data_length = 8;
-    CstatData1.enable_brs = false;
-    CstatData1.fd_enable = false;
-    CstatData1.fd_padding = 0;
-    CstatData1.is_remote = false;
-    CstatData1.msg_id_type = FLEXCAN_MSG_ID_EXT;
+	CstatData1.data_length = 8;
+	CstatData1.enable_brs = false;
+	CstatData1.fd_enable = false;
+	CstatData1.fd_padding = 0;
+	CstatData1.is_remote = false;
+	CstatData1.msg_id_type = FLEXCAN_MSG_ID_EXT;
 
-    CstatData2.data_length = 8;
-    CstatData2.enable_brs = false;
-    CstatData2.fd_enable = false;
-    CstatData2.fd_padding = 0;
-    CstatData2.is_remote = false;
-    CstatData2.msg_id_type = FLEXCAN_MSG_ID_EXT;
+	CstatData2.data_length = 8;
+	CstatData2.enable_brs = false;
+	CstatData2.fd_enable = false;
+	CstatData2.fd_padding = 0;
+	CstatData2.is_remote = false;
+	CstatData2.msg_id_type = FLEXCAN_MSG_ID_EXT;
 
-    CstatData3.data_length = 8;
-    CstatData3.enable_brs = false;
-    CstatData3.fd_enable = false;
-    CstatData3.fd_padding = 0;
-    CstatData3.is_remote = false;
-    CstatData3.msg_id_type = FLEXCAN_MSG_ID_EXT;
+	CstatData3.data_length = 8;
+	CstatData3.enable_brs = false;
+	CstatData3.fd_enable = false;
+	CstatData3.fd_padding = 0;
+	CstatData3.is_remote = false;
+	CstatData3.msg_id_type = FLEXCAN_MSG_ID_EXT;
 
-    CstatData4.data_length = 8;
-    CstatData4.enable_brs = false;
-    CstatData4.fd_enable = false;
-    CstatData4.fd_padding = 0;
-    CstatData4.is_remote = false;
-    CstatData4.msg_id_type = FLEXCAN_MSG_ID_EXT;
+	CstatData4.data_length = 8;
+	CstatData4.enable_brs = false;
+	CstatData4.fd_enable = false;
+	CstatData4.fd_padding = 0;
+	CstatData4.is_remote = false;
+	CstatData4.msg_id_type = FLEXCAN_MSG_ID_EXT;
 
 
-    MCALstatus = FLEXCAN_DRV_ConfigTxMb(CAN_INST_2, STATUS1_TX_MB, &CstatData1, IMI_ID_04);
-    MCALstatus = FLEXCAN_DRV_ConfigTxMb(CAN_INST_2, STATUS2_TX_MB, &CstatData2, IMI_ID_05);
-    MCALstatus = FLEXCAN_DRV_ConfigTxMb(CAN_INST_2, STATUS3_TX_MB, &CstatData3, PARENT_CHILD1_ID);
-    MCALstatus = FLEXCAN_DRV_ConfigTxMb(CAN_INST_2, STATUS4_TX_MB, &CstatData4, PARENT_CHILD2_ID);
+	MCALstatus = FLEXCAN_DRV_ConfigTxMb(CAN_INST_2, STATUS1_TX_MB, &CstatData1, IMI_ID_04);
+	MCALstatus = FLEXCAN_DRV_ConfigTxMb(CAN_INST_2, STATUS2_TX_MB, &CstatData2, IMI_ID_05);
+	MCALstatus = FLEXCAN_DRV_ConfigTxMb(CAN_INST_2, STATUS3_TX_MB, &CstatData3, PARENT_CHILD1_ID);
+	MCALstatus = FLEXCAN_DRV_ConfigTxMb(CAN_INST_2, STATUS4_TX_MB, &CstatData4, PARENT_CHILD2_ID);
 
 	/*init using NXP libraries*/
 	MCALstatus = FLEXCAN_DRV_Init(CAN_INST_2, &canCom2_State, &canCom2_InitConfig0);
-
+	/* Create the one shot timer, storing the handle to the created timer in xOneShotTimer. */
+	DTCCAN2Timer = xTimerCreate(
+			/* Text name for the software timer - not used by FreeRTOS. */
+			"2Second",
+			/* The software timer's period in ticks. */
+			DTCCAN2Timer_PERIOD,
+			/* Setting uxAutoRealod to pdFALSE creates a one-shot software timer. */
+			pdTRUE,
+			/* This example does not use the timer id. */
+			0,
+			/* The callback function to be used by the software timer being created. */
+			DTCCAN2TimerTimerCallback );
 
 	if(STATUS_SUCCESS != MCALstatus)
 	{
@@ -143,7 +199,7 @@ AppStatusTypeDef CAN2_Init(void)
 void CAN2_Rec_Init(void)
 {
 	// set ID table elements, specifies an IDs to be used as acceptance criteria for the FIFO
-	const flexcan_id_table_t IDTable2[] = {
+	const flexcan_id_table_t IDTable2[24] = {
 			{
 					.isRemoteFrame = 0U,
 					.isExtendedFrame = true,
@@ -230,6 +286,14 @@ void CAN2_Rec_Init(void)
 	//And how the masking works on this chip before we use it...
 	//FLEXCAN_DRV_SetRxIndividualMask(CAN_INST_1,FLEXCAN_MSG_ID_EXT , );
 
+
+
+
+
+	Child1CAN2ComCounter = 0;
+	Child2CAN2ComCounter = 0;
+
+	xTimerStart(DTCCAN2Timer,0);
 }
 
 /*
@@ -241,257 +305,246 @@ void CAN2_Rec_Init(void)
  */
 void CAN2_RecieveMessage(void * parameters)
 {
-	status_t rxStatus2;
 
 	canMessageType messageStruct;
 	flexcan_msgbuff_t recievedData;
-	const static flexcan_msgbuff_t emptyData = {0};
-/***************************************************
-*			Start CODE
-*
-*			Initialize the CAN 1 interface for FIFO receive operation
-*
-**************************************************/
+	flexcan_msgbuff_t localCanData;
+	static const flexcan_msgbuff_t emptyData = {0};
+	/***************************************************
+	 *			Start CODE
+	 *
+	 *			Initialize the CAN 1 interface for FIFO receive operation
+	 *
+	 **************************************************/
+#ifndef FLASHLOADER
+	recievedData = emptyData;
+	localCanData = emptyData;
+#endif
 
+	/* Start receive data after a Rx FIFO interrupt occurs */
+	FLEXCAN_DRV_RxFifo(CAN_INST_2, &recievedData);
 
 
 	for( ;; )
 	{
-/*
-		if (sleep_flag == SLEEPING)
-		{
-			xTimerStart(xOneShotTimer,0);
-			sleep_flag = WAKEING;
-		}
 
-//		xTimerReset(xOneShotTimer2,0);
-*/
 
 		WhoAmI = utillities_GetEcpBankId();
 
+
+
+		/* Wait until the previous FlexCAN receive is completed */
+		if(FLEXCAN_DRV_GetTransferStatus(CAN_INST_2, STATUS1_RX_MB) == STATUS_SUCCESS)
+		{
+
+
+
+			// copy data from CAN message to message structure for processing by the following code
+			messageStruct.messageID = recievedData.msgId;
+			// TODO: FIx length from hard define of 8
+			memcpy (&messageStruct.data,&recievedData.data,8);
+			memcpy (&localCanData, &recievedData, sizeof(recievedData));
 #ifndef FLASHLOADER
-		recievedData = emptyData;
+			recievedData = emptyData;
 #endif
 
-/* Start receive data after a Rx FIFO interrupt occurs */
-		FLEXCAN_DRV_RxFifo(CAN_INST_2, &recievedData);
+			/* Start receive data after a Rx FIFO interrupt occurs */
+			FLEXCAN_DRV_RxFifo(CAN_INST_2, &recievedData);
 
-/* Wait until the previous FlexCAN receive is completed */
-		while(FLEXCAN_DRV_GetTransferStatus(CAN_INST_2, STATUS1_RX_MB) == STATUS_BUSY);
-
-// copy data from CAN message to message structure for processing by the following code
-		messageStruct.messageID = recievedData.msgId;
-// TODO: FIx length from hard define of 8
-		memcpy (&messageStruct.data,&recievedData.data,8);
-
-
-		if(messageStruct.messageID == PARENT_CHILD1_ID)
-		{
-			if (WhoAmI == child1 ) {
-				isotp_on_can_message_ts(&g_Can2PtoC1Link, (uint8_t*)&recievedData.data, 8);
+			if(messageStruct.messageID == PARENT_CHILD1_ID)
+			{
+				if (WhoAmI == child1 ) {
+					isotp_on_can_message_ts(&g_Can2PtoC1Link, (uint8_t*)&messageStruct.data, 8);
+				}
 			}
-		}
-		if(messageStruct.messageID == PARENT_CHILD2_ID)
-		{
-			if (WhoAmI == child2 ) {
-				isotp_on_can_message_ts(&g_Can2PtoC2Link, (uint8_t*)&recievedData.data, 8);
+			if(messageStruct.messageID == PARENT_CHILD2_ID)
+			{
+				if (WhoAmI == child2 ) {
+					isotp_on_can_message_ts(&g_Can2PtoC2Link, (uint8_t*)&messageStruct.data, 8);
+				}
 			}
-		}
-		else if(messageStruct.messageID == CHILD1_PARENT_ID)
-		{
+			else if(messageStruct.messageID == CHILD1_PARENT_ID)
+			{
 
-			if (WhoAmI == main_ecp) {
-				isotp_on_can_message_ts(&g_Can2PtoC1Link, (uint8_t*)&recievedData.data, 8);
+				if (WhoAmI == main_ecp) {
+					isotp_on_can_message_ts(&g_Can2PtoC1Link, (uint8_t*)&messageStruct.data, 8);
+					Child1CAN2ComCounter++;
+				}
 			}
-		}
-		else if(messageStruct.messageID == CHILD2_PARENT_ID)
-		{
-			if (WhoAmI == main_ecp) {
-				isotp_on_can_message_ts(&g_Can2PtoC2Link, (uint8_t*)&recievedData.data, 8);
+			else if(messageStruct.messageID == CHILD2_PARENT_ID)
+			{
+				if (WhoAmI == main_ecp) {
+					isotp_on_can_message_ts(&g_Can2PtoC2Link, (uint8_t*)&messageStruct.data, 8);
+					Child2CAN2ComCounter++;
+				}
 			}
-		}
-		else if(messageStruct.messageID == IMI_ID_04 && WhoAmI == child1 )	//child 1
-		{
-			checkForValve_Child1(recievedData.data[0], recievedData.data[1]);
-		}
-		else if(messageStruct.messageID == IMI_ID_05 && WhoAmI == child2)	//child 2
-		{
-			checkForValve_Child2(recievedData.data[0], recievedData.data[1]);
-		}
-		else if(messageStruct.messageID == IMI_ID_00)
-		{
-			valveCurrentStates[recievedData.data[0]+6].valveState = recievedData.data[1];
-		}
-		else if(messageStruct.messageID == IMI_ID_01)
-		{
-			valveCurrentStates[recievedData.data[0]+12].valveState = recievedData.data[1];
-		}
-		else if(messageStruct.messageID == IMI_ID_10 && WhoAmI == main_ecp)
-		{
-			valveTestStatus(recievedData.data[0], recievedData.data[1]+6);
-		}
-		else if(messageStruct.messageID == IMI_ID_11 && WhoAmI == main_ecp)
-		{
-			valveTestStatus(recievedData.data[0], recievedData.data[1]+12);
-		}
-		else if(messageStruct.messageID == IMI_ID_20 && WhoAmI == main_ecp)
-		{
-			boardTestStatusChild(child1, recievedData.data[0]);
-		}
-		else if(messageStruct.messageID == IMI_ID_21 && WhoAmI == main_ecp)
-		{
-			boardTestStatusChild(child2, recievedData.data[0]);
-		}
-		else if(WhoAmI != main_ecp && ((messageStruct.messageID & 0xffffff00) == 0x18ff8000) )
-		{
+			else if(messageStruct.messageID == IMI_ID_04 && WhoAmI == child1 )	//child 1
+			{
+				checkForValve_Child1(localCanData.data[0], localCanData.data[1]);
+			}
+			else if(messageStruct.messageID == IMI_ID_05 && WhoAmI == child2)	//child 2
+			{
+				checkForValve_Child2(localCanData.data[0], localCanData.data[1]);
+			}
+			else if(messageStruct.messageID == IMI_ID_00)
+			{
+				valveCurrentStates[localCanData.data[0]+6].valveState = localCanData.data[1];
+			}
+			else if(messageStruct.messageID == IMI_ID_01)
+			{
+				valveCurrentStates[localCanData.data[0]+12].valveState = localCanData.data[1];
+			}
+			else if(messageStruct.messageID == IMI_ID_10 && WhoAmI == main_ecp)
+			{
+				valveTestStatus(localCanData.data[0], localCanData.data[1]+6);
+				Child1CAN2ComCounter++;
+			}
+			else if(messageStruct.messageID == IMI_ID_11 && WhoAmI == main_ecp)
+			{
+				valveTestStatus(localCanData.data[0], localCanData.data[1]+12);
+				Child2CAN2ComCounter++;
+			}
+			else if(messageStruct.messageID == IMI_ID_20 && WhoAmI == main_ecp)
+			{
+				boardTestStatusChild(child1, localCanData.data[0]);
+				Child1CAN2ComCounter++;
+			}
+			else if(messageStruct.messageID == IMI_ID_21 && WhoAmI == main_ecp)
+			{
+				boardTestStatusChild(child2, localCanData.data[0]);
+				Child2CAN2ComCounter++;
+			}
+			else if(WhoAmI != main_ecp && ((messageStruct.messageID & 0xffffff00) == 0x18ff8000) )
+			{
 #ifndef FLASHLOADER
-			IMI_NM_can((canMessageType*)&messageStruct);
+				IMI_NM_can((canMessageType*)&messageStruct);
 #endif
+			}
 		}
 		//A value of zero allows another task to run, but will come back to this one the others are done.
-		vTaskDelay(2);
+		vTaskDelay(0);
+#ifndef FLASHLOADER
+		can2RecWatchCount=0;
+#endif
+
 	}
 
 }
 /*send child 1 message*/
 void CAN2_SendChild1Message(uint8_t ValveID , uint8_t ValveDirection)
 {
-	uint8_t	payloadChild[8],i;
-	status_t result= STATUS_BUSY;
+	uint8_t	payloadChild[8];
+
 	payloadChild[0] = ValveID;
 	payloadChild[1] = ValveDirection;
-		i=0;
-		while((result == STATUS_BUSY) && (i < 200))
-		{
-				result = FLEXCAN_DRV_Send(CAN_INST_2,STATUS1_TX_MB,&CstatData1,IMI_ID_04,payloadChild);
-				i=i+1;
-		}
+
+	sendCan2Message(CAN_INST_2,STATUS1_TX_MB,&CstatData1,IMI_ID_04,payloadChild);
+
 }
 /*send child 1 DTC message*/
 void CAN2_SendChild1DTCMessage(bool pass, uint8_t valve)
 {
-	uint8_t	payloadChild[8],i;
-	status_t result= STATUS_BUSY;
+	uint8_t	payloadChild[8];
+
 	payloadChild[0] = pass;
 	payloadChild[1] = valve;
-		i=0;
-		while((result == STATUS_BUSY) && (i < 200))
-		{
-				result = FLEXCAN_DRV_Send(CAN_INST_2,STATUS1_TX_MB,&CstatData1,IMI_ID_14,payloadChild);
-				i=i+1;
-		}
+
+	sendCan2Message(CAN_INST_2,STATUS1_TX_MB,&CstatData1,IMI_ID_14,payloadChild);
+
 }
 /*send child 2 message*/
 void CAN2_SendChild2Message(uint8_t ValveID , uint8_t ValveDirection)
 {
-	uint8_t	payloadChild[8],i;
-	status_t result= STATUS_BUSY;
+	uint8_t	payloadChild[8];
+
 	payloadChild[0] = ValveID;
 	payloadChild[1] = ValveDirection;
-		i=0;
-		while((result == STATUS_BUSY) && (i < 200))
-		{
-				result = FLEXCAN_DRV_Send(CAN_INST_2,STATUS1_TX_MB,&CstatData1,IMI_ID_05,payloadChild);
-				i=i+1;
-		}
+
+	sendCan2Message(CAN_INST_2,STATUS1_TX_MB,&CstatData1,IMI_ID_05,payloadChild);
+
 }
 /*send child 2 DTC message*/
 void CAN2_SendChild2DTCMessage(bool pass, uint8_t valve)
 {
-	uint8_t	payloadChild[8],i;
-	status_t result= STATUS_BUSY;
+	uint8_t	payloadChild[8];
+
 	payloadChild[0] = pass;
 	payloadChild[1] = valve;
-		i=0;
-		while((result == STATUS_BUSY) && (i < 200))
-		{
-				result = FLEXCAN_DRV_Send(CAN_INST_2,STATUS1_TX_MB,&CstatData1,IMI_ID_15,payloadChild);
-				i=i+1;
-		}
+
+	sendCan2Message(CAN_INST_2,STATUS1_TX_MB,&CstatData1,IMI_ID_15,payloadChild);
+
 }
 /*send child 1 to parent message*/
 void CAN2_SendParentFromChild1Message(uint8_t ValveID , uint8_t ValveState)
 {
-	uint8_t	payloadChild[8],i;
-	status_t result= STATUS_BUSY;
+	uint8_t	payloadChild[8];
+
 	payloadChild[0] = ValveID;
 	payloadChild[1] = ValveState;
-		while(result == STATUS_BUSY)
-		{
-				result = FLEXCAN_DRV_Send(CAN_INST_2,STATUS1_TX_MB,&CstatData1,IMI_ID_00,payloadChild);
-				i=i+1;
-		}
+
+	sendCan2Message(CAN_INST_2,STATUS1_TX_MB,&CstatData1,IMI_ID_00,payloadChild);
+
 }
 /*send child 1 to parent DTC message*/
 void CAN2_SendParentFromChild1DTCMessage(bool pass, uint8_t valve)
 {
-	uint8_t	payloadChild[8],i;
-	status_t result= STATUS_BUSY;
+	uint8_t	payloadChild[8];
+
 	payloadChild[0] = pass;
 	payloadChild[1] = valve;
-		while(result == STATUS_BUSY)
-		{
-				result = FLEXCAN_DRV_Send(CAN_INST_2,STATUS1_TX_MB,&CstatData1,IMI_ID_10,payloadChild);
-				i=i+1;
-		}
+
+	sendCan2Message(CAN_INST_2,STATUS1_TX_MB,&CstatData1,IMI_ID_10,payloadChild);
+
 }
 
 /*send child 1 to parent DTC message*/
 void CAN2_SendParentFromChild1DTC1Message(bool pass)
 {
-	uint8_t	payloadChild[8],i;
-	status_t result= STATUS_BUSY;
+	uint8_t	payloadChild[8];
+
 	payloadChild[0] = pass;
-		while(result == STATUS_BUSY)
-		{
-				result = FLEXCAN_DRV_Send(CAN_INST_2,STATUS1_TX_MB,&CstatData1,IMI_ID_20,payloadChild);
-				i=i+1;
-		}
+
+	sendCan2Message(CAN_INST_2,STATUS1_TX_MB,&CstatData1,IMI_ID_20,payloadChild);
+
 }
 /*send child 2 to parent message*/
 void CAN2_SendParentFromChild2Message(uint8_t ValveID , uint8_t ValveState)
 {
-	uint8_t	payloadChild[8],i;
-	status_t result= STATUS_BUSY;
+	uint8_t	payloadChild[8];
+
 	payloadChild[0] = ValveID;
 	payloadChild[1] = ValveState;
-		while(result == STATUS_BUSY)
-		{
-				result = FLEXCAN_DRV_Send(CAN_INST_2,STATUS1_TX_MB,&CstatData1,IMI_ID_01,payloadChild);
-				i=i+1;
-		}
+
+	sendCan2Message(CAN_INST_2,STATUS1_TX_MB,&CstatData1,IMI_ID_01,payloadChild);
+
 }
 /*send child 2 to parent DTC message*/
 void CAN2_SendParentFromChild2DTCMessage(bool pass, uint8_t valve)
 {
-	uint8_t	payloadChild[8],i;
-	status_t result= STATUS_BUSY;
+	uint8_t	payloadChild[8];
+
 	payloadChild[0] = pass;
 	payloadChild[1] = valve;
-		while(result == STATUS_BUSY)
-		{
-				result = FLEXCAN_DRV_Send(CAN_INST_2,STATUS1_TX_MB,&CstatData1,IMI_ID_11,payloadChild);
-				i=i+1;
-		}
+
+	sendCan2Message(CAN_INST_2,STATUS1_TX_MB,&CstatData1,IMI_ID_11,payloadChild);
+
 }
 /*send child 2 to parent DTC message*/
 void CAN2_SendParentFromChild2DTC1Message(bool pass)
 {
-	uint8_t	payloadChild[8],i;
-	status_t result= STATUS_BUSY;
+	uint8_t	payloadChild[8];
+
 	payloadChild[0] = pass;
-		while(result == STATUS_BUSY)
-		{
-				result = FLEXCAN_DRV_Send(CAN_INST_2,STATUS1_TX_MB,&CstatData1,IMI_ID_21,payloadChild);
-				i=i+1;
-		}
+
+	sendCan2Message(CAN_INST_2,STATUS1_TX_MB,&CstatData1,IMI_ID_21,payloadChild);
+
 }
 //Send NM Message from Parent to the chileren, only ment for wake and sleep....
 void CAN2_SendChildNmMessage(bool goToSleep)
 {
-	canMessageType messageStruct;
 	uint8_t payloadChild[8];
-	status_t result= STATUS_BUSY;
+
+
 	if(WhoAmI == main_ecp)
 	{
 		payloadChild[0]= 0xFD ;
@@ -510,7 +563,7 @@ void CAN2_SendChildNmMessage(bool goToSleep)
 		payloadChild[6]= 0xFF ;
 		payloadChild[7]= 0x04 ;
 
-	result =FLEXCAN_DRV_Send(CAN_INST_2,STATUS2_TX_MB,&CstatData2,NM_APPL_NWT_ID,payloadChild);
+		sendCan2Message(CAN_INST_2,STATUS2_TX_MB,&CstatData2,NM_APPL_NWT_ID,payloadChild);
 
 
 
@@ -530,10 +583,11 @@ void CAN2_SendStatus(void * argument)
 
 
 int CAN2_SendUdsMessage(const uint32_t arbitration_id,
-		 const uint8_t* data, const uint8_t size)
+		const uint8_t* data, const uint8_t size)
 {
 	status_t result= STATUS_BUSY;
 	uint8_t send_mb_idx = STATUS3_TX_MB;  // child 1 MB
+	uint16_t i =0;
 	flexcan_data_info_t * send_mb_status = &CstatData3;
 	int ret_val = ISOTP_RET_OK;
 
@@ -542,15 +596,33 @@ int CAN2_SendUdsMessage(const uint32_t arbitration_id,
 		send_mb_status = &CstatData4;
 	}
 
-	while(result == STATUS_BUSY)
-	{
-		result = FLEXCAN_DRV_Send(
-					CAN_INST_2,
-					send_mb_idx,
-					send_mb_status,
-					arbitration_id,
-					data);
-	}
+
+	result = sendCan2Message(
+			CAN_INST_2,
+			send_mb_idx,
+			send_mb_status,
+			arbitration_id,
+			data);
+
+
 
 	return ret_val;
+}
+
+status_t sendCan2Message(uint8_t instance, uint8_t mailBoxId, const flexcan_data_info_t *txInfo, uint32_t canMsgId, const uint8_t *messageData)
+{
+	uint16_t retryCount = 0;
+	status_t result= STATUS_BUSY;
+
+	while((result == STATUS_BUSY) && (retryCount < SEND_RETRY_COUNTER2))
+	{
+		result =FLEXCAN_DRV_Send(instance,mailBoxId,txInfo,canMsgId,messageData);
+		retryCount++;
+	}
+	if(retryCount >= SEND_RETRY_COUNTER2)
+	{
+
+		FLEXCAN_SetMsgBuffIntCmd(CAN1, mailBoxId, true);
+	}
+	return result;
 }

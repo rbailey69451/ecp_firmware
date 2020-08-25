@@ -43,10 +43,10 @@ typedef union
 }pFLashData_t;
 
 
-int pFlashStorage_init();
-uint8_t pFlashStorage_getApplicationVersionNumber();
-uint8_t pFlashStorage_getBootLoaderVersionNumber();
-uint8_t pFlashStorage_getMyVersionNumber();
+int pFlashStorage_init(void);
+uint8_t pFlashStorage_getApplicationVersionNumber(void);
+uint8_t pFlashStorage_getBootLoaderVersionNumber(void);
+uint8_t pFlashStorage_getMyVersionNumber(void);
 void pFlashStorage_getApplicationSoftwareVersion(SoftwareVersion_t *softwareVersion);
 void pFlashStorage_getBootLoaderSoftwareVersion(SoftwareVersion_t *softwareVersion);
 /* Application CRC access functions */

@@ -78,16 +78,16 @@ typedef struct __attribute__ ((packed))
 	FingerPrint_t fingerPrint;
 } LogicalBlockStatus_t;
 
-int ConfigSettings_init();
-bool ConfigSettings_GetFalseAccessAttempt();
+int ConfigSettings_init(void);
+bool ConfigSettings_GetFalseAccessAttempt(void);
 void ConfigSettings_SetFalseAccessAttempt(bool input);
-int ConfigSettings_GetExtraSeedValueForRand();
+int ConfigSettings_GetExtraSeedValueForRand(void);
 void ConfigSettings_SetExtraSeedValueForRand(int value);
 void ConfigSettings_GetSolenoidMap(uint8_t* solenoidMap);
 void ConfigSettings_SetSolenoidMap(uint8_t* solenoidMap);
 void ConfigSettings_GetDiscreteMap(uint8_t* solenoidMap);
 void ConfigSettings_SetDiscreteMap(uint8_t* solenoidMap);
-DiagnosticSessionTypes ConfigSettings_GetSessionControl();
+DiagnosticSessionTypes ConfigSettings_GetSessionControl(void);
 void ConfigSettings_SetSessionControl(DiagnosticSessionTypes value);
 uint8_t ConfigSettings_StatusInformation(uint32_t logicalBlk);
 
@@ -100,10 +100,10 @@ void ConfigSettings_GetHardwareVersion(HardwareVersion_t *hardwareVersionOut);
 void ConfigSettings_SetStatusInformation(uint32_t logicalBlk, StatusInformationCommand_t command);
 
 void ConfigSettings_SetReasonForRestart(RestartReason_t reason);
-RestartReason_t ConfigSettings_GetReasonForRestart();
+RestartReason_t ConfigSettings_GetReasonForRestart(void);
 
-bool ConfigSettings_IncrementReprogrammingAttemptCounter();
-uint16_t ConfigSettings_GetReprogrammingAttemptCounter();
+bool ConfigSettings_IncrementReprogrammingAttemptCounter(void);
+uint16_t ConfigSettings_GetReprogrammingAttemptCounter(void);
 
 void ConfigSettings_SetConfigFingerPrint(uint8_t * buffer);
 void ConfigSettings_GetConfigFingerPrint(uint8_t * buffer);
@@ -116,8 +116,11 @@ void ConfigSettings_SetVINOdometerCounterLimit(uint8_t *);
 void ConfigSettings_SetVINOdometerCounter(uint8_t *);
 void ConfigSettings_SetVINOriginal(uint8_t *);
 void ConfigSettings_SetVINCurrent(uint8_t *);
-void setDefaults();
-void setDefaultsParameters();
+void setDefaults(void);
+void setDefaultsParameters(void);
+
+uint8_t ConfigSettings_GetSaved_SenderId_UDS(void);
+void ConfigSettings_SetSaved_SenderId_UDS(uint8_t input);
 
 uint8_t	backdoor;
 

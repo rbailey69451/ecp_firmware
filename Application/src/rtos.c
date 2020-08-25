@@ -40,6 +40,7 @@
 #include "securityAccess.h"
 #include "UDS_DTC.h"
 #include "flexcan_hw_access.h"
+#include "OsWatchDog.h"
 
 #include "SEGGER_SYSVIEW.h"
 #include "SEGGER_RTT.h"
@@ -62,6 +63,7 @@ TaskHandle_t	convert_acd = NULL;
 TaskHandle_t	valve_tran = NULL;
 
 TaskHandle_t	ECP_UDS1 = NULL;
+TaskHandle_t	os_Watch = NULL;
 
 uint8_t sleep_flag = AWAKE;
 
@@ -142,6 +144,9 @@ void rtos_start( void )
 
 	/*			start the Valve transition monitoring task             */
 	xTaskCreate(IMI_UDS, "ECP UDS task", 256, NULL, 2, &ECP_UDS1);
+
+	/*			RTOS Watch dog task, if any task does not run often enough. Reboot             */
+	xTaskCreate(OsWatchDog, "Watch Dog", 128, NULL, 4, &os_Watch);
 
 //	SEGGER_SYSVIEW_SendTaskList();
 

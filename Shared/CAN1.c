@@ -13,6 +13,7 @@
 #include "string.h"
 #include "FreeRTOS.h"
 #include "flexcan_driver.h"
+#include "flexcan_hw_access.h"
 #include "CAN1.h"
 #include "CAN2.h"
 #include "ADC.h"
@@ -32,7 +33,9 @@
 #include "isotp_link.h"
 #include "UDS_DTC.h"
 #include "allInOneDefines.h"
-
+#ifndef FLASHLOADER
+#include "OsWatchDog.h"
+#endif
 
 
 /*--Defines--*/
@@ -49,6 +52,8 @@
 
 #define mainONE_SHOT_TIMER_PERIOD pdMS_TO_TICKS( 5000 )
 #define mainONE_SHOT_TIMER_PERIOD2 pdMS_TO_TICKS( 2000 )
+
+#define SEND_RETRY_COUNTER 200
 /*
  * flash variables declared here
  */
@@ -69,7 +74,7 @@
 uint8_t sourceBuffer[BUFFER_SIZE];
 
 /* Function declarations */
-void CCIF_Handler(void);
+//void CCIF_Handler(void);
 
 
 /*--Global Variables--*/
@@ -85,7 +90,7 @@ pins_channel_type_t temp2;
 uint8_t intcounter,beenhere1,beenhere2,beenhere3;
 
 status_t MCALstatus;
-flexcan_data_info_t statData1, statData2, statData3, statData4, statData5;
+flexcan_data_info_t statData1, statData2, statData3, statData4, statData5, statData6;
 uint8_t payload1[8], payload2[8], payload3[8];
 
 uint16_t	dtc_odometer;
@@ -108,7 +113,7 @@ void SleepISR(void)
     PINS_DRV_ClearPortIntFlagCmd(PORTE);
 
     //When the Wake on pin ISR happens we just clear the IRQ
-    //The code will than excute directly after the _WFI call that put the MCU to sleep.
+    //The code will than execute directly after the _WFI call that put the MCU to sleep.
     //The wake up code should all be handled back in that functoin and not in this ISR.
 }
 void SleepISR2(void)
@@ -141,6 +146,7 @@ static void prvOneShotTimerCallback2( TimerHandle_t xTimer )
 		vTaskSuspend(can1_rec);
 		vTaskSuspend(can2_rec);
 		vTaskSuspend(ECP_UDS1);
+		vTaskSuspend(os_Watch);
 	}
 	//xTimerStop(xOneShotTimer2,0);
 #endif
@@ -166,6 +172,7 @@ static void prvOneShotTimerCallback( TimerHandle_t xTimer )
 		vTaskSuspend(can1_rec);
 		vTaskSuspend(can2_rec);
 		vTaskSuspend(ECP_UDS1);
+		vTaskSuspend(os_Watch);
 		//xTimerStop(xOneShotTimer,0);
 	}
 #endif
@@ -280,7 +287,9 @@ AppStatusTypeDef CAN1_Init(void)
 {
 	AppStatusTypeDef AppStatus = APP_OK;
 	status_t MCALstatus;
-	SenderId_UDS=0xf1;
+	uint8_t solenoidMap[SOLENOID_MAP_SIZE];
+	ConfigSettings_GetSolenoidMap(solenoidMap);
+	SenderId_UDS=ConfigSettings_GetSaved_SenderId_UDS();
 	dtc_odometer = 0x0FFFF;
 
 	beenhere1 = 0;
@@ -314,6 +323,13 @@ AppStatusTypeDef CAN1_Init(void)
     statData4.fd_padding = 0;
     statData4.is_remote = false;
     statData4.msg_id_type = FLEXCAN_MSG_ID_EXT;
+
+    statData5.data_length = 8;
+    statData5.enable_brs = false;
+    statData5.fd_enable = false;
+    statData5.fd_padding = 0;
+    statData5.is_remote = false;
+    statData5.msg_id_type = FLEXCAN_MSG_ID_EXT;
 
     statData5.data_length = 8;
     statData5.enable_brs = false;
@@ -377,16 +393,22 @@ AppStatusTypeDef CAN1_Init(void)
 void CAN1_Rec_Init(void)
 {
 	// set ID table elements, specifies an IDs to be used as acceptance criteria for the FIFO
-	const flexcan_id_table_t IDTable[] = {
-			{
-					.isRemoteFrame = 0U,
-					.isExtendedFrame = true,
-					.id = SCA_C23_AR_ID
-			},
+	const flexcan_id_table_t IDTable[24] = {
 			{
 					.isRemoteFrame = 0U,
 					.isExtendedFrame = true,
 					.id = PhyCanReqID
+			},
+			{
+					.isRemoteFrame = 0U,
+					.isExtendedFrame = true,
+					.id = NM_ECP_RX_ID
+			},
+			//Do not Add messages above here, It will brake UDS or NM message masking
+			{
+					.isRemoteFrame = 0U,
+					.isExtendedFrame = true,
+					.id = SCA_C23_AR_ID
 			},
 			{
 					.isRemoteFrame = 0U,
@@ -411,106 +433,31 @@ void CAN1_Rec_Init(void)
 			{
 					.isRemoteFrame = 0U,
 					.isExtendedFrame = true,
-					.id = NM_APPL_NWT_ID
+					.id = XMC_C14_ID
 			},
 
-			{
-					.isRemoteFrame = 0U,
-					.isExtendedFrame = true,
-					.id = NM_ECP_RX_ID
-			},
 			{
 					.isRemoteFrame = 0U,
 					.isExtendedFrame = true,
 					.id = CGW_C1
+			},
+			{
+					.isRemoteFrame = 0U,
+					.isExtendedFrame = true,
+					.id = 0
 
 			}
-			/*						{
-					.isRemoteFrame = 0U,
-					.isExtendedFrame = true,
-					.id = NM_CGW
-
-			},
-			{
-					.isRemoteFrame = 0U,
-					.isExtendedFrame = true,
-					.id = NM_CLCS
-
-			},
-			{
-					.isRemoteFrame = 0U,
-					.isExtendedFrame = true,
-					.id = NM_EAPU
-
-			},
-			{
-					.isRemoteFrame = 0U,
-					.isExtendedFrame = true,
-					.id = NM_ASA
-
-			},
-			{
-					.isRemoteFrame = 0U,
-					.isExtendedFrame = true,
-					.id = NM_SCH
-
-			},
-			{
-					.isRemoteFrame = 0U,
-					.isExtendedFrame = true,
-					.id = NM_BESO
-
-			},
-			{
-					.isRemoteFrame = 0U,
-					.isExtendedFrame = true,
-					.id = NM_APS
-
-			},
-			{
-					.isRemoteFrame = 0U,
-					.isExtendedFrame = true,
-					.id = NM_RPS
-
-			},
-			{
-					.isRemoteFrame = 0U,
-					.isExtendedFrame = true,
-					.id = NM_MUX4
-
-			},
-			{
-					.isRemoteFrame = 0U,
-					.isExtendedFrame = true,
-					.id = NM_MUX5
-
-			},
-			{
-					.isRemoteFrame = 0U,
-					.isExtendedFrame = true,
-					.id = NM_MUX7
-
-			},
-			{
-					.isRemoteFrame = 0U,
-					.isExtendedFrame = true,
-					.id = NM_EHPS2
-
-			},
-			{
-					.isRemoteFrame = 0U,
-					.isExtendedFrame = true,
-					.id = NM_EHPS3
-			} */
 
 	};
 
 
 	FLEXCAN_DRV_ConfigRxFifo(CAN_INST_1, FLEXCAN_RX_FIFO_ID_FORMAT_A, IDTable);
 
+
+	//These masks are used for UDS and NM messages. The number is the postion in the ID table above
 	FLEXCAN_DRV_SetRxMaskType(CAN_INST_1,FLEXCAN_RX_MASK_INDIVIDUAL );
-	ret = FLEXCAN_DRV_SetRxIndividualMask(CAN_INST_1, FLEXCAN_MSG_ID_EXT , 6 , 0x1FFFFF00);
-	ret = FLEXCAN_DRV_SetRxIndividualMask(CAN_INST_1, FLEXCAN_MSG_ID_EXT , 1 , 0x1FFFff00);
+	ret = FLEXCAN_DRV_SetRxIndividualMask(CAN_INST_1, FLEXCAN_MSG_ID_EXT , 0 , 0x1FFFFF00);
+	ret = FLEXCAN_DRV_SetRxIndividualMask(CAN_INST_1, FLEXCAN_MSG_ID_EXT , 1 , 0x1FFFFF00);
 	backdoor=0;
 }
 
@@ -527,7 +474,7 @@ void CAN1_RecieveMessage(void * parameters)
 
 	canMessageType messageStruct;
 	flexcan_msgbuff_t recievedData;
-	const static flexcan_msgbuff_t emptyData = {0};
+	static const flexcan_msgbuff_t emptyData = {0};
 	uint8_t bitFieldValue;
 
 /***************************************************
@@ -545,6 +492,12 @@ void CAN1_RecieveMessage(void * parameters)
 	uint8_t productionTestReturn[8];
 	productionTestReturn[0] = BUILD_ID;
 
+#ifndef FLASHLOADER
+		recievedData = emptyData;
+#endif
+/* Start receive data after a Rx FIFO interrupt occurs */
+		FLEXCAN_DRV_RxFifo(CAN_INST_1, &recievedData);
+
 	for( ;; )
 	{
 
@@ -556,14 +509,13 @@ void CAN1_RecieveMessage(void * parameters)
 		}
 
 		WhoAmI = utillities_GetEcpBankId();
-#ifndef FLASHLOADER
-		recievedData = emptyData;
-#endif
-/* Start receive data after a Rx FIFO interrupt occurs */
-		FLEXCAN_DRV_RxFifo(CAN_INST_1, &recievedData);
+
 
 /* Wait until the previous FlexCAN receive is completed */
-		while(FLEXCAN_DRV_GetTransferStatus(CAN_INST_1, STATUS1_RX_MB) == STATUS_BUSY);
+		if(FLEXCAN_DRV_GetTransferStatus(CAN_INST_1, STATUS1_RX_MB) == STATUS_SUCCESS)
+		{
+
+
 
 // copy data from CAN message to message structure for processing by the following code
 		messageStruct.messageID = recievedData.msgId;
@@ -571,6 +523,11 @@ void CAN1_RecieveMessage(void * parameters)
 		memcpy (&messageStruct.data,&recievedData.data,8);
 		beenhere1++;
 		bitFieldValue = 0;
+#ifndef FLASHLOADER
+		recievedData = emptyData;
+#endif
+/* Start receive data after a Rx FIFO interrupt occurs */
+		FLEXCAN_DRV_RxFifo(CAN_INST_1, &recievedData);
 
 		if(messageStruct.messageID == SCA_C23_AR_ID)
 		{
@@ -605,8 +562,8 @@ void CAN1_RecieveMessage(void * parameters)
 			checkForValve(bitFieldValue, DiffLkRA1_Sol_Cmd_SCA);
 			bitFieldValue = messageStruct.data.data32_64bits.sca_c23_ar.values.DiffLkIAR_Sol_Cmd_SCA;
 			checkForValve(bitFieldValue, DiffLkIAR_Sol_Cmd_SCA);
-			bitFieldValue = messageStruct.data.data32_64bits.sca_c23_ar.values.DiffLkIAF_Sol_Cmd_SCA;
-			checkForValve(bitFieldValue, DiffLkIAF_Sol_Cmd_SCA);
+			bitFieldValue = messageStruct.data.data32_64bits.sca_c23_ar.values.DiffLkIAR2_Sol_Cmd_SCA;
+			checkForValve(bitFieldValue, DiffLkIAR2_Sol_Cmd_SCA);
 			bitFieldValue = messageStruct.data.data32_64bits.sca_c23_ar.values.AirSldFthWhlSol_Cmd_SCA;
 			checkForValve(bitFieldValue, AirSldFthWhlSol_Cmd_SCA);
 			bitFieldValue = messageStruct.data.data32_64bits.sca_c23_ar.values.ActvLubMgmtSol_Cmd_SCA;
@@ -631,25 +588,16 @@ void CAN1_RecieveMessage(void * parameters)
 			checkForValve(bitFieldValue, TrlrHldSol_Cmd_SCA);
 #endif
 		}
-		else if(messageStruct.messageID == XMC_C09_AR_ID)
-		{
-
-		}
+//		else if(messageStruct.messageID == XMC_C09_AR_ID)
+//		{
+//
+//		}
 		else if(messageStruct.messageID == XMC_C12_ID)
 		{
 #ifndef FLASHLOADER
 			bitFieldValue = messageStruct.data.data0_32bits.xmc_c12.values.TwoSpdAxleSol_Cmd_XMC;
 			checkForValve(bitFieldValue, TwoSpdAxleSol_Cmd_XMC);
-			bitFieldValue = messageStruct.data.data0_32bits.xmc_c12.values.TGB_FA_PrtSol_Cmd_XMC;
-			checkForValve(bitFieldValue, TGB_FA_PrtSol_Cmd_XMC);
-			bitFieldValue = messageStruct.data.data0_32bits.xmc_c12.values.TGB_RA_PrtSol_Cmd_XMC;
-			checkForValve(bitFieldValue, TGB_RA_PrtSol_Cmd_XMC);
-			bitFieldValue = messageStruct.data.data0_32bits.xmc_c12.values.TGB_HiRngPrtSol_Cmd_XMC;
-			checkForValve(bitFieldValue, TGB_HiRngPrtSol_Cmd_XMC);
-			bitFieldValue = messageStruct.data.data0_32bits.xmc_c12.values.TGB_LoRngPrtSol_Cmd_XMC;
-			checkForValve(bitFieldValue, TGB_LoRngPrtSol_Cmd_XMC);
-			bitFieldValue = messageStruct.data.data0_32bits.xmc_c12.values.TGB_NeuRngPrtSol_Cmd_XMC;
-			checkForValve(bitFieldValue, TGB_NeuRngPrtSol_Cmd_XMC);
+
 			bitFieldValue = messageStruct.data.data0_32bits.xmc_c12.values.TGB_FA_Sol_Cmd_XMC;
 			checkForValve(bitFieldValue, TGB_FA_Sol_Cmd_XMC);
 			//start bits 32 - 64
@@ -683,6 +631,14 @@ void CAN1_RecieveMessage(void * parameters)
 			checkForValve(bitFieldValue, SnowDoorSol_Rq);
 #endif
 		}
+		else if(messageStruct.messageID == XMC_C14_ID)
+		{
+#ifndef FLASHLOADER
+			bitFieldValue = messageStruct.data.data32_64bits.xmc_c14.values.TwoSpdAxleSol_Rear_Cmd_XMC;
+			checkForValve(bitFieldValue, TwoSpdAxleSol_Rear_Cmd_XMC);
+
+#endif
+		}
 		//We want all NM messageID's
 		else if((messageStruct.messageID & 0xffffff00) == 0x18ff8000)
 		{
@@ -710,7 +666,7 @@ void CAN1_RecieveMessage(void * parameters)
 			{
 				//return the production build IDCODE
 				/*send ECP_C01 message*/
-				FLEXCAN_DRV_Send(
+				sendCan1Message(
 					CAN_INST_1,
 					STATUS4_TX_MB,
 				    &statData4,
@@ -745,17 +701,20 @@ void CAN1_RecieveMessage(void * parameters)
 		}
 		else if(messageStruct.messageID == FunCanID)
 		{
-			isotp_on_can_message_ts(&g_funclink, (uint8_t*)&recievedData.data, 8);
+			isotp_on_can_message_ts(&g_funclink, (uint8_t*)&messageStruct.data, 8);
 		}
 		else if((messageStruct.messageID & 0xffffff00) == (PhyCanReqID & 0xffffff00))
 		{
 			SenderId_UDS = (messageStruct.messageID & 0x000000ff);
 
-			isotp_on_can_message_ts(&g_phylink, (uint8_t*)&recievedData.data, 8);
+			isotp_on_can_message_ts(&g_phylink, (uint8_t*)&messageStruct.data, 8);
 		}
-
+	}
 		//A value of zero allows another task to run, but will come back to this one the others are done.
 		vTaskDelay(0);
+#ifndef FLASHLOADER
+		can1RecWatchCount = 0;
+#endif
 	}
 }
 
@@ -887,20 +846,23 @@ void initVEPS()
 
 	uint8_t solenoidMap[SOLENOID_MAP_SIZE];
 	ConfigSettings_GetSolenoidMap(solenoidMap);
-
-	// This is really ugly but good enough for now to remember the delay prior to sleep
-	if ( solenoidMap[19] > 0)
+//
+//	check to see if children should be present by looking for assigned valve mapping
+//
+	Child1Installed = false;
+	for(int i = 6; i < 12; i++)
 	{
-		temp1 = pdMS_TO_TICKS( solenoidMap[19]*1000 );
-
+		if (solenoidMap[i] > 0)	Child1Installed = true;
 	}
-	else
+	Child2Installed = false;
+	for(int i = 12; i < 18; i++)
 	{
-		temp1 = pdMS_TO_TICKS( 1000 );
-
+		if (solenoidMap[i] > 0)	Child2Installed = true;
 	}
 
-			xTimerChangePeriod(xOneShotTimer2, temp1 ,0);
+
+	temp1 = pdMS_TO_TICKS( 2000 );
+	xTimerChangePeriod(xOneShotTimer2, temp1 ,0);
 
     initVEPSMap();
 
@@ -974,9 +936,10 @@ void CAN1_SendStatus(void * argument)
 		epc_c02.data.data0_32bits.ecpcan2.values.OptAirSol2_Stat_ECP = get_status(OptAirSol2_Stat_ECP );
 		epc_c02.data.data0_32bits.ecpcan2.values.SnowDoorEngmnt_Stat_ECP = get_status(SnowDoorEngmnt_Stat_ECP );
 
+		epc_c03.data.data0_32bits.ecpcan3.values.TwoSpdAxleSol_Rear_Stat_ECP = get_status(TwoSpdAxleSol_Rear_Stat_ECP );
 
 		/*send ECP_C01 message*/
-		FLEXCAN_DRV_Send(
+		sendCan1Message(
 			CAN_INST_1,
 			STATUS1_TX_MB,
 		    &statData1,
@@ -984,14 +947,13 @@ void CAN1_SendStatus(void * argument)
 			(uint8_t*)&epc_c01.data);
 
 		/*send ECP_C02 message*/
-		ii=0;
-		result = STATUS_BUSY;
-		while((result == STATUS_BUSY) && (ii < 200))
-		{
-				result = FLEXCAN_DRV_Send(CAN_INST_1,STATUS2_TX_MB,&statData2,ECP_C02_ID,(uint8_t*)&epc_c02.data);
+
+				result = sendCan1Message(CAN_INST_1,STATUS2_TX_MB,&statData2,ECP_C02_ID,(uint8_t*)&epc_c02.data);
+
+
+				result = sendCan1Message(CAN_INST_1,STATUS2_TX_MB,&statData2,ECP_C03_ID,(uint8_t*)&epc_c03.data);
 				ii=ii+1;
-		}
-		ii=0;
+
 		i++;
 		if (i>9)
 		{
@@ -1006,21 +968,22 @@ void CAN1_SendStatus(void * argument)
 			payloadChild[5] = ChronoStackRAM[i].FrequencyCounter;
 			payloadChild[6] = 0;
 			payloadChild[7] = 0;
-			while((result == STATUS_BUSY) && (ii < 200))
-			{
-					result = 			FLEXCAN_DRV_Send(
+
+					result =sendCan1Message(
 							CAN_INST_1,
 							STATUS2_TX_MB,
 						    &statData4,
 							DM1MSG,
 							payloadChild);
-					ii=ii+1;
-			}
+
 
 		}
 		}
 //	Wait for 100ms ish to send next status messages
 		vTaskDelay(STATUS1_CYCLE_TIME);
+#ifndef FLASHLOADER
+		can1SendWatchCount = 0;
+#endif
 	}
 }
 
@@ -1080,11 +1043,14 @@ int SendNmMessage(uint8_t MmMode , uint8_t DestinationID, uint8_t OpCodePt2)
 	payload3[0]=MmMode;
 	payload3[1]=DestinationID;
 	payload3[2]= OpCodePt2;
-	payload3[3]=0;
-	payload3[4]=0;
+	payload3[3]=0xff;
+	payload3[4]=0xff;
+	payload3[5]=0xff;
+	payload3[6]=0xff;
+	payload3[7]=0xff;
 
 /*send IMI NM message*/
-	return FLEXCAN_DRV_Send(
+	return sendCan1Message(
 		CAN_INST_1,
 		STATUS4_TX_MB,
 	    &statData4,
@@ -1101,11 +1067,29 @@ int SendUdsMessageCAN1(const uint32_t arbitration_id,
 	arbitration_id_local = arbitration_id & 0xffff0000;
 	arbitration_id_local = arbitration_id_local | SenderId_UDS<<8 | 0xDA;
 
-	return FLEXCAN_DRV_Send(
+	return sendCan1Message(
 			CAN_INST_1,
 			STATUS3_TX_MB,
 			&statData3,
 			arbitration_id_local,
 			data);
+}
+
+status_t sendCan1Message(uint8_t instance, uint8_t mailBoxId, const flexcan_data_info_t *txInfo, uint32_t canMsgId, const uint8_t *messageData)
+{
+	uint16_t retryCount = 0;
+	status_t result= STATUS_BUSY;
+
+	while((result == STATUS_BUSY) && (retryCount < SEND_RETRY_COUNTER))
+	{
+		result =FLEXCAN_DRV_Send(instance,mailBoxId,txInfo,canMsgId,messageData);
+		retryCount++;
+	}
+	if(retryCount >= SEND_RETRY_COUNTER)
+	{
+
+		FLEXCAN_SetMsgBuffIntCmd(CAN0, mailBoxId, true);
+	}
+	return result;
 }
 

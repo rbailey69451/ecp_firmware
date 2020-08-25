@@ -1,0 +1,102 @@
+VERSION ""
+
+
+NS_ : 
+	NS_DESC_
+	CM_
+	BA_DEF_
+	BA_
+	VAL_
+	CAT_DEF_
+	CAT_
+	FILTER
+	BA_DEF_DEF_
+	EV_DATA_
+	ENVVAR_DATA_
+	SGTYPE_
+	SGTYPE_VAL_
+	BA_DEF_SGTYPE_
+	BA_SGTYPE_
+	SIG_TYPE_REF_
+	VAL_TABLE_
+	SIG_GROUP_
+	SIG_VALTYPE_
+	SIGTYPE_VALTYPE_
+	BO_TX_BU_
+	BA_DEF_REL_
+	BA_REL_
+	BA_DEF_DEF_REL_
+	BU_SG_REL_
+	BU_EV_REL_
+	BU_BO_REL_
+	SG_MUL_VAL_
+
+BS_:
+
+BU_:
+VAL_TABLE_ bool 1 "true" 0 "false" ;
+VAL_TABLE_ status 3 "SNA" 2 "ERR" 1 "ENGG" 0 "DISENGG" ;
+VAL_TABLE_ valves 17 "valve 18" 16 "valve 17" 15 "valve 16" 14 "valve 15" 13 "valve 14" 12 "valve 13" 11 "valve 12" 10 "valve 11" 9 "valve 10" 8 "valve 9" 7 "valve 8" 6 "valve 7" 5 "valve 6" 4 "valve 5" 3 "valve 4" 2 "valve 3" 1 "valve 2" 0 "valve 1" ;
+
+
+BO_ 2432696069 Child2_Valve_Cmd: 8 Vector__XXX
+ SG_ Valve_Status : 8|8@1- (1,0) [0|0] "" Vector__XXX
+ SG_ valveID : 0|8@1+ (1,0) [0|0] "" Vector__XXX
+
+BO_ 2432696068 child1_valve_cmd: 8 Vector__XXX
+ SG_ Valve_Status : 8|8@1- (1,0) [0|0] "" Vector__XXX
+ SG_ valveID : 0|8@1+ (1,0) [0|0] "" Vector__XXX
+
+BO_ 2432696097 ECP3_board_test: 8 Vector__XXX
+ SG_ pass : 0|8@1- (1,0) [0|0] "" Vector__XXX
+
+BO_ 2432696096 ECP2_board_test: 8 Vector__XXX
+ SG_ pass : 0|8@1- (1,0) [0|0] "" Vector__XXX
+
+BO_ 2432696081 ECP3_valve_test: 8 Vector__XXX
+ SG_ valveID : 8|8@1+ (1,0) [0|0] "" Vector__XXX
+ SG_ pass : 0|8@1- (1,0) [0|0] "" Vector__XXX
+
+BO_ 2432696080 ecp2_valve_test: 8 Vector__XXX
+ SG_ valveID : 8|8@1+ (1,0) [0|0] "" Vector__XXX
+ SG_ pass : 0|8@1- (1,0) [0|0] "" Vector__XXX
+
+BO_ 2432696065 IMI_ID_01: 8 Vector__XXX
+ SG_ Valve_Status : 8|8@1- (1,0) [0|0] "" Vector__XXX
+ SG_ valveID : 0|8@1+ (1,0) [0|0] "" Vector__XXX
+
+BO_ 2432696064 IMI_ID_00: 8 Vector__XXX
+ SG_ Valve_Status : 8|8@1- (1,0) [0|0] "" Vector__XXX
+ SG_ valveID : 0|8@1+ (1,0) [0|0] "" Vector__XXX
+
+
+
+BA_DEF_  "BusType" STRING ;
+BA_DEF_ BU_  "NodeLayerModules" STRING ;
+BA_DEF_ BU_  "ECU" STRING ;
+BA_DEF_ BU_  "CANoeJitterMax" INT 0 0;
+BA_DEF_ BU_  "CANoeJitterMin" INT 0 0;
+BA_DEF_ BU_  "CANoeDrift" INT 0 0;
+BA_DEF_ BU_  "CANoeStartDelay" INT 0 0;
+BA_DEF_DEF_  "BusType" "";
+BA_DEF_DEF_  "NodeLayerModules" "";
+BA_DEF_DEF_  "ECU" "";
+BA_DEF_DEF_  "CANoeJitterMax" 0;
+BA_DEF_DEF_  "CANoeJitterMin" 0;
+BA_DEF_DEF_  "CANoeDrift" 0;
+BA_DEF_DEF_  "CANoeStartDelay" 0;
+VAL_ 2432696069 Valve_Status 3 "SNA" 2 "ERR" 1 "ENGG" 0 "DISENGG" ;
+VAL_ 2432696069 valveID 17 "valve 18" 16 "valve 17" 15 "valve 16" 14 "valve 15" 13 "valve 14" 12 "valve 13" 11 "valve 12" 10 "valve 11" 9 "valve 10" 8 "valve 9" 7 "valve 8" 6 "valve 7" 5 "valve 6" 4 "valve 5" 3 "valve 4" 2 "valve 3" 1 "valve 2" 0 "valve 1" ;
+VAL_ 2432696068 Valve_Status 3 "SNA" 2 "ERR" 1 "ENGG" 0 "DISENGG" ;
+VAL_ 2432696068 valveID 17 "valve 18" 16 "valve 17" 15 "valve 16" 14 "valve 15" 13 "valve 14" 12 "valve 13" 11 "valve 12" 10 "valve 11" 9 "valve 10" 8 "valve 9" 7 "valve 8" 6 "valve 7" 5 "valve 6" 4 "valve 5" 3 "valve 4" 2 "valve 3" 1 "valve 2" 0 "valve 1" ;
+VAL_ 2432696097 pass 1 "true" 0 "false" ;
+VAL_ 2432696096 pass 1 "true" 0 "false" ;
+VAL_ 2432696081 valveID 17 "valve 18" 16 "valve 17" 15 "valve 16" 14 "valve 15" 13 "valve 14" 12 "valve 13" 11 "valve 12" 10 "valve 11" 9 "valve 10" 8 "valve 9" 7 "valve 8" 6 "valve 7" 5 "valve 6" 4 "valve 5" 3 "valve 4" 2 "valve 3" 1 "valve 2" 0 "valve 1" ;
+VAL_ 2432696081 pass 1 "true" 0 "false" ;
+VAL_ 2432696080 valveID 17 "valve 18" 16 "valve 17" 15 "valve 16" 14 "valve 15" 13 "valve 14" 12 "valve 13" 11 "valve 12" 10 "valve 11" 9 "valve 10" 8 "valve 9" 7 "valve 8" 6 "valve 7" 5 "valve 6" 4 "valve 5" 3 "valve 4" 2 "valve 3" 1 "valve 2" 0 "valve 1" ;
+VAL_ 2432696080 pass 1 "true" 0 "false" ;
+VAL_ 2432696065 Valve_Status 3 "SNA" 2 "ERR" 1 "ENGG" 0 "DISENGG" ;
+VAL_ 2432696065 valveID 17 "valve 18" 16 "valve 17" 15 "valve 16" 14 "valve 15" 13 "valve 14" 12 "valve 13" 11 "valve 12" 10 "valve 11" 9 "valve 10" 8 "valve 9" 7 "valve 8" 6 "valve 7" 5 "valve 6" 4 "valve 5" 3 "valve 4" 2 "valve 3" 1 "valve 2" 0 "valve 1" ;
+VAL_ 2432696064 Valve_Status 3 "SNA" 2 "ERR" 1 "ENGG" 0 "DISENGG" ;
+VAL_ 2432696064 valveID 17 "valve 18" 16 "valve 17" 15 "valve 16" 14 "valve 15" 13 "valve 14" 12 "valve 13" 11 "valve 12" 10 "valve 11" 9 "valve 10" 8 "valve 9" 7 "valve 8" 6 "valve 7" 5 "valve 6" 4 "valve 5" 3 "valve 4" 2 "valve 3" 1 "valve 2" 0 "valve 1" ;
+

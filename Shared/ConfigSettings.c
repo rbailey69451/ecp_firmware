@@ -61,11 +61,11 @@ typedef struct __attribute__ ((packed))
 EEPROMData_t EEPROMData;
 
 /* Function declarations */
-bool readEEPROM();
-void writeEEPROM();
-void setDefaults();
-void readOnlyVersionAndSize();
-void manageBlankBoardEEPROM();
+bool readEEPROM(void);
+void writeEEPROM(void);
+void setDefaults(void);
+void readOnlyVersionAndSize(void);
+//void manageBlankBoardEEPROM(void);
 
 /* Function implementations */
 
@@ -422,6 +422,30 @@ void ConfigSettings_GetConfigFingerPrint(uint8_t *buffer)
 	memcpy(buffer, &EEPROMData.ConfigurationFingerPrint, sizeof(FingerPrint_t));
 }
 
+
+/**
+ * Access function for getting the "Saved_SenderId_UDS" variable
+ * which is stored in the EEPROM.
+ *
+ * @return current value of the variables in NVM.
+ */
+uint8_t ConfigSettings_GetSaved_SenderId_UDS()
+{
+	return (uint8_t)EEPROMData.solenoidMap[18];
+}
+
+/**
+ * Access function for storing the "Saved_SenderId_UDS" variable
+ * which is stored in the EEPROM/NVM.
+ *
+ * @param input - The input value to be stored in NVM.
+ */
+void ConfigSettings_SetSaved_SenderId_UDS(uint8_t input)
+{
+	EEPROMData.solenoidMap[18] = (uint8_t)input;
+	writeEEPROM();
+}
+
 /* Private Function implementations */
 
 /**
@@ -431,7 +455,7 @@ void ConfigSettings_GetConfigFingerPrint(uint8_t *buffer)
  *
  * Return: isEEPROMValid
  */
-bool readEEPROM()
+bool readEEPROM(void)
 {
 	bool isEEPROMValid = false;
 	int address = FlashAccess_GetEmulatedEEPROMStartAddress();
@@ -450,14 +474,14 @@ bool readEEPROM()
  * Write the private struct for the EEPROM into
  * the non-volatile memeory address.
  */
-void writeEEPROM()
+void writeEEPROM(void)
 {
 	int address = FlashAccess_GetEmulatedEEPROMStartAddress();
 	int ret = FlashAccess_WriteEmulatedEEPROM(address, sizeof(EEPROMData_t), (uint8_t*)&EEPROMData);
     DEV_ASSERT(STATUS_SUCCESS == ret);
 }
 
-void setDefaults()
+void setDefaults(void)
 {
 	EEPROMData.EEPromVersion = 0;
 	EEPROMData.EEPromSize = 0;
@@ -485,13 +509,13 @@ void setDefaults()
 	memset(EEPROMData.VINOriginal,0x41, VIN_SIZE);
 }
 
-void setDefaultsParameters()
+void setDefaultsParameters(void)
 {
 	memset(EEPROMData.solenoidMap, 0, SOLENOID_MAP_SIZE);
 	memset(EEPROMData.uds_nmTiming, 0, TIMING_SIZE);
 }
 
-void readOnlyVersionAndSize()
+void readOnlyVersionAndSize(void)
 {
 	int address = FlashAccess_GetEmulatedEEPROMStartAddress();
 	memcpy(&EEPROMData,(void *)address,VERSION_AND_SIZE_SIZE);

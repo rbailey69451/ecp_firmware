@@ -52,25 +52,25 @@ opcodept21 OpCodePt2;
 
 /*--CODE--*/
 static void prvOneShotTimerCallback3( TimerHandle_t xTimer )
-	{
-		SendNmMessage(Ring,SucessorID,OpCodePt2.NmOpCode2);
-	}
-
-
-void IMI_NM_Init()
 {
-    /* Create the one shot timer, storing the handle to the created timer in xOneShotTimer. */
-    xOneShotTimer3 = xTimerCreate(
-    /* Text name for the software timer - not used by FreeRTOS. */
-    "2Second",
-    /* The software timer's period in ticks. */
-    mainONE_SHOT_TIMER_PERIOD3,
-    /* Setting uxAutoRealod to pdFALSE creates a one-shot software timer. */
-    pdFALSE,
-    /* This example does not use the timer id. */
-    0,
-    /* The callback function to be used by the software timer being created. */
-    prvOneShotTimerCallback3);
+	SendNmMessage(Ring,SucessorID,OpCodePt2.NmOpCode2);
+}
+
+
+void IMI_NM_Init(void)
+{
+	/* Create the one shot timer, storing the handle to the created timer in xOneShotTimer. */
+	xOneShotTimer3 = xTimerCreate(
+			/* Text name for the software timer - not used by FreeRTOS. */
+			"2Second",
+			/* The software timer's period in ticks. */
+			mainONE_SHOT_TIMER_PERIOD3,
+			/* Setting uxAutoRealod to pdFALSE creates a one-shot software timer. */
+			pdFALSE,
+			/* This example does not use the timer id. */
+			0,
+			/* The callback function to be used by the software timer being created. */
+			prvOneShotTimerCallback3);
 
 	NMrxCount = 0;
 	NMtxCount = 0;
@@ -93,13 +93,18 @@ void IMI_NM_can( canMessageType* message)
 	memcpy (&messageStruct.data,&(message->data),8);
 	DestId = messageStruct.data.data0_32bits.nm_appl_nmt.values.NM_Successor;
 
-/*
- * Did we get skipped?-
- */
-	if ((SenderId < DestId && DestId < NM_ECP_Receiver_ID) ||
-		(NM_ECP_Receiver_ID < SenderId && SenderId < DestId) ||
-		(DestId < NM_ECP_Receiver_ID && NM_ECP_Receiver_ID < SenderId) ||
-		(SenderId == DestId))
+	/*
+	 * Did we get skipped?-
+	 */
+//	if ((SenderId < DestId && DestId < NM_ECP_Receiver_ID) ||
+//			(NM_ECP_Receiver_ID < SenderId && SenderId < DestId) ||
+//			(DestId < NM_ECP_Receiver_ID && NM_ECP_Receiver_ID < SenderId) ||
+//			(SenderId == DestId))
+//	{
+	if ((DestId < SenderId && SenderId < NM_ECP_Receiver_ID) ||
+			(NM_ECP_Receiver_ID < DestId && DestId < SenderId) ||
+			(SenderId < NM_ECP_Receiver_ID && NM_ECP_Receiver_ID < DestId) ||
+			(SenderId == DestId))
 	{
 		DestinationID = NM_ECP_Receiver_ID;
 		SucessorID = NM_ECP_Receiver_ID;
@@ -112,13 +117,13 @@ void IMI_NM_can( canMessageType* message)
 	/*
 	 * New logical successor???
 	 */
-		if ((SenderId < SucessorID && SucessorID < NM_ECP_Receiver_ID) ||
+	if ((SenderId < SucessorID && SucessorID < NM_ECP_Receiver_ID) ||
 			(NM_ECP_Receiver_ID < SenderId && SenderId < SucessorID) ||
 			(SucessorID < NM_ECP_Receiver_ID && NM_ECP_Receiver_ID < SenderId)||
 			(SucessorID == NM_ECP_Receiver_ID))
-		{
-			SucessorID = SenderId;
-		}
+	{
+		SucessorID = SenderId;
+	}
 
 
 	if ( DestId == NM_ECP_Receiver_ID)
@@ -154,23 +159,23 @@ void IMI_NM_can( canMessageType* message)
 			OpCodePt2.NmOpCode2u.NM_Ud_Launch=0;
 			OpCodePt2.NmOpCode2u.NM_Sleep_Ack=messageStruct.data.data0_32bits.nm_appl_nmt.values.NM_Sleep_Ack;
 			OpCodePt2.NmOpCode2u.NM_Sleep_Ind=messageStruct.data.data0_32bits.nm_appl_nmt.values.NM_Sleep_Ind;
-//			SendNmMessage(Ring,SucessorID,OpCodePt2.NmOpCode2);
+			//			SendNmMessage(Ring,SucessorID,OpCodePt2.NmOpCode2);
 			sleep_flag=GO_TO_SLEEP;
 
-// start the sleep delay timer
+			// start the sleep delay timer
 			xTimerStart(xOneShotTimer2,0);
 			//send out the sleep message to the childeren!
 			CAN2_SendChildNmMessage(true);
 		}
-//Wake up message if we are not already awake
+		//Wake up message if we are not already awake
 		if (messageStruct.data.data0_32bits.nm_appl_nmt.values.NM_Mode == Ring
 				&& messageStruct.data.data0_32bits.nm_appl_nmt.values.NM_Sleep_Ack == false
 				&& messageStruct.data.data0_32bits.nm_appl_nmt.values.NM_Sleep_Ind == false
 				//&& ( sleep_flag == SLEEPING || sleep_flag == WAKEING)
 				&& !(sleep_flag == AWAKE)
-				)
+		)
 		{
-		// its a wake-up command. resume all scheduler tasks and set the sleep flag to awake
+			// its a wake-up command. resume all scheduler tasks and set the sleep flag to awake
 			taskENTER_CRITICAL();
 
 			valveInit();
@@ -182,12 +187,13 @@ void IMI_NM_can( canMessageType* message)
 
 			vTaskResume(ECP_UDS1);
 			vTaskResume(istopSendChildTask);
+			vTaskResume(os_Watch);
 			sleep_flag=AWAKE;
 
 			xTimerStop(xOneShotTimer,0);
 			xTimerStop(xOneShotTimer2,0);
 			taskEXIT_CRITICAL();
-		// send alive message
+			// send alive message
 			DestinationID = NM_ECP_Receiver_ID;
 			SucessorID = NM_ECP_Receiver_ID;
 			OpCodePt2.NmOpCode2u.NM_Ud_Launch=0;
