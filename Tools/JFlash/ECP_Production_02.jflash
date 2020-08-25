@@ -1,8 +1,8 @@
-  AppVersion = 64203
+  AppVersion = 67006
   FileVersion = 2
 [GENERAL]
   ConnectMode = 1
-  CurrentFile = "C:\Users\RBailey\OneDrive - IMI Precision Engineering\ECP_C_AllInOne1.srec"
+  CurrentFile = "C:/Repo/ecp_firmware/Tools/JFlash/ECP_Production_02.srec"
   DataFileSAddr = 0x00000000
   GUIMode = 0
   HostName = ""
