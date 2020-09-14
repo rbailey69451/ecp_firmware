@@ -444,7 +444,7 @@ void CAN1_Rec_Init(void)
 			{
 					.isRemoteFrame = 0U,
 					.isExtendedFrame = true,
-					.id = 0
+					.id = XMC_C15_ID
 
 			}
 
@@ -629,6 +629,8 @@ void CAN1_RecieveMessage(void * parameters)
 			checkForValve(bitFieldValue, AuxTxHiPrtSol_Cmd_XMC);
 			bitFieldValue = messageStruct.data.data32_64bits.xmc_c12.values.SnowDoorSol_Rq;
 			checkForValve(bitFieldValue, SnowDoorSol_Rq);
+			bitFieldValue = messageStruct.data.data32_64bits.xmc_c12.values.AirHrn_Cmd_XMC;
+			checkForValve(bitFieldValue, AirHrn_Cmd_XMC);
 #endif
 		}
 		else if(messageStruct.messageID == XMC_C14_ID)
@@ -636,6 +638,14 @@ void CAN1_RecieveMessage(void * parameters)
 #ifndef FLASHLOADER
 			bitFieldValue = messageStruct.data.data32_64bits.xmc_c14.values.TwoSpdAxleSol_Rear_Cmd_XMC;
 			checkForValve(bitFieldValue, TwoSpdAxleSol_Rear_Cmd_XMC);
+
+#endif
+		}
+		else if(messageStruct.messageID == XMC_C15_ID)
+		{
+#ifndef FLASHLOADER
+			bitFieldValue = messageStruct.data.data0_32bits.xmc_c15.values.WrkBrk_Sol_Cmd_XMC;
+			checkForValve(bitFieldValue, WrkBrk_Sol_Cmd_XMC);
 
 #endif
 		}
@@ -935,6 +945,8 @@ void CAN1_SendStatus(void * argument)
 		epc_c02.data.data0_32bits.ecpcan2.values.OptAirSol1_Stat_ECP = get_status(OptAirSol1_Stat_ECP);
 		epc_c02.data.data0_32bits.ecpcan2.values.OptAirSol2_Stat_ECP = get_status(OptAirSol2_Stat_ECP );
 		epc_c02.data.data0_32bits.ecpcan2.values.SnowDoorEngmnt_Stat_ECP = get_status(SnowDoorEngmnt_Stat_ECP );
+		epc_c02.data.data0_32bits.ecpcan2.values.WrkBrk_Sol_Stat_ECP = get_status(WrkBrk_Sol_Stat_ECP);
+		epc_c02.data.data32_64bits.ecpcan2.values.AirHrn_Stat = get_status(AirHrn_Stat);
 
 		epc_c03.data.data0_32bits.ecpcan3.values.TwoSpdAxleSol_Rear_Stat_ECP = get_status(TwoSpdAxleSol_Rear_Stat_ECP );
 

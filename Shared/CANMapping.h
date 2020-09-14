@@ -22,7 +22,7 @@
 #define NUM_SOLENOIDS 18
 #define NUM_SOLENOIDS_BOARD 6
 #define NUM_ECPS      3
-#define NUM_Stat_Maps      44
+#define NUM_Stat_Maps      46
 
 
 void initVEPSMap(void);
@@ -77,6 +77,8 @@ typedef enum
 	TwoSpdAxleSol_Rear_Stat_ECP = 168,
 	CRC_SG_SCA_C23_AR_Pkt = 169,
 	SQC_SG_SCA_C23_AR_Pkt = 170,
+	WrkBrk_Sol_Stat_ECP = 171,
+	AirHrn_Stat = 172,
 	SuspDmpApplySol_Cmd_SCA = 45,
 	SuspDmpRaiseSol_Cmd_SCA = 46,
 	SuspDmpRelsSol_Cmd_SCA = 47,
@@ -121,6 +123,8 @@ typedef enum
 	AuxTxHiPrtSol_Cmd_XMC = 88,
 	SnowDoorSol_Rq = 125,
 	TwoSpdAxleSol_Rear_Cmd_XMC = 89,
+	WrkBrk_Sol_Cmd_XMC = 90,
+	AirHrn_Cmd_XMC = 91,
 } controlTypeNames;
 
 
