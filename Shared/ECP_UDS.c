@@ -761,7 +761,7 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 						uint8_t ECUDSI[4];
 						ECUDSI[0] = utillities_Get_StatusOfECU_states();
 						ECUDSI[1] = 0x00;
-						ECUDSI[2] = 0x03; // This is the diagnostic version??? according to jeremiah.west@daimler.com should be starting at 0x01
+						ECUDSI[2] = 0x04; // This is the diagnostic version??? according to jeremiah.west@daimler.com should be starting at 0x01
 						ECUDSI[3] = ConfigSettings_GetSessionControl();
 						PositiveResponseMessageReadDataByIdentifier(DataIdentifier, ECUDSI, 4);
 						break;

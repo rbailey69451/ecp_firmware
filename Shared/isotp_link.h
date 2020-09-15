@@ -35,6 +35,8 @@
 #define XMC_C12_ID		0x18FF0BE6					/*Command message 2 from XMC*/
 #define XMC_C14_ID		0x14FF0DE6					/*Command message 3 from XMC*/
 #define XMC_C15_ID		0x14FF0EE6					/*Command message 4 from XMC*/
+#define XMC3_C15_ID		0x18FF0F8D
+#define XMC4_C15_ID		0x18FF0F8E
 #define CGW_C1			0x18FF0025
 
 
