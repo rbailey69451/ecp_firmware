@@ -768,8 +768,12 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 					}
 					case FreightlinerECUIdentificationHWPartNumber:
 					{
-
-						uint8_t ECUDSI[13] = {'0', '6', '-', '9', '6', '3', '6', '3', '-', '0', '0', '0', ' '};
+						uint8_t ECUDSI[13] = {0};
+						pFlashStorage_getFreightlinerECUIdentificationHWPartNumber(ECUDSI);
+						if((ECUDSI[13] == 0xff) | (ECUDSI[13] == 0x00))
+						{
+							ECUDSI[13] = {'0', '6', '-', '9', '6', '3', '6', '3', '-', '0', '0', '0', ' '};
+						}
 						PositiveResponseMessageReadDataByIdentifier(DataIdentifier, ECUDSI, 13);
 						break;
 					}
@@ -781,12 +785,23 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 					}
 					case HardwareVersionInformation:
 					{
+						//Because the hardware and bootloader are tied we are going to copy the
+						//the method used for the bootloader data
+						/*
 						HardwareVersion_t hardwareVersion;
 						ConfigSettings_GetHardwareVersion(&hardwareVersion);
 						uint8_t HWdata[3];
 						memcpy(&HWdata, &hardwareVersion, 3);
 						PositiveResponseMessageReadDataByIdentifier(DataIdentifier, HWdata, 3);
 						break;
+						*/
+						uint8_t SWdata[3];
+						SoftwareVersion_t softwareVersion;
+						pFlashStorage_getBootLoaderSoftwareVersion(&softwareVersion);
+						memcpy(SWdata,&softwareVersion,3);
+						PositiveResponseMessageReadDataByIdentifier(DataIdentifier, SWdata, 3);
+						break;
+
 					}
 					case SoftwareVersionInformation:
 					{
