@@ -58,5 +58,6 @@ void pFlashStorage_getBootloaderCRC32(uint32_t *CRC32);
 void pFlashStorage_getBootloaderCRCStartAddress(uint8_t **startAddress);
 void pFlashStorage_getBootloaderCRCEndAddress(uint8_t **endAddress);
 void pFlashStorage_getFreightlinerECUIdentificationSWPartNumber(uint8_t *PartNumber);
+void pFlashStorage_getFreightlinerECUIdentificationHWPartNumber(uint8_t *PartNumber);
 
 #endif /* SHARED_PFLASHSTORAGE_H_ */
