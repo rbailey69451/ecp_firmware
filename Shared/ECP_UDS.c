@@ -133,7 +133,7 @@ static void VersionCheckTimerCallback( TimerHandle_t xTimer )
 			//Alright we have received the correct number of responses. Do the responses from the children match "main"?
 			if(Child1Present == true)
 			{
-				if(memcmp(SwPartNumberAggregator.Child1Version, SwPartNumberAggregator.mainVersion,3) != 0)
+				if(memcmp(SwPartNumberAggregator.Child1Version, SwPartNumberAggregator.mainVersion,13) != 0)
 				{
 					//They do not match!
 					mismatch = true;
@@ -146,7 +146,7 @@ static void VersionCheckTimerCallback( TimerHandle_t xTimer )
 			}
 			if(Child2Present == true)
 			{
-				if(memcmp(SwPartNumberAggregator.Child2Version, SwPartNumberAggregator.mainVersion,3) != 0)
+				if(memcmp(SwPartNumberAggregator.Child2Version, SwPartNumberAggregator.mainVersion,13) != 0)
 				{
 					//They do not match!
 					mismatch = true;
@@ -2454,7 +2454,7 @@ void SwPartNumberAggregatorSendMessage()
 		//Alright we have received the correct number of responses. Do the responses from the children match "main"?
 		if(Child1Present == true)
 		{
-			if(memcmp(SwPartNumberAggregator.Child1Version, SwPartNumberAggregator.mainVersion,3) != 0)
+			if(memcmp(SwPartNumberAggregator.Child1Version, SwPartNumberAggregator.mainVersion,13) != 0)
 			{
 				//They do not match!
 				mismatch = true;
@@ -2462,7 +2462,7 @@ void SwPartNumberAggregatorSendMessage()
 		}
 		if(Child2Present == true)
 		{
-			if(memcmp(SwPartNumberAggregator.Child2Version, SwPartNumberAggregator.mainVersion,3) != 0)
+			if(memcmp(SwPartNumberAggregator.Child2Version, SwPartNumberAggregator.mainVersion,13) != 0)
 			{
 				//They do not match!
 				mismatch = true;
