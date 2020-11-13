@@ -256,20 +256,20 @@ void setPWMModulation(void)
 	//1672 counts = ~9Volts
 	//2958 counts = ~16volts
 
-	int16_t modulation = (battAvg - 1650)/6;
+	int16_t modulation = (battAvg - 1650)/26.66;
 
 	if ((500 > modulation) && (modulation  >0) )
 	{
-		FTM_DRV_SetChnCountVal(FTM0, 0, (500-modulation));
+		FTM_DRV_SetChnCountVal(FTM0, 0, (113-modulation));
 	}
-	else if(modulation >= 500)
+	else if(modulation >= 113)
 	{
 		//This is an error...
 		FTM_DRV_SetChnCountVal(FTM0, 0, 1);
 	}
 	else
 	{
-		FTM_DRV_SetChnCountVal(FTM0, 0, 500);
+		FTM_DRV_SetChnCountVal(FTM0, 0, 113);
 	}
 
 	FTM_DRV_SetSoftwareTriggerCmd(FTM0, true);
@@ -483,7 +483,7 @@ bool valveTest(void)
 	bool safeToDriveValve = true;
 	//Set PWM to a Safely short setting
 	turnOffPWM();
-	FTM_DRV_SetChnCountVal(FTM0, 0, 500);
+	FTM_DRV_SetChnCountVal(FTM0, 0, 113);
 	FTM_DRV_SetSoftwareTriggerCmd(FTM0, true);
 	clearValvePins();
 
@@ -619,7 +619,7 @@ bool valveTest(void)
 							//but only if it already has a valid state
 							valveDirectionSet(valveCurrentStates[v-1].valveState);
 							selectGPIOValve(v-1);
-							FTM_DRV_SetChnCountVal(FTM0, 0, 2500);
+							FTM_DRV_SetChnCountVal(FTM0, 0, 562);
 							FTM_DRV_SetSoftwareTriggerCmd(FTM0, true);
 							turnOnPWM();
 							vTaskDelay(100);
@@ -679,12 +679,12 @@ bool valveTest(void)
 	if(safeToDriveValve == true)
 	{
 		//Set PWM back to normal strength
-		FTM_DRV_SetChnCountVal(FTM0, 0, 2500);
+		FTM_DRV_SetChnCountVal(FTM0, 0, 562);
 		FTM_DRV_SetSoftwareTriggerCmd(FTM0, true);
 	}
 	else
 	{
-		FTM_DRV_SetChnCountVal(FTM0, 0, 500);
+		FTM_DRV_SetChnCountVal(FTM0, 0, 113);
 		FTM_DRV_SetSoftwareTriggerCmd(FTM0, true);
 	}
 	return safeToDriveValve;

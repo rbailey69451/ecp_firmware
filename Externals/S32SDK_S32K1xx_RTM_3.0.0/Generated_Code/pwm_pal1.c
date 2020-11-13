@@ -65,8 +65,8 @@ pwm_channel_t pwm_pal1Channels[1] =
     {
         .channel                       = 0,   
         .channelType                   = PWM_EDGE_ALIGNED,      
-        .period                        = 3555,
-        .duty                          = 2500,
+        .period                        = 800,
+        .duty                          = 562,
         .polarity                      = PWM_ACTIVE_HIGH,
         .insertDeadtime                = false,
         .deadtime                      = 0,
