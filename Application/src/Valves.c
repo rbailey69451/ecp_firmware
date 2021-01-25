@@ -238,12 +238,12 @@ void valveTransition(void * parameters)
 }
 
 /*
- * Function: setPWMModulation
+ * Function: setTestPWMModulation
  * Input: 	uint32_t modulation
  * Return: 	none
  * Notes: 	TODO : sets the PWM modulation value based off the current battery voltage
  */
-void setPWMModulation(void)
+void setTestPWMModulation(void)
 {
 	uint32_t batt0 = analogValues.BATT_VALUE0;
 	uint32_t batt1 = analogValues.BATT_VALUE1;
@@ -258,7 +258,7 @@ void setPWMModulation(void)
 
 	int16_t modulation = (battAvg - 1650)/26.66;
 
-	if ((500 > modulation) && (modulation  >0) )
+	if ((113 > modulation) && (modulation  >0) )
 	{
 		FTM_DRV_SetChnCountVal(FTM0, 0, (113-modulation));
 	}
@@ -274,6 +274,74 @@ void setPWMModulation(void)
 
 	FTM_DRV_SetSoftwareTriggerCmd(FTM0, true);
 
+
+}
+/*
+ * Function: setDrivePWMModulation
+ * Input: 	uint32_t modulation
+ * Return: 	none
+ * Notes: 	TODO : sets the PWM modulation value based off the current battery voltage
+ */
+void setDrivePWMModulation(void)
+{
+	uint32_t batt0 = analogValues.BATT_VALUE0;
+	uint32_t batt1 = analogValues.BATT_VALUE1;
+
+	if (!AdcInputGood(batt0,batt1,CURRENT_ERROR_DIF))
+	{
+		//Throw an error that the ADC values don't match
+	}
+	uint32_t battAvg = ((batt0+batt1)/2);
+	//1672 counts = ~9Volts
+	//2958 counts = ~16volts
+/*
+	//the magic number here was calcualted based  the counts of ADC over the range, over the desired modulation values over the same range.
+	//the truely desire fit is none linear, but this is a great aproximation and it just so happens to be pi...
+	//this creates a small number which will be subtracted from the max value later
+	int16_t modulation = (battAvg - 1675)/3.14;
+
+	// modulation value of 800 is 100% duty cycle see pwm_pal1.c This is the Max desired duty cycle of the valve at low voltage)
+	// Modulation greater than
+	if ((550 > modulation) && (modulation  >0) )
+	{
+
+		FTM_DRV_SetChnCountVal(FTM0, 0, (800-modulation));
+	}
+
+	else if(modulation >= 550)
+	{
+		//This is an error... well over 18V input
+		FTM_DRV_SetChnCountVal(FTM0, 0, 1);
+	}
+	else
+	{
+		FTM_DRV_SetChnCountVal(FTM0, 0, 800);
+	}
+
+	FTM_DRV_SetSoftwareTriggerCmd(FTM0, true);
+
+
+	/*/
+	//This is setting the modulation. 800 is the %100. 1639.311 is desired valve voltage(8.944) * the ADC counts/ input voltage (183.28)
+	int16_t modulation = 800* (1639.311/battAvg);
+	if ((500 <= modulation) && (modulation  <=800) )
+	{
+
+		FTM_DRV_SetChnCountVal(FTM0, 0, (modulation));
+	}
+
+	else if(modulation < 500)
+	{
+		//This is an error... over 18V input
+		FTM_DRV_SetChnCountVal(FTM0, 0, 500);
+	}
+	else //modulation >800
+	{
+		FTM_DRV_SetChnCountVal(FTM0, 0, 800);
+	}
+
+	FTM_DRV_SetSoftwareTriggerCmd(FTM0, true);
+//*/
 
 }
 
@@ -504,7 +572,7 @@ bool valveTest(void)
 				selectGPIOValve(v-1);
 			}
 			valveDirectionSet(VALVE_OPEN);
-			setPWMModulation();
+			setTestPWMModulation();
 			turnOnPWM();
 			vTaskDelay(2);
 			convertAdcChan();
@@ -679,8 +747,9 @@ bool valveTest(void)
 	if(safeToDriveValve == true)
 	{
 		//Set PWM back to normal strength
-		FTM_DRV_SetChnCountVal(FTM0, 0, 562);
-		FTM_DRV_SetSoftwareTriggerCmd(FTM0, true);
+		//FTM_DRV_SetChnCountVal(FTM0, 0, 648);
+		//FTM_DRV_SetSoftwareTriggerCmd(FTM0, true);
+		setDrivePWMModulation();
 	}
 	else
 	{
