@@ -129,14 +129,14 @@ static void VersionCheckTimerCallback( TimerHandle_t xTimer )
 {
 	if(SwPartNumberAggregator.numberOfPositiveResponses == SwPartNumberAggregator.requiredNumberOfPositiveResponses)
 	{
-		bool mismatch = false; //Assume everything is good.
+//		bool mismatch = false; //Assume everything is good.
 			//Alright we have received the correct number of responses. Do the responses from the children match "main"?
 			if(Child1Present == true)
 			{
 				if(memcmp(SwPartNumberAggregator.Child1Version, SwPartNumberAggregator.mainVersion,3) != 0)
 				{
 					//They do not match!
-					mismatch = true;
+//					mismatch = true;
 					ECP2VerFaultStatus(false);
 				}
 				else
@@ -149,7 +149,7 @@ static void VersionCheckTimerCallback( TimerHandle_t xTimer )
 				if(memcmp(SwPartNumberAggregator.Child2Version, SwPartNumberAggregator.mainVersion,3) != 0)
 				{
 					//They do not match!
-					mismatch = true;
+//					mismatch = true;
 					ECP3VerFaultStatus(false);
 				}
 				else

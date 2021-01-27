@@ -309,7 +309,7 @@ void CAN2_RecieveMessage(void * parameters)
 	canMessageType messageStruct;
 	flexcan_msgbuff_t recievedData;
 	flexcan_msgbuff_t localCanData;
-	static const flexcan_msgbuff_t emptyData = {0};
+
 	/***************************************************
 	 *			Start CODE
 	 *
@@ -317,6 +317,7 @@ void CAN2_RecieveMessage(void * parameters)
 	 *
 	 **************************************************/
 #ifndef FLASHLOADER
+	static const flexcan_msgbuff_t emptyData = {0};
 	recievedData = emptyData;
 	localCanData = emptyData;
 #endif
@@ -585,9 +586,9 @@ void CAN2_SendStatus(void * argument)
 int CAN2_SendUdsMessage(const uint32_t arbitration_id,
 		const uint8_t* data, const uint8_t size)
 {
-	status_t result= STATUS_BUSY;
+//	status_t result= STATUS_BUSY;
 	uint8_t send_mb_idx = STATUS3_TX_MB;  // child 1 MB
-	uint16_t i =0;
+//	uint16_t i =0;
 	flexcan_data_info_t * send_mb_status = &CstatData3;
 	int ret_val = ISOTP_RET_OK;
 
@@ -597,7 +598,8 @@ int CAN2_SendUdsMessage(const uint32_t arbitration_id,
 	}
 
 
-	result = sendCan2Message(
+	//result =
+			sendCan2Message(
 			CAN_INST_2,
 			send_mb_idx,
 			send_mb_status,

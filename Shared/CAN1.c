@@ -474,8 +474,7 @@ void CAN1_RecieveMessage(void * parameters)
 
 	canMessageType messageStruct;
 	flexcan_msgbuff_t recievedData;
-	static const flexcan_msgbuff_t emptyData = {0};
-	uint8_t bitFieldValue;
+
 
 /***************************************************
 *			Start CODE
@@ -493,6 +492,8 @@ void CAN1_RecieveMessage(void * parameters)
 	productionTestReturn[0] = BUILD_ID;
 
 #ifndef FLASHLOADER
+	static const flexcan_msgbuff_t emptyData = {0};
+	uint8_t bitFieldValue;
 		recievedData = emptyData;
 #endif
 /* Start receive data after a Rx FIFO interrupt occurs */
@@ -522,8 +523,9 @@ void CAN1_RecieveMessage(void * parameters)
 // TODO: FIx length from hard define of 8
 		memcpy (&messageStruct.data,&recievedData.data,8);
 		beenhere1++;
-		bitFieldValue = 0;
+
 #ifndef FLASHLOADER
+		bitFieldValue = 0;
 		recievedData = emptyData;
 #endif
 /* Start receive data after a Rx FIFO interrupt occurs */
@@ -738,7 +740,7 @@ void checkForValve(uint8_t bitFieldValue, controlTypeNames commandName)
 {
 
 	valveStartParam controlMessage;
-	BaseType_t sent;
+//	BaseType_t sent;
 
 	uint8_t solenoidMap[SOLENOID_MAP_SIZE];
 	ConfigSettings_GetSolenoidMap(solenoidMap);
@@ -767,8 +769,10 @@ void checkForValve(uint8_t bitFieldValue, controlTypeNames commandName)
 					if (valveCurrentStates[i].valveState != controlMessage.ValveDir)
 					{
 						beenhere2++;
-						UBaseType_t number = uxQueueMessagesWaiting( xQueue1 );
-						sent = xQueueSend( xQueue1, &controlMessage, 0 );	// valve states are different so send the command to valves.c
+//						UBaseType_t number =
+								uxQueueMessagesWaiting( xQueue1 );
+//						sent =
+								xQueueSend( xQueue1, &controlMessage, 0 );	// valve states are different so send the command to valves.c
 					}
 				} else if (i>5 && i<12)
 				{
@@ -803,13 +807,15 @@ void checkForValve(uint8_t bitFieldValue, controlTypeNames commandName)
 void checkForValve_Child1(uint8_t ValveNum, uint8_t ValveDir)
 {
 	valveStartParam controlMessage;
-	BaseType_t sent;
+//	BaseType_t sent;
 
 	controlMessage.Valve = ValveNum-6;	// loop counter+1 represents the valve number
 	controlMessage.ValveDir = ValveDir;
 
-	UBaseType_t number = uxQueueMessagesWaiting( xQueue1 );
-	sent = xQueueSend( xQueue1, &controlMessage, 0 );	// valve states are different so send the command to valves.c
+//	UBaseType_t number =
+	uxQueueMessagesWaiting( xQueue1 );
+//	sent =
+			xQueueSend( xQueue1, &controlMessage, 0 );	// valve states are different so send the command to valves.c
 }
 
 /***************************************************************************
@@ -819,14 +825,16 @@ void checkForValve_Child1(uint8_t ValveNum, uint8_t ValveDir)
 void checkForValve_Child2(uint8_t ValveNum, uint8_t ValveDir)
 {
 	valveStartParam controlMessage;
-	BaseType_t sent;
+//	BaseType_t sent;
 
 	controlMessage.Valve = ValveNum-12;	// loop counter+1 represents the valve number
 	controlMessage.ValveDir = ValveDir;
 
 	beenhere2++;
-	UBaseType_t number = uxQueueMessagesWaiting( xQueue1 );
-	sent = xQueueSend( xQueue1, &controlMessage, 0 );	// valve states are different so send the command to valves.c
+//	UBaseType_t number =
+			uxQueueMessagesWaiting( xQueue1 );
+//	sent =
+			xQueueSend( xQueue1, &controlMessage, 0 );	// valve states are different so send the command to valves.c
 }
 
 
@@ -890,7 +898,7 @@ void CAN1_SendStatus(void * argument)
 
 	uint8_t	ii=0;
 	uint8_t payloadChild[8];
-	status_t result= STATUS_BUSY;
+//	status_t result= STATUS_BUSY;
 
 	//while the condition is true, perform these tasks.
 
@@ -960,16 +968,18 @@ void CAN1_SendStatus(void * argument)
 
 		/*send ECP_C02 message*/
 
-				result = sendCan1Message(CAN_INST_1,STATUS2_TX_MB,&statData2,ECP_C02_ID,(uint8_t*)&epc_c02.data);
+//				result =
+						sendCan1Message(CAN_INST_1,STATUS2_TX_MB,&statData2,ECP_C02_ID,(uint8_t*)&epc_c02.data);
 
 
-				result = sendCan1Message(CAN_INST_1,STATUS2_TX_MB,&statData2,ECP_C03_ID,(uint8_t*)&epc_c03.data);
+//				result =
+						sendCan1Message(CAN_INST_1,STATUS2_TX_MB,&statData2,ECP_C03_ID,(uint8_t*)&epc_c03.data);
 				ii=ii+1;
 
 		i++;
 		if (i>9)
 		{
-			result = STATUS_BUSY;
+//			result = STATUS_BUSY;
 			i=0;
 			/*send DM1 message*/
 			payloadChild[0] = 0;
@@ -981,7 +991,8 @@ void CAN1_SendStatus(void * argument)
 			payloadChild[6] = 0;
 			payloadChild[7] = 0;
 
-					result =sendCan1Message(
+//					result =
+							sendCan1Message(
 							CAN_INST_1,
 							STATUS2_TX_MB,
 						    &statData4,
