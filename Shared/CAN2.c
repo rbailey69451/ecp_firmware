@@ -28,6 +28,7 @@
 #include "utilities.h"
 #include "isotp_link.h"
 #include "UDS_DTC.h"
+#include "SEGGER_SYSVIEW.h"
 
 
 #ifndef FLASHLOADER
@@ -316,11 +317,11 @@ void CAN2_RecieveMessage(void * parameters)
 	 *			Initialize the CAN 1 interface for FIFO receive operation
 	 *
 	 **************************************************/
-#ifndef FLASHLOADER
+//#ifndef FLASHLOADER
 	static const flexcan_msgbuff_t emptyData = {0};
 	recievedData = emptyData;
 	localCanData = emptyData;
-#endif
+//#endif
 
 	/* Start receive data after a Rx FIFO interrupt occurs */
 	FLEXCAN_DRV_RxFifo(CAN_INST_2, &recievedData);
@@ -345,9 +346,9 @@ void CAN2_RecieveMessage(void * parameters)
 			// TODO: FIx length from hard define of 8
 			memcpy (&messageStruct.data,&recievedData.data,8);
 			memcpy (&localCanData, &recievedData, sizeof(recievedData));
-#ifndef FLASHLOADER
+//#ifndef FLASHLOADER
 			recievedData = emptyData;
-#endif
+//#endif
 
 			/* Start receive data after a Rx FIFO interrupt occurs */
 			FLEXCAN_DRV_RxFifo(CAN_INST_2, &recievedData);
@@ -368,6 +369,7 @@ void CAN2_RecieveMessage(void * parameters)
 			{
 
 				if (WhoAmI == main_ecp) {
+					SEGGER_SYSVIEW_PrintfHost("c%X", localCanData.data[1]);
 					isotp_on_can_message_ts(&g_Can2PtoC1Link, (uint8_t*)&messageStruct.data, 8);
 					Child1CAN2ComCounter++;
 				}
@@ -375,6 +377,7 @@ void CAN2_RecieveMessage(void * parameters)
 			else if(messageStruct.messageID == CHILD2_PARENT_ID)
 			{
 				if (WhoAmI == main_ecp) {
+					SEGGER_SYSVIEW_PrintfHost("C%X", localCanData.data[1]);
 					isotp_on_can_message_ts(&g_Can2PtoC2Link, (uint8_t*)&messageStruct.data, 8);
 					Child2CAN2ComCounter++;
 				}

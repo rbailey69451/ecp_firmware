@@ -127,6 +127,7 @@ struct
  */
 static void VersionCheckTimerCallback( TimerHandle_t xTimer )
 {
+
 	if(SwPartNumberAggregator.numberOfPositiveResponses == SwPartNumberAggregator.requiredNumberOfPositiveResponses)
 	{
 //		bool mismatch = false; //Assume everything is good.
@@ -172,9 +173,10 @@ static void VersionCheckTimerCallback( TimerHandle_t xTimer )
 		tempBuf[0] = ReadDataByIdentifier;
 		tempBuf[1] = (FreightlinerECUIdentificationSWPartNumber>>8)&0xFF;
 		tempBuf[2] = (FreightlinerECUIdentificationSWPartNumber)&0xFF;
-		/* Send a request for seed to the children */
+		// Send a request for seed to the children
 		UDS_sendToChildren(tempBuf, 3);
 	}
+
 
 }
 
@@ -285,6 +287,7 @@ void IMI_UDS(void * argument)
 			ret = isotp_receive_ts(&g_Can2PtoC1Link, UDS_GetIsotpLinkRecvBuf(&g_Can2PtoC1Link), payload_size, &out_size);
 			if (ISOTP_RET_OK == ret) {
 				/* Handle child1 response messages */
+				SEGGER_SYSVIEW_PrintfHost("i%X", *UDS_GetIsotpLinkRecvBuf(&g_Can2PtoC1Link));
 				UDS_parse_response(UDS_GetIsotpLinkRecvBuf(&g_Can2PtoC1Link),&out_size, child1);
 			} else
 			{
@@ -295,6 +298,7 @@ void IMI_UDS(void * argument)
 			ret = isotp_receive_ts(&g_Can2PtoC2Link, UDS_GetIsotpLinkRecvBuf(&g_Can2PtoC2Link), payload_size, &out_size);
 			if (ISOTP_RET_OK == ret) {
 				/* Handle child2 response messages */
+				SEGGER_SYSVIEW_PrintfHost("I%X", *UDS_GetIsotpLinkRecvBuf(&g_Can2PtoC2Link));
 				UDS_parse_response(UDS_GetIsotpLinkRecvBuf(&g_Can2PtoC2Link),&out_size, child2);
 			} else
 			{
@@ -349,7 +353,7 @@ void IMI_UDS(void * argument)
 		}
 
 		//A value of zero allows another task to run, but will come back to this one the others are done.
-		vTaskDelay(1);
+		vTaskDelay(0);
 #ifndef FLASHLOADER
 		ECP_UDS1WatchCount = 0;
 #endif

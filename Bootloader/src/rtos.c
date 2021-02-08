@@ -135,10 +135,10 @@ void rtos_start( void )
     //the CAN line as clean as possible.
 	//xTaskCreate(CAN1_SendStatus, "CAN1_SendStatus", 256, NULL, 2, &can1_send);
     xAdcMutex = xSemaphoreCreateMutex();
-	xTaskCreate(UdsFlashProgramming_main, "Flash programming Main Task", 256, NULL, 3, &UdsFlashProgram);
+	xTaskCreate(UdsFlashProgramming_main, "Flash programming Main Task", 256, NULL, 2, &UdsFlashProgram);
 	xTaskCreate(CAN1_RecieveMessage, "CAN1 receive Task", 256, ( void * ) xQueue1, 1, &can1_rec);
 	xTaskCreate(CAN2_RecieveMessage, "CAN2 receive Task", 256, NULL, 1, &can2_rec);
-	xTaskCreate(IMI_UDS, "ECP UDS task", 256, NULL, 2, &ECP_UDS1);
+	xTaskCreate(IMI_UDS, "ECP UDS task", 256, NULL, 1, &ECP_UDS1);
 
     /******************************************************
 	 *              Start Freertos & Tasks                *

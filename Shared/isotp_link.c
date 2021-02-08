@@ -613,6 +613,11 @@ void isotp_poll_ts(IsoTpLink *link)
  */
 void isotp_on_can_message_ts(IsoTpLink *link, uint8_t *data, uint8_t len)
 {
+	while (ISOTP_RECEIVE_STATUS_FULL == link->receive_status) {
+		//The link is already full, and needs to be received before we try and put more data in. Or it will overwrite!
+		vTaskDelay(1);
+		// a 1ms delay ensures the Receive task can run. a
+	}
 	if ( takeLinkMutex(link) == pdTRUE )
 	{
 		isotp_on_can_message(link, data, len);

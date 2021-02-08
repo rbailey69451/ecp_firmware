@@ -21,7 +21,7 @@
 #include "crc_util.h"
 /* Debug */
 #include "GPIO_Debug.h"
-#include "SEGGER_RTT.h"
+#include "SEGGER_SYSVIEW.h"
 
 /* local variables */
 /* Memory Access Index mapping */
@@ -227,7 +227,8 @@ void UdsFlashProgramming_main(void * argument)
 			transferActive = false;
 		}
 
-
+		SEGGER_SYSVIEW_PrintfHost("M%d", currentMessage);
+		SEGGER_SYSVIEW_PrintfHost("S%d", currentState);
 
 		switch(currentState)
 		{
@@ -399,7 +400,9 @@ void UdsFlashProgramming_main(void * argument)
 					// INterrupts must be disabled.
 					INT_SYS_DisableIRQGlobal();
 					GPIO_DEBUG_FLASH_ERASE_SECTOR_START;
+					SEGGER_SYSVIEW_PrintfHost("E%d", eraseAddress);
 					ret = FlashAccess_ErasePFlash(eraseAddress, size);
+					SEGGER_SYSVIEW_PrintfHost("E%d", eraseSize);
 					GPIO_DEBUG_FLASH_ERASE_SECTOR_END;
 					INT_SYS_EnableIRQGlobal();
 					eraseAddress += size;
@@ -410,6 +413,10 @@ void UdsFlashProgramming_main(void * argument)
 						// terminate Erase by seting the size to zero
 						eraseSize = 0;
 					}
+				}
+				else
+				{
+					waitTime = IDLE_WAIT_TIME_MS;
 				}
 
 				/* check for messages from children */
@@ -1307,7 +1314,7 @@ int UdsFlashProgramming_SendMessage(fl_message_t* message)
 		if (xQueueSend( FL_message_queue, message, 0 ) == pdTRUE) {
 			ret_val = STATUS_SUCCESS;
 			// use task delay to give UdsFlashProgram task chance to run and process message
-			vTaskDelay(1);
+			//vTaskDelay(1);
 		} else {
 			udsfl_missedMessages++;
 		}
