@@ -308,18 +308,18 @@ static SecurityAccessResponse_t securityAccess_StateMachine(securityAccessComman
 }
 
 
-uint32_t BootloaderSeedKey_GetKeyForChild(uint8_t *currentSeed, WhatAmI_states child)
+uint32_t BootloaderSeedKey_GetKeyForChild(uint8_t *currentSeed_l, WhatAmI_states child)
 {
 	uint64_t seed = 0;
 
-	seed = (((uint64_t)currentSeed[0]) << 56) | seed;
-	seed = (((uint64_t)currentSeed[1]) << 48) | seed;
-	seed = (((uint64_t)currentSeed[2]) << 40) | seed;
-	seed = (((uint64_t)currentSeed[3]) << 32) | seed;
-	seed = (((uint64_t)currentSeed[4]) << 24) | seed;
-	seed = (((uint64_t)currentSeed[5]) << 16) | seed;
-	seed = (((uint64_t)currentSeed[6]) << 8)  | seed;
-	seed = (((uint64_t)currentSeed[7]) << 0)  | seed;
+	seed = (((uint64_t)currentSeed_l[0]) << 56) | seed;
+	seed = (((uint64_t)currentSeed_l[1]) << 48) | seed;
+	seed = (((uint64_t)currentSeed_l[2]) << 40) | seed;
+	seed = (((uint64_t)currentSeed_l[3]) << 32) | seed;
+	seed = (((uint64_t)currentSeed_l[4]) << 24) | seed;
+	seed = (((uint64_t)currentSeed_l[5]) << 16) | seed;
+	seed = (((uint64_t)currentSeed_l[6]) << 8)  | seed;
+	seed = (((uint64_t)currentSeed_l[7]) << 0)  | seed;
 
 
 	if(child == child1)
