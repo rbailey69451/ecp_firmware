@@ -27,8 +27,8 @@ void UDS_DTC_Init(void);
 uint8_t	Get_Valve_Record(uint32_t ValveDTC);
 void AddToChronoStackRAM(int8_t DTCRecordNum);
 void UpdateToChronoStackRAM(int8_t DTCRecordNum);
-void DTC_ClearDiagnosticInformation(const uint8_t payload[], uint16_t size);
-void DTC_ReadDTCInformation(const uint8_t payload[], uint16_t size);
+void DTC_ClearDiagnosticInformation(const uint8_t payload[]);
+void DTC_ReadDTCInformation(const uint8_t payload[]);
 void DTCUpdateINGCounter(void);
 
 /*Value Defines*/

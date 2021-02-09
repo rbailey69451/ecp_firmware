@@ -59,7 +59,7 @@ void DTCUpdateINGCounter(void)
 	}
 }
 
-void DTC_ClearDiagnosticInformation(const uint8_t payload[], uint16_t size)
+void DTC_ClearDiagnosticInformation(const uint8_t payload[])
 {
 	bool match = false;
 	bool room = false;
@@ -135,7 +135,7 @@ void DTC_ClearDiagnosticInformation(const uint8_t payload[], uint16_t size)
 	PositiveResponseMessageSuperSimple();
 }
 
-void DTC_ReadDTCInformation(const uint8_t data[], uint16_t size)
+void DTC_ReadDTCInformation(const uint8_t data[])
 {
 
 	uint8_t 	DTCHighByte,DTCMiddleByte,DTCLowByte;

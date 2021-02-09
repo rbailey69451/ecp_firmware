@@ -494,10 +494,10 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 			} //End Switch data[1]
 			break;
 		case ClearDiagnosticInformation:
-			DTC_ClearDiagnosticInformation(data, *Msg_Size);
+			DTC_ClearDiagnosticInformation(data);
 			break;
 		case ReadDTCInformation:
-			DTC_ReadDTCInformation(data, *Msg_Size);
+			DTC_ReadDTCInformation(data);
 			break;
 		case ControlDtcSetting:
 			UDS_sendToChildren(data, *Msg_Size);
@@ -733,7 +733,7 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 			{
 				uint16_t DataIdentifier_l;
 				DataIdentifier_l = ((uint16_t)data[1]) << 8 | ((uint16_t)data[2]);
-					switch(DataIdentifier_l)
+				switch(DataIdentifier_l)
 				{
 					case ReprogrammingAttemptCounter:
 					{
