@@ -241,7 +241,7 @@ void UdsFlashProgramming_main(void * argument)
 				{
 					isMessageConsumed = true;
 					isMessageWriteFP = true;
-					// hold on to buffer until chidren are done
+					// hold on to buffer until children are done
 					dataBufferWriteFP = messageIn.p_buffer;
 					memcpy(FingerPrint,&messageIn.p_buffer->data[3], sizeof(FingerPrint_t));
 					if ((WhoAmI == main_ecp) && (UDS_numberOfChildrenPresent() > 0 ) )
@@ -304,7 +304,7 @@ void UdsFlashProgramming_main(void * argument)
 					{
 						currentState = FL_STATE_READY_FOR_ERASE;
 						PositiveResponseMessageWriteDataByIdentifier( WriteSWFingerPrint);
-						waitForChildResponses = false;
+						//waitForChildResponses = false;
 					} else {
 						uint8_t errorCode = child1ResponseCode;
 						if (errorCode == RequestCorrectRecievedResponsePending)
@@ -314,7 +314,7 @@ void UdsFlashProgramming_main(void * argument)
 						NegativeResponseMessage(WriteDataByIdentifier, errorCode);
 					}
 					// Children are done with message release the buffer
-					waitForChildResponses = false;
+					//waitForChildResponses = false;
 					UdsFlashProgramming_ReturnBufferToPool(dataBufferWriteFP );
 
 				}
