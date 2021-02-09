@@ -446,6 +446,18 @@ void CAN1_Rec_Init(void)
 					.isExtendedFrame = true,
 					.id = XMC_C15_ID
 
+			},
+			{
+					.isRemoteFrame = 0U,
+					.isExtendedFrame = true,
+					.id = XMC3_C15_ID
+
+			},
+			{
+					.isRemoteFrame = 0U,
+					.isExtendedFrame = true,
+					.id = XMC4_C15_ID
+
 			}
 
 	};
@@ -651,6 +663,45 @@ void CAN1_RecieveMessage(void * parameters)
 
 #endif
 		}
+		else if(messageStruct.messageID == XMC3_C15_ID)
+		{
+#ifndef FLASHLOADER
+			bitFieldValue = messageStruct.data.data0_32bits.xmc3_c15.values.OptAirTEM1_Sol_Cmd_XMC3;
+			checkForValve(bitFieldValue, OptAirTEM1_Sol_Cmd_XMC3);
+			bitFieldValue = messageStruct.data.data0_32bits.xmc3_c15.values.OptAirTEM2_Sol_Cmd_XMC3;
+			checkForValve(bitFieldValue, OptAirTEM2_Sol_Cmd_XMC3);
+			bitFieldValue = messageStruct.data.data0_32bits.xmc3_c15.values.OptAirTEM3_Sol_Cmd_XMC3;
+			checkForValve(bitFieldValue, OptAirTEM3_Sol_Cmd_XMC3);
+			bitFieldValue = messageStruct.data.data0_32bits.xmc3_c15.values.OptAirTEM4_Sol_Cmd_XMC3;
+			checkForValve(bitFieldValue, OptAirTEM4_Sol_Cmd_XMC3);
+			bitFieldValue = messageStruct.data.data0_32bits.xmc3_c15.values.OptAirTEM5_Sol_Cmd_XMC3;
+			checkForValve(bitFieldValue, OptAirTEM5_Sol_Cmd_XMC3);
+			bitFieldValue = messageStruct.data.data0_32bits.xmc3_c15.values.OptAirTEM6_Sol_Cmd_XMC3;
+			checkForValve(bitFieldValue, OptAirTEM6_Sol_Cmd_XMC3);
+
+
+#endif
+		}
+		else if(messageStruct.messageID == XMC4_C15_ID)
+		{
+#ifndef FLASHLOADER
+			bitFieldValue = messageStruct.data.data0_32bits.xmc4_c15.values.OptAirTEM1_Sol_Cmd_XMC4;
+			checkForValve(bitFieldValue, OptAirTEM1_Sol_Cmd_XMC4);
+			bitFieldValue = messageStruct.data.data0_32bits.xmc4_c15.values.OptAirTEM2_Sol_Cmd_XMC4;
+			checkForValve(bitFieldValue, OptAirTEM2_Sol_Cmd_XMC4);
+			bitFieldValue = messageStruct.data.data0_32bits.xmc4_c15.values.OptAirTEM3_Sol_Cmd_XMC4;
+			checkForValve(bitFieldValue, OptAirTEM3_Sol_Cmd_XMC4);
+			bitFieldValue = messageStruct.data.data0_32bits.xmc4_c15.values.OptAirTEM4_Sol_Cmd_XMC4;
+			checkForValve(bitFieldValue, OptAirTEM4_Sol_Cmd_XMC4);
+			bitFieldValue = messageStruct.data.data0_32bits.xmc4_c15.values.OptAirTEM5_Sol_Cmd_XMC4;
+			checkForValve(bitFieldValue, OptAirTEM5_Sol_Cmd_XMC4);
+			bitFieldValue = messageStruct.data.data0_32bits.xmc4_c15.values.OptAirTEM6_Sol_Cmd_XMC4;
+			checkForValve(bitFieldValue, OptAirTEM6_Sol_Cmd_XMC4);
+
+#endif
+		}
+
+
 		//We want all NM messageID's
 		else if((messageStruct.messageID & 0xffffff00) == 0x18ff8000)
 		{
@@ -907,6 +958,7 @@ void CAN1_SendStatus(void * argument)
 		//only send the status if we are fully awake, incase the task happens to run when transtioning...
 		if(AWAKE == sleep_flag)
 		{
+			//ECP_C01 Status message
 		epc_c01.data.data0_32bits.ecpcan1.values.WnchBRKSol_Stat_ECP = get_status(WnchBrkSol_Stat_ECP);
 		epc_c01.data.data0_32bits.ecpcan1.values.TrlrHldSol_Stat_ECP = get_status(TrlrHldSol_Stat_ECP);
 		epc_c01.data.data0_32bits.ecpcan1.values.SuspDmpApplySol_Stat_ECP = get_status(SuspDmpApplySol_Stat_ECP);
@@ -938,6 +990,8 @@ void CAN1_SendStatus(void * argument)
 		epc_c01.data.data32_64bits.ecpcan1.values.LiftAxle3Sol_stat_ECP = get_status(LiftAxle3Sol_Stat_ECP);
 		epc_c01.data.data32_64bits.ecpcan1.values.LiftAxle4Sol_stat_ECP = get_status(LiftAxle4Sol_Stat_ECP);
 
+		//ECP_C02 Status message
+
 		epc_c02.data.data0_32bits.ecpcan2.values.DigIn1_Stat_ECP = getInputStatus(INPUT1);
 		epc_c02.data.data0_32bits.ecpcan2.values.DigIn2_Stat_ECP = getInputStatus(INPUT2);
 		epc_c02.data.data0_32bits.ecpcan2.values.DigIn3_Stat_ECP = getInputStatus(INPUT3);
@@ -956,7 +1010,24 @@ void CAN1_SendStatus(void * argument)
 		epc_c02.data.data0_32bits.ecpcan2.values.WrkBrk_Sol_Stat_ECP = get_status(WrkBrk_Sol_Stat_ECP);
 		epc_c02.data.data32_64bits.ecpcan2.values.AirHrn_Stat = get_status(AirHrn_Stat);
 
+		// ECP_C03 Status message
+
 		epc_c03.data.data0_32bits.ecpcan3.values.TwoSpdAxleSol_Rear_Stat_ECP = get_status(TwoSpdAxleSol_Rear_Stat_ECP );
+
+		epc_c03.data.data0_32bits.ecpcan3.values.OptAirTEM1_XMC3_Sol_Stat_ECP = get_status(OptAirTEM1_XMC3_Sol_Stat_ECP );
+		epc_c03.data.data0_32bits.ecpcan3.values.OptAirTEM2_XMC3_Sol_Stat_ECP = get_status(OptAirTEM2_XMC3_Sol_Stat_ECP );
+		epc_c03.data.data0_32bits.ecpcan3.values.OptAirTEM3_XMC3_Sol_Stat_ECP = get_status(OptAirTEM3_XMC3_Sol_Stat_ECP );
+		epc_c03.data.data0_32bits.ecpcan3.values.OptAirTEM4_XMC3_Sol_Stat_ECP = get_status(OptAirTEM4_XMC3_Sol_Stat_ECP );
+		epc_c03.data.data0_32bits.ecpcan3.values.OptAirTEM5_XMC3_Sol_Stat_ECP = get_status(OptAirTEM5_XMC3_Sol_Stat_ECP );
+		epc_c03.data.data0_32bits.ecpcan3.values.OptAirTEM6_XMC3_Sol_Stat_ECP = get_status(OptAirTEM6_XMC3_Sol_Stat_ECP );
+
+		epc_c03.data.data0_32bits.ecpcan3.values.OptAirTEM1_XMC4_Sol_Stat_ECP = get_status(OptAirTEM1_XMC4_Sol_Stat_ECP );
+		epc_c03.data.data0_32bits.ecpcan3.values.OptAirTEM2_XMC4_Sol_Stat_ECP = get_status(OptAirTEM2_XMC4_Sol_Stat_ECP );
+		epc_c03.data.data0_32bits.ecpcan3.values.OptAirTEM3_XMC4_Sol_Stat_ECP = get_status(OptAirTEM3_XMC4_Sol_Stat_ECP );
+		epc_c03.data.data0_32bits.ecpcan3.values.OptAirTEM4_XMC4_Sol_Stat_ECP = get_status(OptAirTEM4_XMC4_Sol_Stat_ECP );
+		epc_c03.data.data0_32bits.ecpcan3.values.OptAirTEM5_XMC4_Sol_Stat_ECP = get_status(OptAirTEM5_XMC4_Sol_Stat_ECP );
+		epc_c03.data.data0_32bits.ecpcan3.values.OptAirTEM6_XMC4_Sol_Stat_ECP = get_status(OptAirTEM6_XMC4_Sol_Stat_ECP );
+
 
 		/*send ECP_C01 message*/
 		sendCan1Message(

@@ -125,6 +125,11 @@ void pFlashStorage_getFreightlinerECUIdentificationSWPartNumber(uint8_t *PartNum
 	memcpy(PartNumber, &appData.dataStruct.FreightlinerECUIdentificationSWPartNumber,sizeof(appData.dataStruct.FreightlinerECUIdentificationSWPartNumber));
 }
 
+void pFlashStorage_getFreightlinerECUIdentificationHWPartNumber(uint8_t *PartNumber)
+{
+	memcpy(PartNumber, &bootData.dataStruct.FreightlinerECUIdentificationSWPartNumber,sizeof(bootData.dataStruct.FreightlinerECUIdentificationSWPartNumber));
+}
+
 /* Private Functions */
 
 void readApplicationData(void)
