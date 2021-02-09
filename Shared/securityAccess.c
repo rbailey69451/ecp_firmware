@@ -153,16 +153,6 @@ void securityAccess_Init(void)
 	AccessTypes[SA_ECU_FLASH_MEMORY_REPROGRAMMING].Key_c=0x81A4;
 	AccessTypes[SA_ECU_FLASH_MEMORY_REPROGRAMMING].formula=1;
 
-	AccessTypes[SA_SPECIAL_FUNCTIONS].isSupported=false;
-	AccessTypes[SA_SPECIAL_FUNCTIONS].isAccess_EngineeringDevelopment=true;
-	AccessTypes[SA_SPECIAL_FUNCTIONS].isAccess_ManufacturingProduction=true;
-	AccessTypes[SA_SPECIAL_FUNCTIONS].isAccess_Service=true;
-	AccessTypes[SA_SPECIAL_FUNCTIONS].isAccess_Other=false;
-	AccessTypes[SA_SPECIAL_FUNCTIONS].Key_a=0;
-	AccessTypes[SA_SPECIAL_FUNCTIONS].Key_b=0;
-	AccessTypes[SA_SPECIAL_FUNCTIONS].Key_c=0;
-	AccessTypes[SA_SPECIAL_FUNCTIONS].formula=1;
-
 	AccessTypes[SA_END_OF_LIFE_ACTIVATION_OF_PYROTECHNIC_DEVICES].isSupported=false;
 	AccessTypes[SA_END_OF_LIFE_ACTIVATION_OF_PYROTECHNIC_DEVICES].isAccess_EngineeringDevelopment=false;
 	AccessTypes[SA_END_OF_LIFE_ACTIVATION_OF_PYROTECHNIC_DEVICES].isAccess_ManufacturingProduction=false;
