@@ -58,7 +58,7 @@ struct palindromTest
 
 #define NUMBEROFTESTS 19
 //test to be called to test
-bool testPalindromPassed(void)
+bool testPalindromePassed(void)
 {
 	//create tests
 	struct palindromTest testCase[NUMBEROFTESTS];
@@ -128,7 +128,7 @@ bool testPalindromPassed(void)
 	//run through test cases
 	for (uint8_t x = 0; x<NUMBEROFTESTS; x++)
 	{
-		if (isPalindrom(testCase[x].numberToTest) != testCase[x].isAPalindrom )
+		if (isPalindrome(testCase[x].numberToTest) != testCase[x].isAPalindrom )
 		{
 			//if the platform allowed also print out the test number that failed.
 			//or print out/save the results of all tests instead of exiting on first failure
