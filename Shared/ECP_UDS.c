@@ -731,9 +731,9 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 		} //End Case WriteDataByIdentifier
 		case ReadDataByIdentifier:
 			{
-				uint16_t DataIdentifier;
-				DataIdentifier = ((uint16_t)data[1]) << 8 | ((uint16_t)data[2]);
-					switch(DataIdentifier)
+				uint16_t DataIdentifier_l;
+				DataIdentifier_l = ((uint16_t)data[1]) << 8 | ((uint16_t)data[2]);
+					switch(DataIdentifier_l)
 				{
 					case ReprogrammingAttemptCounter:
 					{
@@ -743,21 +743,21 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 						buf[1] = (attempts >> 0) & 0xFF;
 						buf[2] = (MAX_REPROGRAM_ATTEMPT >> 8) & 0xFF;
 						buf[2] = (MAX_REPROGRAM_ATTEMPT >> 0) & 0xFF;
-						PositiveResponseMessageReadDataByIdentifier(DataIdentifier, buf, 4);
+						PositiveResponseMessageReadDataByIdentifier(DataIdentifier_l, buf, 4);
 						break;
 					}
 					case NumberOfAvailableDiscreteValueBytes:
 					{
 						uint8_t ECUDiscrete[1];
 						ECUDiscrete[0] = 0;
-						PositiveResponseMessageReadDataByIdentifier(DataIdentifier, ECUDiscrete, 1);
+						PositiveResponseMessageReadDataByIdentifier(DataIdentifier_l, ECUDiscrete, 1);
 						break;
 					}
 					case NumberOfAvailableAnalogValues:
 					{
 						uint8_t ECUAnalog[1];
 						ECUAnalog[0] = 0;
-						PositiveResponseMessageReadDataByIdentifier(DataIdentifier, ECUAnalog, 1);
+						PositiveResponseMessageReadDataByIdentifier(DataIdentifier_l, ECUAnalog, 1);
 						break;
 					}
 					case ActiveDiagnosticInformation:
@@ -767,14 +767,14 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 						ECUDSI[1] = 0x00;
 						ECUDSI[2] = 0x03; // This is the diagnostic version??? according to jeremiah.west@daimler.com should be starting at 0x01
 						ECUDSI[3] = ConfigSettings_GetSessionControl();
-						PositiveResponseMessageReadDataByIdentifier(DataIdentifier, ECUDSI, 4);
+						PositiveResponseMessageReadDataByIdentifier(DataIdentifier_l, ECUDSI, 4);
 						break;
 					}
 					case FreightlinerECUIdentificationHWPartNumber:
 					{
 
 						uint8_t ECUDSI[13] = {'0', '6', '-', '9', '6', '3', '6', '3', '-', '0', '0', '0', ' '};
-						PositiveResponseMessageReadDataByIdentifier(DataIdentifier, ECUDSI, 13);
+						PositiveResponseMessageReadDataByIdentifier(DataIdentifier_l, ECUDSI, 13);
 						break;
 					}
 					case FreightlinerECUIdentificationSWPartNumber:
@@ -789,7 +789,7 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 						ConfigSettings_GetHardwareVersion(&hardwareVersion);
 						uint8_t HWdata[3];
 						memcpy(&HWdata, &hardwareVersion, 3);
-						PositiveResponseMessageReadDataByIdentifier(DataIdentifier, HWdata, 3);
+						PositiveResponseMessageReadDataByIdentifier(DataIdentifier_l, HWdata, 3);
 						break;
 					}
 					case SoftwareVersionInformation:
@@ -798,7 +798,7 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 						SoftwareVersion_t softwareVersion;
 						pFlashStorage_getApplicationSoftwareVersion(&softwareVersion);
 						memcpy(SWdata,&softwareVersion,3);
-						PositiveResponseMessageReadDataByIdentifier(DataIdentifier, SWdata, 3);
+						PositiveResponseMessageReadDataByIdentifier(DataIdentifier_l, SWdata, 3);
 						break;
 					}
 					case BootSoftwareVersionInformation:
@@ -807,14 +807,14 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 						SoftwareVersion_t softwareVersion;
 						pFlashStorage_getBootLoaderSoftwareVersion(&softwareVersion);
 						memcpy(SWdata,&softwareVersion,3);
-						PositiveResponseMessageReadDataByIdentifier(DataIdentifier, SWdata, 3);
+						PositiveResponseMessageReadDataByIdentifier(DataIdentifier_l, SWdata, 3);
 						break;
 					}
 					case ECUModelType:
 					{
 						uint8_t ECUModel[1];
 						ECUModel[0] = ECUModel_NUMBER;
-						PositiveResponseMessageReadDataByIdentifier(DataIdentifier, ECUModel, 1);
+						PositiveResponseMessageReadDataByIdentifier(DataIdentifier_l, ECUModel, 1);
 						break;
 					}
 					case ECUSerialNumber:
@@ -837,7 +837,7 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 						ECUSN[7] = (xorLowUUID >> 16) & 0xff;
 						ECUSN[8] = (xorLowUUID >> 8) & 0xff;
 						ECUSN[9] = xorLowUUID & 0xff;
-						PositiveResponseMessageReadDataByIdentifier(DataIdentifier, ECUSN, 10);
+						PositiveResponseMessageReadDataByIdentifier(DataIdentifier_l, ECUSN, 10);
 						break;
 					}
 					case SystemSupplierECUHardwarePartNumber:
@@ -853,7 +853,7 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 						ECUSN[7] = 0x0a;
 						ECUSN[8] = 0x0e;
 						ECUSN[9] = 0x0d;
-						PositiveResponseMessageReadDataByIdentifier(DataIdentifier, ECUSN, 10);
+						PositiveResponseMessageReadDataByIdentifier(DataIdentifier_l, ECUSN, 10);
 						break;
 					}
 					case SystemSupplierECUHardwareVersionNumber:
@@ -869,7 +869,7 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 						ECUSN[7] = 0x0a;
 						ECUSN[8] = 0x0e;
 						ECUSN[9] = 0x0d;
-						PositiveResponseMessageReadDataByIdentifier(DataIdentifier, ECUSN, 10);
+						PositiveResponseMessageReadDataByIdentifier(DataIdentifier_l, ECUSN, 10);
 						break;
 					}
 					case SystemSupplierECUSoftwarePartNumber:
@@ -885,7 +885,7 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 						ECUSN[7] = 0x0a;
 						ECUSN[8] = 0x0e;
 						ECUSN[9] = 0x0d;
-						PositiveResponseMessageReadDataByIdentifier(DataIdentifier, ECUSN, 10);
+						PositiveResponseMessageReadDataByIdentifier(DataIdentifier_l, ECUSN, 10);
 						break;
 					}
 					case SystemSupplierECUSoftwareVersionNumber:
@@ -901,7 +901,7 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 						ECUSN[7] = 0x0a;
 						ECUSN[8] = 0x0e;
 						ECUSN[9] = 0x0d;
-						PositiveResponseMessageReadDataByIdentifier(DataIdentifier, ECUSN, 10);
+						PositiveResponseMessageReadDataByIdentifier(DataIdentifier_l, ECUSN, 10);
 						break;
 					}
 					case DiagnosticSpecificationInformation:
@@ -910,7 +910,7 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 						ECUDSI[0] = 0x0d;	//MBN 10747 2013-02
 						ECUDSI[1] = 0x6d;	//MBN 10761 2013-02
 						ECUDSI[2] = 0xbf;	//MBN 10746-2 2013-04 (Truck)
-						PositiveResponseMessageReadDataByIdentifier(DataIdentifier, ECUDSI, 3);
+						PositiveResponseMessageReadDataByIdentifier(DataIdentifier_l, ECUDSI, 3);
 						break;
 					}
 					case DiagnosticSpecificationVersionInformationStandardizedDiagnosticData:
@@ -918,7 +918,7 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 						uint8_t ECUDVer[2];
 						ECUDVer[0] = 0x0;	//A001 002 30 99 release 2.8
 						ECUDVer[1] = 0x1b;	//
-						PositiveResponseMessageReadDataByIdentifier(DataIdentifier, ECUDVer, 2);
+						PositiveResponseMessageReadDataByIdentifier(DataIdentifier_l, ECUDVer, 2);
 						break;
 					}
 					case HardwareSupplierIdentification:
@@ -926,7 +926,7 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 						uint8_t ECUDVer[2];	//Supplier code 0x0102 is assigned to IMI: email 8/7
 						ECUDVer[0] = 0x01;
 						ECUDVer[1] = 0x02;
-						PositiveResponseMessageReadDataByIdentifier(DataIdentifier, ECUDVer, 2);
+						PositiveResponseMessageReadDataByIdentifier(DataIdentifier_l, ECUDVer, 2);
 						break;
 					}
 					case SoftwareSupplierIdentification:
@@ -934,7 +934,7 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 						uint8_t ECUDVer[2]; //Supplier code 0x0102 is assigned to IMI: email 8/7
 						ECUDVer[0] = 0x01;
 						ECUDVer[1] = 0x02;
-						PositiveResponseMessageReadDataByIdentifier(DataIdentifier, ECUDVer, 2);
+						PositiveResponseMessageReadDataByIdentifier(DataIdentifier_l, ECUDVer, 2);
 						break;
 					}
 							/*
@@ -944,28 +944,28 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 							{
 								uint8_t ECUDVer[VIN_SIZE]; //size of VIN
 								ConfigSettings_GetVINOriginal(ECUDVer);
-								PositiveResponseMessageReadDataByIdentifier(DataIdentifier, ECUDVer, VIN_SIZE);
+								PositiveResponseMessageReadDataByIdentifier(DataIdentifier_l, ECUDVer, VIN_SIZE);
 								break;
 							}
 							case VINCurrent:
 							{
 								uint8_t ECUDVer[VIN_SIZE]; //size of VIN
 								ConfigSettings_GetVINCurrent(ECUDVer);
-								PositiveResponseMessageReadDataByIdentifier(DataIdentifier, ECUDVer, VIN_SIZE);
+								PositiveResponseMessageReadDataByIdentifier(DataIdentifier_l, ECUDVer, VIN_SIZE);
 								break;
 							}
 							case VINOdometerCounter:
 							{
 								uint8_t ECUDVer[1]; //size of VIN odometer
 								ECUDVer[0] = ConfigSettings_GetVINOdometerCounter();
-								PositiveResponseMessageReadDataByIdentifier(DataIdentifier, ECUDVer, 1);
+								PositiveResponseMessageReadDataByIdentifier(DataIdentifier_l, ECUDVer, 1);
 								break;
 							}
 							case VINOdometerCounterLimit:
 							{
 								uint8_t ECUDVer[1]; //size of VIN odometer
 								ECUDVer[0] = (uint8_t) ConfigSettings_GetVINOdometerCounterLimit();
-								PositiveResponseMessageReadDataByIdentifier(DataIdentifier, ECUDVer, 1);
+								PositiveResponseMessageReadDataByIdentifier(DataIdentifier_l, ECUDVer, 1);
 								break;
 							}
 
@@ -974,7 +974,7 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 								uint8_t solenoidMap[SOLENOID_MAP_SIZE];
 								ConfigSettings_GetSolenoidMap(solenoidMap);
 
-								PositiveResponseMessageReadDataByIdentifier(DataIdentifier, solenoidMap, 18);
+								PositiveResponseMessageReadDataByIdentifier(DataIdentifier_l, solenoidMap, 18);
 								break;
 							}
 							case MapingTable:
@@ -982,7 +982,7 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 								uint8_t solenoidMap[DISCRETE_MAP_SIZE];
 								ConfigSettings_GetDiscreteMap(solenoidMap);
 
-								PositiveResponseMessageReadDataByIdentifier(DataIdentifier, solenoidMap, 18);
+								PositiveResponseMessageReadDataByIdentifier(DataIdentifier_l, solenoidMap, 18);
 								break;
 							}
 					case ReadSoftwareFingerprint:
