@@ -294,9 +294,9 @@ void boardTestStatus(bool pass)
 	}
 }
 
-void boardTestStatusChild(WhatAmI_states WhoAmI, bool pass)
+void boardTestStatusChild(WhatAmI_states WhoAmI_l, bool pass)
 {
-	if(WhoAmI == child1)
+	if(WhoAmI_l == child1)
 	{
 		if (DTCRAMRecord[1].DTCStatus.values.TestFailed == 0 && ((uint8_t) !pass) == 1 && DTCRAMRecord[1].FrequencyCounter == 0)
 		{
