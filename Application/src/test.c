@@ -10,49 +10,45 @@
 #include <stdint.h>
 #include <stdbool.h>
 
+/* Function: isPalindrome
+ * Input: 	uint32_t number
+ * Return: 	bool
+ * Notes: Function to check whether the given number is palindrome or not (in binary).
+ * 		  Tested this with the input values 0xF906609F results True and 0xF100001F results False
+ */
+bool isPalindrome(uint32_t input) {
+	uint32_t abs_input = 0;
+	uint32_t reversed = 0;
 
-bool isPalindrom(int32_t input)
-{
-	uint32_t abs_input =0;
-	uint64_t reversed = 0;
-	//lets consider 0 a palindrome could expand this for all single digit numbers....
-	if(0 == input)
-	{
+	//lets consider 0 a Palindrome number - could expand this for all single digit numbers....
+	if (0 == input) {
 		return true;
 	}
-	//strip the negative sign, could use a compiler/CPU specific call for absolute value if optimization doesn't do the trick
-	if (0 > input )
-	{
-		 abs_input = 0-input;
-	}
-	else
-	{
+
+	//Find the absolute value - strip the negative sign, could use a compiler/CPU specific call for absolute value if optimization doesn't do the trick
+	if (0 > input) {
+		abs_input = 0 - input;
+	} else {
 		abs_input = input;
 	}
 
-	// loop through the input creating the reverse when we hit last digit abs_input will = zero
-	while (0 < abs_input)
-	{
-		//Original thought was to stick this into an array, however as it was written realized that it wasn't needed for a number
+	//Find the number of bits (in binary) in absolute value of input
+	uint32_t num_of_bits = sizeof(abs_input) * 8;
 
-		//first pass this stays zero, future passes shifts reversed left
-		reversed = reversed *10;
-		//place the least significant digit of input into reversed
-		reversed = abs_input % 10;
-		// this shifts abs_input right, turns it to zero on the last digit
-		abs_input = abs_input /10;
+    //Reverse the bits
+	for (int i = 0; i < num_of_bits; i++)
+    {
+		if ((abs_input & (1 << i)))
+			reversed |= 1 << ((num_of_bits - 1) - i);
 	}
 
-	if (reversed == input)
-	{
+	if (reversed == input) {
 		return true;
-	}
-	else
-	{
+	} else {
 		return false;
 	}
-
 }
+
 //created to hold test cases
 struct palindromTest
 {
