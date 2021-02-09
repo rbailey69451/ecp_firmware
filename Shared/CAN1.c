@@ -503,11 +503,12 @@ void CAN1_RecieveMessage(void * parameters)
 	uint8_t productionTestReturn[8];
 	productionTestReturn[0] = BUILD_ID;
 
-//#ifndef FLASHLOADER
-	static const flexcan_msgbuff_t emptyData = {0};
+#ifndef FLASHLOADER
 	uint8_t bitFieldValue;
+#endif
+	static const flexcan_msgbuff_t emptyData = {0};
+
 		recievedData = emptyData;
-//#endif
 /* Start receive data after a Rx FIFO interrupt occurs */
 		FLEXCAN_DRV_RxFifo(CAN_INST_1, &recievedData);
 
@@ -536,10 +537,10 @@ void CAN1_RecieveMessage(void * parameters)
 		memcpy (&messageStruct.data,&recievedData.data,8);
 		beenhere1++;
 
-//#ifndef FLASHLOADER
+#ifndef FLASHLOADER
 		bitFieldValue = 0;
+#endif
 		recievedData = emptyData;
-//#endif
 /* Start receive data after a Rx FIFO interrupt occurs */
 		FLEXCAN_DRV_RxFifo(CAN_INST_1, &recievedData);
 
