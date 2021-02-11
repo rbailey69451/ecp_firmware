@@ -51,6 +51,7 @@ void	UDS_parse_response (uint8_t * data, uint16_t *Msg_Size, WhatAmI_states chil
 int	ret;
 uint16_t payload_size, out_size, tempp;
 bool isCRCValid = true;
+bool requestChildSWVersion = true;
 
 
 #ifdef FLASHLOADER
@@ -121,13 +122,21 @@ struct
 }SwPartNumberAggregator;
 
 /*--CODE--*/
-
+void enableChildSWVersionCheck(void)
+{
+	requestChildSWVersion = true;
+}
+void disableChildSWVersionCheck(void)
+{
+	requestChildSWVersion = false;
+}
 /*
  * timer service routine for ECP check version numbers
  */
 static void VersionCheckTimerCallback( TimerHandle_t xTimer )
 {
-
+	if (requestChildSWVersion)
+	{
 	if(SwPartNumberAggregator.numberOfPositiveResponses == SwPartNumberAggregator.requiredNumberOfPositiveResponses)
 	{
 //		bool mismatch = false; //Assume everything is good.
@@ -177,7 +186,7 @@ static void VersionCheckTimerCallback( TimerHandle_t xTimer )
 		UDS_sendToChildren(tempBuf, 3);
 	}
 
-
+	}
 }
 
 
@@ -216,6 +225,9 @@ void IMI_UDS(void * argument)
 	 * we may need to send a positive response.
 	 */
 	checkAndSendRestartMessage();
+
+	//incase we have rebooted or woken up make sure the sw version is checked
+	enableChildSWVersionCheck();
 
 
 #ifndef FLASHLOADER
