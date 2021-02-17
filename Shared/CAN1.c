@@ -331,13 +331,6 @@ AppStatusTypeDef CAN1_Init(void)
     statData5.is_remote = false;
     statData5.msg_id_type = FLEXCAN_MSG_ID_EXT;
 
-    statData5.data_length = 8;
-    statData5.enable_brs = false;
-    statData5.fd_enable = false;
-    statData5.fd_padding = 0;
-    statData5.is_remote = false;
-    statData5.msg_id_type = FLEXCAN_MSG_ID_EXT;
-
     MCALstatus = FLEXCAN_DRV_ConfigTxMb(CAN_INST_1, STATUS1_TX_MB, &statData1, ECP_C01_ID);
     MCALstatus = FLEXCAN_DRV_ConfigTxMb(CAN_INST_1, STATUS2_TX_MB, &statData2, ECP_C02_ID);
     MCALstatus = FLEXCAN_DRV_ConfigTxMb(CAN_INST_1, STATUS3_TX_MB, &statData3, PhyCanRspID);
