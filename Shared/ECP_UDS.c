@@ -786,7 +786,8 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 					{
 						uint8_t ECUDSI[13] = {0};
 						pFlashStorage_getFreightlinerECUIdentificationHWPartNumber(ECUDSI);
-						if((ECUDSI[13] == 0xff) | (ECUDSI[13] == 0x00))
+						//This is checking if the last digit is "blank" as seen below it should be a space ' '
+						if((ECUDSI[12] == 0xff) | (ECUDSI[12] == 0x00))
 						{
 							uint8_t ECUDSI2[13] = {'0', '6', '-', '9', '6', '3', '6', '3', '-', '0', '0', '0', ' '};
 							PositiveResponseMessageReadDataByIdentifier(DataIdentifier, ECUDSI2, 13);

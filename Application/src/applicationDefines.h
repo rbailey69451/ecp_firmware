@@ -12,7 +12,7 @@
 #define MIN_HARDWARE_VERSION_SUPPORTED 	2
 #define BUILD_YEAR 						21
 #define BUILD_WEEK 						7
-#define BUILD_PATCH_NUMBER 				1
+#define BUILD_PATCH_NUMBER 				2
 
 /* this is what DTNA/DIAMLER uses as a version number: */
 #define SW_PART_NUMBER {'0','0','0','4','4','8','0','2','7','8','0','0','3'}

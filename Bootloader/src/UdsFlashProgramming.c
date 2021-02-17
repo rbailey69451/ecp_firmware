@@ -13,6 +13,7 @@
 #include "ECP_UDS.h"
 #include "FlashAccess.h"
 #include "flash1.h"
+#include "pFlashStorage.h"
 /* Free rtos includes */
 #include "FreeRTOS.h"
 #include "task.h"
@@ -1107,6 +1108,9 @@ void UdsFlashProgramming_main(void * argument)
 							status = child2ResponseCode;
 						}
 					}
+					//update the appData from pFlash now that a new application has been flashed
+					//this is in case a UDS request for application part number or version is issued while still in bootloader
+					pFlashStorage_init();
 					PositiveResponseMessageRoutineControl(StartRoutinePPR, RoutineCheckCompatibilityDependencies, &status, sizeof(status));
 
 					memoryCheckActive = false;
