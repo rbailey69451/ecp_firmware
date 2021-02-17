@@ -91,7 +91,7 @@ uint8_t intcounter,beenhere1,beenhere2,beenhere3;
 
 status_t g_MCALstatus;
 flexcan_data_info_t statData1, statData2, statData3, statData4, statData5, statData6;
-uint8_t payload1[8], payload2[8], payload3[8];
+uint8_t payload3[8];
 
 uint16_t	dtc_odometer;
 uint8_t		ing_switch_status, ing_switch_status_last;

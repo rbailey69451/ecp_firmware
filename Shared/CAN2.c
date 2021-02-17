@@ -73,8 +73,7 @@ uint8_t sourceBuffer[BUFFER_SIZE];
 /*--Global Variables--*/
 
 flexcan_data_info_t CstatData1, CstatData2, CstatData3, CstatData4;
-uint8_t payload1[8], payload2[8], payload3[8];
-
+uint8_t payload3[8];
 
 /*
  * Global variables - task handles
