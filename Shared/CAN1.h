@@ -42,7 +42,7 @@
 /*--Public Prototypes--*/
 TimerHandle_t  xOneShotTimer, xOneShotTimer2,mstimer;
 BaseType_t xTimer1Started;
-status_t MCALstatus,retV;
+status_t g_MCALstatus,retV;
 
 //status_t ret;        /* Store the driver APIs return code */
 //uint32_t address;

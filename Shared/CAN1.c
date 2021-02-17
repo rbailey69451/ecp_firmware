@@ -89,7 +89,7 @@ pins_channel_type_t temp1;
 pins_channel_type_t temp2;
 uint8_t intcounter,beenhere1,beenhere2,beenhere3;
 
-status_t MCALstatus;
+status_t g_MCALstatus;
 flexcan_data_info_t statData1, statData2, statData3, statData4, statData5, statData6;
 uint8_t payload1[8], payload2[8], payload3[8];
 
@@ -218,8 +218,8 @@ void GoToSleep(void)
 	FLEXCAN_DRV_AbortTransfer(CAN_INST_2, STATUS4_TX_MB);
 	FLEXCAN_DRV_AbortTransfer(CAN_INST_2, STATUS1_RX_MB);
 
-	MCALstatus = FLEXCAN_DRV_Deinit(CAN_INST_1);
-	MCALstatus = FLEXCAN_DRV_Deinit(CAN_INST_2);
+	g_MCALstatus = FLEXCAN_DRV_Deinit(CAN_INST_1);
+	g_MCALstatus = FLEXCAN_DRV_Deinit(CAN_INST_2);
 
 
 
