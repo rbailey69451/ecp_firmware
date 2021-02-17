@@ -58,7 +58,7 @@ status_t ret;        /* Store the driver APIs return code */
 //    uint32_t address;
 //    uint32_t size;
 uint32_t failAddr;
-uint32_t i,j;
+uint32_t g_i;
 TickType_t	temp1;
 
 void checkForValve_Child1(uint8_t, controlTypeNames );
