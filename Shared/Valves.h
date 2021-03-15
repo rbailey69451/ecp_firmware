@@ -18,7 +18,7 @@
 /*--Deifinitions--*/
 #define		VALVE_HIT_TIME				20		/*Time in sysTicks to hit solenoids. At this time sysTick = 1ms*/
 #define		VALVE_CHECK_TIME			10		/*Time in sysTicks to check if a solenoid exists. At this time sysTick = 1ms*/
-#define 	VALVE_DESIRED_CURRENT		2000
+#define 	VALVE_DESIRED_CURRENT		3000
 
 #define		ALLOWABLE_VALVE_LEAKAGE		10		/*Allowable current when all valve stations are deselcted during electronics check. mA units*/
 
