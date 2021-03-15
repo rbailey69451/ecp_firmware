@@ -408,6 +408,11 @@ void CAN1_Rec_Init(void)
 			{
 					.isRemoteFrame = 0U,
 					.isExtendedFrame = true,
+					.id = SCA_C16_AR_ID
+			},
+			{
+					.isRemoteFrame = 0U,
+					.isExtendedFrame = true,
 					.id = SCA_C23_AR_ID
 			},
 			{
@@ -544,7 +549,17 @@ void CAN1_RecieveMessage(void * parameters)
 /* Start receive data after a Rx FIFO interrupt occurs */
 		FLEXCAN_DRV_RxFifo(CAN_INST_1, &recievedData);
 
-		if(messageStruct.messageID == SCA_C23_AR_ID)
+
+		if(messageStruct.messageID == SCA_C16_AR_ID)
+		{
+#ifndef FLASHLOADER
+
+			bitFieldValue = messageStruct.data.data32_64bits.sca_c16_ar.values.DiffLkFA_Rq_SAM;
+			checkForValve(bitFieldValue, DiffLkFA_Rq_SAM);
+
+#endif
+		}
+		else if(messageStruct.messageID == SCA_C23_AR_ID)
 		{
 #ifndef FLASHLOADER
 			bitFieldValue = messageStruct.data.data0_32bits.sca_c23_ar.values.CRC_SG_SCA_C23_AR_Pkt;
@@ -601,6 +616,11 @@ void CAN1_RecieveMessage(void * parameters)
 			checkForValve(bitFieldValue, WnchBrkSol_Cmd_SCA);
 			bitFieldValue = messageStruct.data.data32_64bits.sca_c23_ar.values.TrlrHldSol_Cmd_SCA;
 			checkForValve(bitFieldValue, TrlrHldSol_Cmd_SCA);
+
+			bitFieldValue = messageStruct.data.data32_64bits.sca_c23_ar.values.SplitShaftEngg_Cmd;
+			checkForValve(bitFieldValue, SplitShaftEngg_Cmd);
+			bitFieldValue = messageStruct.data.data32_64bits.sca_c23_ar.values.SplitShaftDisengg_Cmd;
+			checkForValve(bitFieldValue, SplitShaftDisengg_Cmd);
 #endif
 		}
 //		else if(messageStruct.messageID == XMC_C09_AR_ID)
@@ -1010,6 +1030,10 @@ void CAN1_SendStatus(void * argument)
 		epc_c02.data.data0_32bits.ecpcan2.values.SnowDoorEngmnt_Stat_ECP = get_status(SnowDoorEngmnt_Stat_ECP );
 		epc_c02.data.data0_32bits.ecpcan2.values.WrkBrk_Sol_Stat_ECP = get_status(WrkBrk_Sol_Stat_ECP);
 		epc_c02.data.data32_64bits.ecpcan2.values.AirHrn_Stat = get_status(AirHrn_Stat);
+
+		epc_c02.data.data32_64bits.ecpcan2.values.SplitShaftEnggmtSol_Stat_ECP = get_status(SplitShaftEnggmtSol_Stat_ECP);
+		epc_c02.data.data32_64bits.ecpcan2.values.SplitShaftDisengmSol_Stat_ECP = get_status(SplitShaftDisengmSol_Stat_ECP);
+		epc_c02.data.data32_64bits.ecpcan2.values.DiffLkFA1_Stat_ECP = get_status(DiffLkFA1_Stat_ECP);
 
 		// ECP_C03 Status message
 

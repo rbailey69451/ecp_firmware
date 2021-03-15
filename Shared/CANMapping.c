@@ -142,4 +142,11 @@ solenoidIndexMap[56].controlName = OptAirTEM5_Sol_Cmd_XMC4;
 solenoidIndexMap[56].ECPName = OptAirTEM5_XMC4_Sol_Stat_ECP;
 solenoidIndexMap[57].controlName = OptAirTEM6_Sol_Cmd_XMC4;
 solenoidIndexMap[57].ECPName = OptAirTEM6_XMC4_Sol_Stat_ECP;
+solenoidIndexMap[58].controlName = SplitShaftEngg_Cmd;
+solenoidIndexMap[58].ECPName = SplitShaftEnggmtSol_Stat_ECP;
+solenoidIndexMap[59].controlName = SplitShaftDisengg_Cmd;
+solenoidIndexMap[59].ECPName = SplitShaftDisengmSol_Stat_ECP;
+solenoidIndexMap[60].controlName = DiffLkFA_Rq_SAM;
+solenoidIndexMap[60].ECPName = DiffLkFA1_Stat_ECP;
+
 }

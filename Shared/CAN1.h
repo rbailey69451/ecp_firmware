@@ -220,6 +220,9 @@ typedef union
 	struct
 	{
 		uint32_t AirHrn_Stat : 2;
+		uint32_t SplitShaftEnggmtSol_Stat_ECP : 2;
+		uint32_t SplitShaftDisengmSol_Stat_ECP : 2;
+		uint32_t DiffLkFA1_Stat_ECP : 2;
 		uint32_t : 0; //nothing in the most sig for this type
 	} values;
 	uint32_t data_reg;
@@ -261,6 +264,30 @@ typedef union
 } ecpcan3_message_32_64;
 
 /*                                       
+**define structure for sca_c16_ar_ID
+*/
+typedef union
+{
+	struct
+	{
+		uint32_t : 0; //nothing in the least sig for this type
+	} values;
+	uint32_t data_reg;
+} sca_c16_ar_message_0_32;
+
+typedef union
+{
+	struct
+	{
+
+		uint32_t :4;
+		uint32_t DiffLkFA_Rq_SAM : 2;
+	} values;
+	uint32_t data_reg;
+} sca_c16_ar_message_32_64;
+
+
+/*
 **define structure for sca_c23_ar_ID
 */
 typedef union
@@ -301,7 +328,8 @@ typedef union
 		uint32_t OptAirSw2_Cmd_SCA	: 2;
 		uint32_t WnchBrkSol_Cmd_SCA : 2;
 		uint32_t TrlrHldSol_Cmd_SCA : 2;
-		uint32_t : 0;
+		uint32_t SplitShaftEngg_Cmd : 2;
+		uint32_t SplitShaftDisengg_Cmd :2;
 	} values;
 	uint32_t data_reg;
 } sca_c23_ar_message_32_64;
@@ -565,6 +593,7 @@ typedef struct
 			ecpcan1_message_0_32 ecpcan1;
 			ecpcan2_message_0_32 ecpcan2;
 			ecpcan3_message_0_32 ecpcan3;
+			sca_c16_ar_message_0_32 sca_c16_ar;
 			sca_c23_ar_message_0_32 sca_c23_ar;
 			xmc_c09_ar_message_0_32 xmc_c09_ar;
 			xmc_c12_message_0_32 xmc_c12;
@@ -582,6 +611,7 @@ typedef struct
 			ecpcan1_message_32_64 ecpcan1;
 			ecpcan2_message_32_64 ecpcan2;
 			ecpcan3_message_32_64 ecpcan3;
+			sca_c16_ar_message_32_64 sca_c16_ar;
 			sca_c23_ar_message_32_64 sca_c23_ar;
 			xmc_c09_ar_message_32_64 xmc_c09_ar;
 			xmc_c12_message_32_64 xmc_c12;

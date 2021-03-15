@@ -22,7 +22,7 @@
 #define NUM_SOLENOIDS 18
 #define NUM_SOLENOIDS_BOARD 6
 #define NUM_ECPS      3
-#define NUM_Stat_Maps      58
+#define NUM_Stat_Maps      61
 
 
 void initVEPSMap(void);
@@ -91,6 +91,9 @@ typedef enum
 	OptAirTEM4_XMC4_Sol_Stat_ECP = 182,
 	OptAirTEM5_XMC4_Sol_Stat_ECP = 183,
 	OptAirTEM6_XMC4_Sol_Stat_ECP = 184,
+	SplitShaftEnggmtSol_Stat_ECP = 185,
+	SplitShaftDisengmSol_Stat_ECP = 186,
+	DiffLkFA1_Stat_ECP = 187,
 	SuspDmpApplySol_Cmd_SCA = 45,
 	SuspDmpRaiseSol_Cmd_SCA = 46,
 	SuspDmpRelsSol_Cmd_SCA = 47,
@@ -149,6 +152,9 @@ typedef enum
 	OptAirTEM4_Sol_Cmd_XMC4 = 101,
 	OptAirTEM5_Sol_Cmd_XMC4 = 102,
 	OptAirTEM6_Sol_Cmd_XMC4 = 103,
+	SplitShaftEngg_Cmd = 104,
+	SplitShaftDisengg_Cmd = 105,
+	DiffLkFA_Rq_SAM = 106,
 } controlTypeNames;
 
 
