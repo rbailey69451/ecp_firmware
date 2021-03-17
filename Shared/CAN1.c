@@ -62,7 +62,7 @@
 //    uint32_t address;
 //    uint32_t size;
     uint32_t failAddr;
-    uint32_t g_i;
+    uint32_t i;		//g_i;
     TickType_t	temp1;
     flash_callback_t pCallBack;
 
