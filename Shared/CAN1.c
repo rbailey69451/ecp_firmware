@@ -973,18 +973,18 @@ void CAN1_SendStatus(void * argument)
 						sendCan1Message(CAN_INST_1,STATUS2_TX_MB,&statData2,ECP_C03_ID,(uint8_t*)&epc_c03.data);
 				ii=ii+1;
 
-		g_i++;
-		if (g_i>9)
+		i++;
+		if (i>9)
 		{
 //			result = STATUS_BUSY;
-			g_i=0;
+			i=0;
 			/*send DM1 message*/
 			payloadChild[0] = 0;
 			payloadChild[1] = 0xff;
-			payloadChild[2] = ChronoStackRAM[g_i].DTCLowByte;
-			payloadChild[3] = ChronoStackRAM[g_i].DTCMiddleByte;
-			payloadChild[4] = ChronoStackRAM[g_i].DTCHighByte;
-			payloadChild[5] = ChronoStackRAM[g_i].FrequencyCounter;
+			payloadChild[2] = ChronoStackRAM[i].DTCLowByte;
+			payloadChild[3] = ChronoStackRAM[i].DTCMiddleByte;
+			payloadChild[4] = ChronoStackRAM[i].DTCHighByte;
+			payloadChild[5] = ChronoStackRAM[i].FrequencyCounter;
 			payloadChild[6] = 0;
 			payloadChild[7] = 0;
 
