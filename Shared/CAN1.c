@@ -285,7 +285,7 @@ void GoToSleep(void)
 
 void CAN1_Init(void)
 {
-	AppStatusTypeDef AppStatus = APP_OK;
+	//AppStatusTypeDef AppStatus = APP_OK;
 	status_t MCALstatus;
 	uint8_t solenoidMap[SOLENOID_MAP_SIZE];
 	ConfigSettings_GetSolenoidMap(solenoidMap);
@@ -331,9 +331,6 @@ void CAN1_Init(void)
     statData5.is_remote = false;
     statData5.msg_id_type = FLEXCAN_MSG_ID_EXT;
 
-/*
- * MCALstatus is not used anywhere actually
-
     MCALstatus = FLEXCAN_DRV_ConfigTxMb(CAN_INST_1, STATUS1_TX_MB, &statData1, ECP_C01_ID);
     MCALstatus = FLEXCAN_DRV_ConfigTxMb(CAN_INST_1, STATUS2_TX_MB, &statData2, ECP_C02_ID);
     MCALstatus = FLEXCAN_DRV_ConfigTxMb(CAN_INST_1, STATUS3_TX_MB, &statData3, PhyCanRspID);
@@ -341,7 +338,7 @@ void CAN1_Init(void)
 
 	//init using NXP libraries
 	MCALstatus = FLEXCAN_DRV_Init(CAN_INST_1, &canCom1_State, &canCom1_InitConfig0);
-*/
+
     INT_SYS_InstallHandler(PORTE_IRQn, SleepISR, (isr_t *)0);
     INT_SYS_InstallHandler(PORTA_IRQn, SleepISR2, (isr_t *)0);
 
@@ -371,14 +368,11 @@ void CAN1_Init(void)
     /* The callback function to be used by the software timer being created. */
     prvOneShotTimerCallback2 );
 
-    /*
-	if(STATUS_SUCCESS != MCALstatus)
+    /*if(STATUS_SUCCESS != MCALstatus)
 	{
 		AppStatus = APP_ERROR;
 	}
-
-	return AppStatus;
-    */
+	//return AppStatus;*/
 }
 
 /*
