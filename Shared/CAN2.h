@@ -30,7 +30,7 @@ TimerHandle_t  DTCCAN2Timer;
 
 
 //check if valid input
-AppStatusTypeDef CAN2_Init(void);
+void CAN2_Init(void);
 void CAN2_Rec_Init(void);
 void CAN2_RecieveMessage(void * argument);
 void CAN2_SendChild1Message(uint8_t , uint8_t);
