@@ -256,10 +256,10 @@ void vApplicationIdleHook( void )
 
 
 // enable and initialize the CAN interface
-		MCALstatus = FLEXCAN_DRV_Init(CAN_INST_1, &canCom1_State, &canCom1_InitConfig0);
+		g_MCALstatus = FLEXCAN_DRV_Init(CAN_INST_1, &canCom1_State, &canCom1_InitConfig0);
 		CAN1_Rec_Init();
 
-		MCALstatus = FLEXCAN_DRV_Init(CAN_INST_2, &canCom2_State, &canCom2_InitConfig0);
+		g_MCALstatus = FLEXCAN_DRV_Init(CAN_INST_2, &canCom2_State, &canCom2_InitConfig0);
 		CAN2_Rec_Init();
 
 

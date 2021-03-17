@@ -161,15 +161,15 @@ static UDS_message_t UdsMessage;
 volatile bool StartTest = false;
 volatile bool StartChild = false;
 
-void TestTask_SendMessage( UDS_message_t * UdsMessage )
+void TestTask_SendMessage( UDS_message_t * UdsMessage_l )
 {
 #if 1
 	/* send to local UDS parser */
-	UDS_SendMessage(UdsMessage);
+	UDS_SendMessage(UdsMessage_l);
 	vTaskDelay(pdMS_TO_TICKS(10));
 #else
 	/* send over isotp link ( via CAN2) */
-	isotpSendToChild(child1, UdsMessage->data, UdsMessage->size);
+	isotpSendToChild(child1, UdsMessage_l->data, UdsMessage_l->size);
 #endif
 }
 
