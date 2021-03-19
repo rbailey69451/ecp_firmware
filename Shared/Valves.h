@@ -18,6 +18,7 @@
 /*--Deifinitions--*/
 #define		VALVE_HIT_TIME				20		/*Time in sysTicks to hit solenoids. At this time sysTick = 1ms*/
 #define		VALVE_CHECK_TIME			10		/*Time in sysTicks to check if a solenoid exists. At this time sysTick = 1ms*/
+#define 	VALVE_DESIRED_CURRENT		3000
 
 #define		ALLOWABLE_VALVE_LEAKAGE		10		/*Allowable current when all valve stations are deselcted during electronics check. mA units*/
 
@@ -25,6 +26,20 @@
 #define		ADC_TOLERANCE               20
 #define     NUM_SOLINOIDS_CHIP			6
 #define		FAILED_VALVE_THREASHOLD		30
+
+//Valve PID control defines
+#define EPSILON 4		//deadband to stop Integrating over
+#define DT 0.001             //1ms loop time
+#define MAX 800                   //For Current Saturation
+#define MIN 200
+#define KP  .05
+#define KI  2
+#define KD  .000005
+#define KF	1
+volatile float Kp;
+volatile float Ki;
+volatile float Kd;
+volatile float Kf;
 
 
 /*--Type Definitions--*/
