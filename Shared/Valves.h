@@ -32,10 +32,10 @@
 #define DT 0.001             //1ms loop time
 #define MAX 800                   //For Current Saturation
 #define MIN 200
-#define KP  .05
-#define KI  2
-#define KD  .000005
-#define KF	1
+#define KP  .22
+#define KI  10
+#define KD  .00009
+#define KF	.92
 volatile float Kp;
 volatile float Ki;
 volatile float Kd;
