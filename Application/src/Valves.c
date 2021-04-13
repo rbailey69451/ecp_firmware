@@ -211,10 +211,11 @@ void valveTransition(void * parameters)
 
 				//Because the valve will start at zero current int these values
 				float pre_error = VALVE_DESIRED_CURRENT;
-				float integral = VALVE_DESIRED_CURRENT*DT;
+				float integral = VALVE_DESIRED_CURRENT*DT/2;
 				volatile float pidError = 0;
 				volatile float derivative = 0;
 				volatile float output = 0;
+				volatile float modulation = 0;
 
 				for(uint16_t valveTime = 0 ; valveTime<VALVE_HIT_TIME;valveTime++ )
 				{
@@ -229,13 +230,13 @@ void valveTransition(void * parameters)
 					{
 						//Throw an error that the ADC values don't match
 					}
-					uint32_t battAvg = ((batt0+batt1)/2);
+					float battAvg = ((batt0+batt1)/2);
 					//1672 counts = ~9Volts
 					//2958 counts = ~16volts
 
 
 					//This is setting the modulation. 800 is the %100. 1639.311 is desired valve voltage(6.3v) * the ADC counts/ input voltage (183.28)
-					int16_t modulation = 800* (1639.11/battAvg);
+					modulation = (800 * (1250/battAvg));
 					if (320 >= modulation )
 					{
 						//Voltage is very low set at max counts
@@ -261,7 +262,7 @@ void valveTransition(void * parameters)
 					derivative = (pidError - pre_error)/DT;
 
 
-					output = Kp*pidError + Ki*integral + Kd*derivative + Kf*modulation;
+					output = Kp*pidError*(VALVE_DESIRED_CURRENT/battAvg) + Ki*integral + Kd*derivative + Kf*modulation;
 
 
 
