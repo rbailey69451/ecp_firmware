@@ -47,9 +47,9 @@ bool AdcInputGood (uint32_t inputCurrent0, uint32_t inputCurrent1, uint32_t allo
 uint32_t valveCurrentAverage (void);
 bool valveTest(void);
 void ifChildSendState(int valveIndex);
-volatile float Kp = KP;
+volatile float Kp = KP_CLOSE;
 volatile float Ki = KI;
-volatile float Kd = KD;
+volatile float Kd = KD_CLOSE;
 volatile float Kf = KF;
 
 
@@ -202,6 +202,18 @@ void valveTransition(void * parameters)
 
 				valveDirectionSet(ValveDir);
 
+				//Set the Kp and Kd values for the PID loop based on the
+				if (ValveDir == VALVE_OPEN)
+				{
+					Kp = KP_OPEN;
+					Kd = KD_OPEN;
+				}
+				else
+				{
+					Kp = KP_CLOSE;
+					Kd = KD_CLOSE;
+				}
+
 				//This set the drive strength to %100 before we start driving the valve
 				uint16_t driveStrength = 800;
 				FTM_DRV_SetChnCountVal(FTM0, 0, (driveStrength));
@@ -209,8 +221,10 @@ void valveTransition(void * parameters)
 
 				startValveTransition(Valve, ValveDir);
 
+
+
 				//Because the valve will start at zero current int these values
-				float pre_error = VALVE_DESIRED_CURRENT;
+				float pre_error = 0;
 				float integral = 0;
 				volatile float pidError = 0;
 				volatile float derivative = 0;
@@ -236,7 +250,7 @@ void valveTransition(void * parameters)
 
 
 					//This is setting the modulation. 800 is the %100. 1639.311 is desired valve voltage(6.3v) * the ADC counts/ input voltage (183.28)
-					modulation = (800 * ((1250)/battAvg));
+					modulation = (800 * ((1300)/battAvg));
 					if (320 >= modulation )
 					{
 						//Voltage is very low set at max counts
@@ -262,7 +276,7 @@ void valveTransition(void * parameters)
 					derivative = (pidError - pre_error)/DT;
 
 
-					output = (Kp*pidError*((VALVE_DESIRED_CURRENT/2)/battAvg) + Ki*integral*((VALVE_DESIRED_CURRENT/2)/battAvg) + Kd*derivative + Kf*modulation);
+					output = (Kp*pidError*((MAX_BATTERY_COUNT)/battAvg) + Ki*integral*((MAX_BATTERY_COUNT)/battAvg) + Kd*derivative + Kf*modulation);
 
 
 
