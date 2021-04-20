@@ -321,7 +321,7 @@ void setDrivePWMModulation(void)
 	FTM_DRV_SetSoftwareTriggerCmd(FTM0, true);
 
 
-	/*/
+
 	//This is setting the modulation. 800 is the %100. 1639.311 is desired valve voltage(8.944) * the ADC counts/ input voltage (183.28)
 	int16_t modulation = 800* (1639.311/battAvg);
 	if ((500 <= modulation) && (modulation  <=800) )
@@ -339,7 +339,9 @@ void setDrivePWMModulation(void)
 	{
 		FTM_DRV_SetChnCountVal(FTM0, 0, 800);
 	}
-
+	*/
+	//this is testing setting drive to%100 all the time
+	FTM_DRV_SetChnCountVal(FTM0, 0, 800);
 	FTM_DRV_SetSoftwareTriggerCmd(FTM0, true);
 //*/
 
