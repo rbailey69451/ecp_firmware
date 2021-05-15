@@ -286,7 +286,7 @@ void GoToSleep(void)
 void CAN1_Init(void)
 {
 	//AppStatusTypeDef AppStatus = APP_OK;
-	status_t MCALstatus;
+	//status_t MCALstatus;
 	uint8_t solenoidMap[SOLENOID_MAP_SIZE];
 	ConfigSettings_GetSolenoidMap(solenoidMap);
 	SenderId_UDS=ConfigSettings_GetSaved_SenderId_UDS();
@@ -331,13 +331,13 @@ void CAN1_Init(void)
     statData5.is_remote = false;
     statData5.msg_id_type = FLEXCAN_MSG_ID_EXT;
 
-    MCALstatus = FLEXCAN_DRV_ConfigTxMb(CAN_INST_1, STATUS1_TX_MB, &statData1, ECP_C01_ID);
-    MCALstatus = FLEXCAN_DRV_ConfigTxMb(CAN_INST_1, STATUS2_TX_MB, &statData2, ECP_C02_ID);
-    MCALstatus = FLEXCAN_DRV_ConfigTxMb(CAN_INST_1, STATUS3_TX_MB, &statData3, PhyCanRspID);
-    MCALstatus = FLEXCAN_DRV_ConfigTxMb(CAN_INST_1, STATUS4_TX_MB, &statData4, IMI_stest_ID);
+    FLEXCAN_DRV_ConfigTxMb(CAN_INST_1, STATUS1_TX_MB, &statData1, ECP_C01_ID);
+    FLEXCAN_DRV_ConfigTxMb(CAN_INST_1, STATUS2_TX_MB, &statData2, ECP_C02_ID);
+    FLEXCAN_DRV_ConfigTxMb(CAN_INST_1, STATUS3_TX_MB, &statData3, PhyCanRspID);
+    FLEXCAN_DRV_ConfigTxMb(CAN_INST_1, STATUS4_TX_MB, &statData4, IMI_stest_ID);
 
 	//init using NXP libraries
-	MCALstatus = FLEXCAN_DRV_Init(CAN_INST_1, &canCom1_State, &canCom1_InitConfig0);
+	FLEXCAN_DRV_Init(CAN_INST_1, &canCom1_State, &canCom1_InitConfig0);
 
     INT_SYS_InstallHandler(PORTE_IRQn, SleepISR, (isr_t *)0);
     INT_SYS_InstallHandler(PORTA_IRQn, SleepISR2, (isr_t *)0);

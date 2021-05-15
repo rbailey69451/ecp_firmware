@@ -129,7 +129,7 @@ static void DTCCAN2TimerTimerCallback( TimerHandle_t xTimer )
 void CAN2_Init(void)
 {
 	//AppStatusTypeDef AppStatus = APP_OK;
-	status_t MCALstatus;
+	//status_t MCALstatus;
 
 	CstatData1.data_length = 8;
 	CstatData1.enable_brs = false;
@@ -159,13 +159,13 @@ void CAN2_Init(void)
 	CstatData4.is_remote = false;
 	CstatData4.msg_id_type = FLEXCAN_MSG_ID_EXT;
 
-	MCALstatus = FLEXCAN_DRV_ConfigTxMb(CAN_INST_2, STATUS1_TX_MB, &CstatData1, IMI_ID_04);
-	MCALstatus = FLEXCAN_DRV_ConfigTxMb(CAN_INST_2, STATUS2_TX_MB, &CstatData2, IMI_ID_05);
-	MCALstatus = FLEXCAN_DRV_ConfigTxMb(CAN_INST_2, STATUS3_TX_MB, &CstatData3, PARENT_CHILD1_ID);
-	MCALstatus = FLEXCAN_DRV_ConfigTxMb(CAN_INST_2, STATUS4_TX_MB, &CstatData4, PARENT_CHILD2_ID);
+	FLEXCAN_DRV_ConfigTxMb(CAN_INST_2, STATUS1_TX_MB, &CstatData1, IMI_ID_04);
+	FLEXCAN_DRV_ConfigTxMb(CAN_INST_2, STATUS2_TX_MB, &CstatData2, IMI_ID_05);
+	FLEXCAN_DRV_ConfigTxMb(CAN_INST_2, STATUS3_TX_MB, &CstatData3, PARENT_CHILD1_ID);
+	FLEXCAN_DRV_ConfigTxMb(CAN_INST_2, STATUS4_TX_MB, &CstatData4, PARENT_CHILD2_ID);
 
 	//init using NXP libraries
-	MCALstatus = FLEXCAN_DRV_Init(CAN_INST_2, &canCom2_State, &canCom2_InitConfig0);
+	FLEXCAN_DRV_Init(CAN_INST_2, &canCom2_State, &canCom2_InitConfig0);
 
 	/* Create the one shot timer, storing the handle to the created timer in xOneShotTimer. */
 	DTCCAN2Timer = xTimerCreate(
