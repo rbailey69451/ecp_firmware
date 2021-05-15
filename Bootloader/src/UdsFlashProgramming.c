@@ -13,6 +13,7 @@
 #include "ECP_UDS.h"
 #include "FlashAccess.h"
 #include "flash1.h"
+#include "pFlashStorage.h"
 /* Free rtos includes */
 #include "FreeRTOS.h"
 #include "task.h"
@@ -239,6 +240,7 @@ void UdsFlashProgramming_main(void * argument)
 				bool isMessageWriteFP = false;
 				if(currentMessage == FL_MESS_WRITE_FINGERPRINT)
 				{
+					disableChildSWVersionCheck();
 					isMessageConsumed = true;
 					isMessageWriteFP = true;
 					// hold on to buffer until children are done
@@ -481,6 +483,7 @@ void UdsFlashProgramming_main(void * argument)
 						 */
 						status = GeneralPromgrammingFailure;
 						currentState = FL_STATE_IDLE;
+						enableChildSWVersionCheck();
 					} else  {
 						status = SuccessfullyRunToCompletion;
 						currentState = FL_STATE_READY_FOR_PROGRAMMING;
@@ -621,6 +624,7 @@ void UdsFlashProgramming_main(void * argument)
 						// NOTE: shouldn't get here due to condition handling in ECP_UDS.c::UDS_parse()
 						// UDS 1014 - negative response with generalProgrammingFailure if error detected during erase/write.
 						NegativeResponseMessage(TransferData, GeneralPromgrammingFailure);
+						enableChildSWVersionCheck();
 					}
 				}
 				else if(currentMessage == FL_MESS_TRANSFER_EXIT)
@@ -853,6 +857,7 @@ void UdsFlashProgramming_main(void * argument)
 						// UDS 1014 - negative response with generalProgrammingFailure if error detected during erase/write.
 						NegativeResponseMessage(TransferData, GeneralPromgrammingFailure);
 						currentState = FL_STATE_IDLE;
+						enableChildSWVersionCheck();
 					} else {
 						PositiveResponseMessageTransferData(transferSequenceNumber, NULL , 0);
 						currentState = FL_STATE_WAIT_FOR_TRANSFER_DATA;
@@ -1103,6 +1108,9 @@ void UdsFlashProgramming_main(void * argument)
 							status = child2ResponseCode;
 						}
 					}
+					//update the appData from pFlash now that a new application has been flashed
+					//this is in case a UDS request for application part number or version is issued while still in bootloader
+					pFlashStorage_init();
 					PositiveResponseMessageRoutineControl(StartRoutinePPR, RoutineCheckCompatibilityDependencies, &status, sizeof(status));
 
 					memoryCheckActive = false;
@@ -1471,6 +1479,7 @@ void exitTransferData()
 		transferHoldSize = 0;
 		transferHoldNotEmpty = false;
 	}
+	enableChildSWVersionCheck();
 	downloadActive = false;
 	// end of download
 	GPIO_DEBUG_FLASH_PROG_ALL_END;

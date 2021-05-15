@@ -47,8 +47,10 @@ bool AdcInputGood (uint32_t inputCurrent0, uint32_t inputCurrent1, uint32_t allo
 uint32_t valveCurrentAverage (void);
 bool valveTest(void);
 void ifChildSendState(int valveIndex);
-
-
+volatile float Kp = KP_CLOSE;
+volatile float Ki = KI;
+volatile float Kd = KD_CLOSE;
+volatile float Kf = KF;
 
 
 /* Code */
@@ -161,6 +163,7 @@ void valveTransition(void * parameters)
 	ValveStateTypeDef ValveDir;
 	ValveIdTypeDef Valve;
 
+
 	for ( ;; )
 	{
 
@@ -199,15 +202,107 @@ void valveTransition(void * parameters)
 
 				valveDirectionSet(ValveDir);
 
+				//Set the Kp and Kd values for the PID loop based on the
+				if (ValveDir == VALVE_OPEN)
+				{
+					Kp = KP_OPEN;
+					Kd = KD_OPEN;
+				}
+				else
+				{
+					Kp = KP_CLOSE;
+					Kd = KD_CLOSE;
+				}
+
+				//This set the drive strength to %100 before we start driving the valve
+				uint16_t driveStrength = 800;
+				FTM_DRV_SetChnCountVal(FTM0, 0, (driveStrength));
+				FTM_DRV_SetSoftwareTriggerCmd(FTM0, true);
 
 				startValveTransition(Valve, ValveDir);
 
+
+
+				//Because the valve will start at zero current int these values
+				float pre_error = 0;
+				float integral = 0;
+				volatile float pidError = 0;
+				volatile float derivative = 0;
+				volatile float output = 0;
+				volatile float modulation = 0;
+
+				for(uint16_t valveTime = 0 ; valveTime<VALVE_HIT_TIME;valveTime++ )
+				{
+					uint32_t current0 = analogValues.CURRENT_VALUE0;
+					uint32_t current1 = analogValues.CURRENT_VALUE1;
+
+					float currentAvg = (current0+current1)/2;
+					uint32_t batt0 = analogValues.BATT_VALUE0;
+					uint32_t batt1 = analogValues.BATT_VALUE1;
+
+					if (!AdcInputGood(batt0,batt1,CURRENT_ERROR_DIF))
+					{
+						//Throw an error that the ADC values don't match
+					}
+					float battAvg = ((batt0+batt1)/2);
+					//1672 counts = ~9Volts
+					//2958 counts = ~16volts
+
+
+					//This is setting the modulation. 800 is the %100. 1639.311 is desired valve voltage(6.3v) * the ADC counts/ input voltage (183.28)
+					modulation = (800 * ((1300)/battAvg));
+					if (320 >= modulation )
+					{
+						//Voltage is very low set at max counts
+						modulation = 320;
+					}
+					else if(modulation > 800)
+					{
+						//Voltage is very low, set to max modualtion value
+						modulation = 800;
+					}
+
+
+
+
+					//Calculate P,I,D
+					pidError = VALVE_DESIRED_CURRENT - currentAvg;
+
+					//In case of error too small then stop integration
+					if(abs(pidError) > EPSILON)
+					{
+						integral = integral + pidError*DT;
+					}
+					derivative = (pidError - pre_error)/DT;
+
+
+					output = (Kp*pidError*((MAX_BATTERY_COUNT)/battAvg) + Ki*integral*((MAX_BATTERY_COUNT)/battAvg) + Kd*derivative + Kf*modulation);
+
+
+
+					//Saturation Filter
+					if(output > MAX)
+					{
+						output = MAX;
+					}
+					else if(output < MIN)
+					{
+						output = MIN;
+					}
+					//Update error
+					pre_error = pidError;
+					driveStrength = (uint16_t)output;
+
+					FTM_DRV_SetChnCountVal(FTM0, 0, (driveStrength));
+					FTM_DRV_SetSoftwareTriggerCmd(FTM0, true);
+					vTaskDelay(1);
+				}
 				/*
 				 ** delay the rest of this function till later
 				 ** if the time has passed before a detected transition end,
 				 ** then this will end the transition early
 				 */
-				vTaskDelay(VALVE_HIT_TIME);
+				//vTaskDelay(VALVE_HIT_TIME);
 				endValveTransition(false);
 
 				//a delay to help let the coil voltage drop safely

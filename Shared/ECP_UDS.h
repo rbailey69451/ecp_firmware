@@ -275,6 +275,8 @@ bool UDS_isChild1Present( void );
 bool UDS_isChild2Present( void );
 int UDS_numberOfChildrenPresent( void );
 void UDS_sendToChildren(const uint8_t payload[], uint16_t size);
+void enableChildSWVersionCheck(void);
+void disableChildSWVersionCheck(void);
 
 #ifdef FLASHLOADER
 int UDS_SendMessage(UDS_message_t* message);

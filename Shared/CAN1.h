@@ -219,6 +219,9 @@ typedef union
 	struct
 	{
 		uint32_t AirHrn_Stat : 2;
+		uint32_t SplitShaftEnggmtSol_Stat_ECP : 2;
+		uint32_t SplitShaftDisengmSol_Stat_ECP : 2;
+		uint32_t DiffLkFA1_Stat_ECP : 2;
 		uint32_t : 0; //nothing in the most sig for this type
 	} values;
 	uint32_t data_reg;
@@ -232,6 +235,18 @@ typedef union
 	struct
 	{
 		uint32_t TwoSpdAxleSol_Rear_Stat_ECP: 2;
+		uint32_t OptAirTEM1_XMC3_Sol_Stat_ECP: 2;
+		uint32_t OptAirTEM2_XMC3_Sol_Stat_ECP: 2;
+		uint32_t OptAirTEM3_XMC3_Sol_Stat_ECP: 2;
+		uint32_t OptAirTEM4_XMC3_Sol_Stat_ECP: 2;
+		uint32_t OptAirTEM5_XMC3_Sol_Stat_ECP: 2;
+		uint32_t OptAirTEM6_XMC3_Sol_Stat_ECP: 2;
+		uint32_t OptAirTEM1_XMC4_Sol_Stat_ECP: 2;
+		uint32_t OptAirTEM2_XMC4_Sol_Stat_ECP: 2;
+		uint32_t OptAirTEM3_XMC4_Sol_Stat_ECP: 2;
+		uint32_t OptAirTEM4_XMC4_Sol_Stat_ECP: 2;
+		uint32_t OptAirTEM5_XMC4_Sol_Stat_ECP: 2;
+		uint32_t OptAirTEM6_XMC4_Sol_Stat_ECP: 2;
 		uint32_t : 0; //fill the other bits with the rest
 	} values;
 	uint32_t data_reg;
@@ -248,6 +263,30 @@ typedef union
 } ecpcan3_message_32_64;
 
 /*                                       
+**define structure for sca_c16_ar_ID
+*/
+typedef union
+{
+	struct
+	{
+		uint32_t : 0; //nothing in the least sig for this type
+	} values;
+	uint32_t data_reg;
+} sca_c16_ar_message_0_32;
+
+typedef union
+{
+	struct
+	{
+
+		uint32_t :4;
+		uint32_t DiffLkFA_Rq_SAM : 2;
+	} values;
+	uint32_t data_reg;
+} sca_c16_ar_message_32_64;
+
+
+/*
 **define structure for sca_c23_ar_ID
 */
 typedef union
@@ -288,7 +327,8 @@ typedef union
 		uint32_t OptAirSw2_Cmd_SCA	: 2;
 		uint32_t WnchBrkSol_Cmd_SCA : 2;
 		uint32_t TrlrHldSol_Cmd_SCA : 2;
-		uint32_t : 0;
+		uint32_t SplitShaftEngg_Cmd : 2;
+		uint32_t SplitShaftDisengg_Cmd :2;
 	} values;
 	uint32_t data_reg;
 } sca_c23_ar_message_32_64;
@@ -446,6 +486,63 @@ typedef union
 } xmc_c15_message_32_64;
 
 
+/*
+**define structure for xmc3_c15_ID
+*/
+
+typedef union
+{
+	struct
+	{
+		uint32_t OptAirTEM1_Sol_Cmd_XMC3: 2;
+		uint32_t OptAirTEM2_Sol_Cmd_XMC3: 2;
+		uint32_t OptAirTEM3_Sol_Cmd_XMC3: 2;
+		uint32_t OptAirTEM4_Sol_Cmd_XMC3: 2;
+		uint32_t OptAirTEM5_Sol_Cmd_XMC3: 2;
+		uint32_t OptAirTEM6_Sol_Cmd_XMC3: 2;
+	} values;
+	uint32_t data_reg;
+} xmc3_c15_message_0_32;
+
+
+typedef union
+{
+	struct
+	{
+		uint32_t : 0; //This half is unused for now
+	} values;
+	uint32_t data_reg;
+} xmc3_c15_message_32_64;
+
+
+/*
+**define structure for xmc4_c15_ID
+*/
+
+typedef union
+{
+	struct
+	{
+		uint32_t OptAirTEM1_Sol_Cmd_XMC4: 2;
+		uint32_t OptAirTEM2_Sol_Cmd_XMC4: 2;
+		uint32_t OptAirTEM3_Sol_Cmd_XMC4: 2;
+		uint32_t OptAirTEM4_Sol_Cmd_XMC4: 2;
+		uint32_t OptAirTEM5_Sol_Cmd_XMC4: 2;
+		uint32_t OptAirTEM6_Sol_Cmd_XMC4: 2;
+	} values;
+	uint32_t data_reg;
+} xmc4_c15_message_0_32;
+
+
+typedef union
+{
+	struct
+	{
+		uint32_t : 0; //This half is unused for now
+	} values;
+	uint32_t data_reg;
+} xmc4_c15_message_32_64;
+
 
 /*
  * define structure for NM_ECP and NM_APPL_NWT
@@ -495,11 +592,14 @@ typedef struct
 			ecpcan1_message_0_32 ecpcan1;
 			ecpcan2_message_0_32 ecpcan2;
 			ecpcan3_message_0_32 ecpcan3;
+			sca_c16_ar_message_0_32 sca_c16_ar;
 			sca_c23_ar_message_0_32 sca_c23_ar;
 			xmc_c09_ar_message_0_32 xmc_c09_ar;
 			xmc_c12_message_0_32 xmc_c12;
 			xmc_c14_message_0_32 xmc_c14;
 			xmc_c15_message_0_32 xmc_c15;
+			xmc3_c15_message_0_32 xmc3_c15;
+			xmc4_c15_message_0_32 xmc4_c15;
 			nm_appl_nmt_message_0_32 nm_appl_nmt;
 			cgw_c1_message_0_32 cgw_c1;
 		} data0_32bits; //stores bits 0 - 32
@@ -510,11 +610,14 @@ typedef struct
 			ecpcan1_message_32_64 ecpcan1;
 			ecpcan2_message_32_64 ecpcan2;
 			ecpcan3_message_32_64 ecpcan3;
+			sca_c16_ar_message_32_64 sca_c16_ar;
 			sca_c23_ar_message_32_64 sca_c23_ar;
 			xmc_c09_ar_message_32_64 xmc_c09_ar;
 			xmc_c12_message_32_64 xmc_c12;
 			xmc_c14_message_32_64 xmc_c14;
 			xmc_c15_message_32_64 xmc_c15;
+			xmc3_c15_message_32_64 xmc3_c15;
+			xmc4_c15_message_32_64 xmc4_c15;
 			nm_appl_nmt_message_32_64 nm_appl_nmt;
 			cgw_c1_message_32_64 cgw_c1;
 		} data32_64bits; //stores bits 32 to 64

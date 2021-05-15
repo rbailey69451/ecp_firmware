@@ -51,6 +51,7 @@ void	UDS_parse_response (uint8_t * data, uint16_t *Msg_Size, WhatAmI_states chil
 int	ret;
 uint16_t payload_size, out_size, tempp;
 bool isCRCValid = true;
+bool requestChildSWVersion = true;
 
 
 #ifdef FLASHLOADER
@@ -121,20 +122,28 @@ struct
 }SwPartNumberAggregator;
 
 /*--CODE--*/
-
+void enableChildSWVersionCheck(void)
+{
+	requestChildSWVersion = true;
+}
+void disableChildSWVersionCheck(void)
+{
+	requestChildSWVersion = false;
+}
 /*
  * timer service routine for ECP check version numbers
  */
 static void VersionCheckTimerCallback( TimerHandle_t xTimer )
 {
-
+	if (requestChildSWVersion)
+	{
 	if(SwPartNumberAggregator.numberOfPositiveResponses == SwPartNumberAggregator.requiredNumberOfPositiveResponses)
 	{
 //		bool mismatch = false; //Assume everything is good.
 			//Alright we have received the correct number of responses. Do the responses from the children match "main"?
 			if(Child1Present == true)
 			{
-				if(memcmp(SwPartNumberAggregator.Child1Version, SwPartNumberAggregator.mainVersion,3) != 0)
+				if(memcmp(SwPartNumberAggregator.Child1Version, SwPartNumberAggregator.mainVersion,13) != 0)
 				{
 					//They do not match!
 //					mismatch = true;
@@ -147,7 +156,7 @@ static void VersionCheckTimerCallback( TimerHandle_t xTimer )
 			}
 			if(Child2Present == true)
 			{
-				if(memcmp(SwPartNumberAggregator.Child2Version, SwPartNumberAggregator.mainVersion,3) != 0)
+				if(memcmp(SwPartNumberAggregator.Child2Version, SwPartNumberAggregator.mainVersion,13) != 0)
 				{
 					//They do not match!
 //					mismatch = true;
@@ -177,7 +186,7 @@ static void VersionCheckTimerCallback( TimerHandle_t xTimer )
 		UDS_sendToChildren(tempBuf, 3);
 	}
 
-
+	}
 }
 
 
@@ -216,6 +225,9 @@ void IMI_UDS(void * argument)
 	 * we may need to send a positive response.
 	 */
 	checkAndSendRestartMessage();
+
+	//incase we have rebooted or woken up make sure the sw version is checked
+	enableChildSWVersionCheck();
 
 
 #ifndef FLASHLOADER
@@ -765,16 +777,25 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 						uint8_t ECUDSI[4];
 						ECUDSI[0] = utillities_Get_StatusOfECU_states();
 						ECUDSI[1] = 0x00;
-						ECUDSI[2] = 0x03; // This is the diagnostic version??? according to jeremiah.west@daimler.com should be starting at 0x01
+						ECUDSI[2] = 0x05; // This is the diagnostic version??? according to jeremiah.west@daimler.com should be starting at 0x01
 						ECUDSI[3] = ConfigSettings_GetSessionControl();
 						PositiveResponseMessageReadDataByIdentifier(DataIdentifier_l, ECUDSI, 4);
 						break;
 					}
 					case FreightlinerECUIdentificationHWPartNumber:
 					{
-
-						uint8_t ECUDSI[13] = {'0', '6', '-', '9', '6', '3', '6', '3', '-', '0', '0', '0', ' '};
-						PositiveResponseMessageReadDataByIdentifier(DataIdentifier_l, ECUDSI, 13);
+						uint8_t ECUDSI[13] = {0};
+						pFlashStorage_getFreightlinerECUIdentificationHWPartNumber(ECUDSI);
+						//This is checking if the last digit is "blank" as seen below it should be a space ' '
+						if((ECUDSI[12] == 0xff) | (ECUDSI[12] == 0x00))
+						{
+							uint8_t ECUDSI2[13] = {'0', '6', '-', '9', '6', '3', '6', '3', '-', '0', '0', '0', ' '};
+							PositiveResponseMessageReadDataByIdentifier(DataIdentifier_l, ECUDSI2, 13);
+						}
+						else
+						{
+							PositiveResponseMessageReadDataByIdentifier(DataIdentifier_l, ECUDSI, 13);
+						}
 						break;
 					}
 					case FreightlinerECUIdentificationSWPartNumber:
@@ -785,12 +806,23 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 					}
 					case HardwareVersionInformation:
 					{
+						//Because the hardware and bootloader are tied we are going to copy the
+						//the method used for the bootloader data
+						/*
 						HardwareVersion_t hardwareVersion;
 						ConfigSettings_GetHardwareVersion(&hardwareVersion);
 						uint8_t HWdata[3];
 						memcpy(&HWdata, &hardwareVersion, 3);
 						PositiveResponseMessageReadDataByIdentifier(DataIdentifier_l, HWdata, 3);
 						break;
+						*/
+						uint8_t SWdata[3];
+						SoftwareVersion_t softwareVersion;
+						pFlashStorage_getBootLoaderSoftwareVersion(&softwareVersion);
+						memcpy(SWdata,&softwareVersion,3);
+						PositiveResponseMessageReadDataByIdentifier(DataIdentifier_l, SWdata, 3);
+						break;
+
 					}
 					case SoftwareVersionInformation:
 					{
@@ -2458,7 +2490,7 @@ void SwPartNumberAggregatorSendMessage()
 		//Alright we have received the correct number of responses. Do the responses from the children match "main"?
 		if(Child1Present == true)
 		{
-			if(memcmp(SwPartNumberAggregator.Child1Version, SwPartNumberAggregator.mainVersion,3) != 0)
+			if(memcmp(SwPartNumberAggregator.Child1Version, SwPartNumberAggregator.mainVersion,13) != 0)
 			{
 				//They do not match!
 				mismatch = true;
@@ -2466,7 +2498,7 @@ void SwPartNumberAggregatorSendMessage()
 		}
 		if(Child2Present == true)
 		{
-			if(memcmp(SwPartNumberAggregator.Child2Version, SwPartNumberAggregator.mainVersion,3) != 0)
+			if(memcmp(SwPartNumberAggregator.Child2Version, SwPartNumberAggregator.mainVersion,13) != 0)
 			{
 				//They do not match!
 				mismatch = true;

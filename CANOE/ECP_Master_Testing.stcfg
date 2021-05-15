@@ -1,4 +1,6 @@
 [NStatePersistence]
 Signature=VectorStatePersistence
 [VGlobalMeasurementIndex]
-mMeasurementIndex=127
+mMeasurementIndex=179
+[VTestConfigurationConfigData]
+Test_Configuration_1_NextTestRun=1
