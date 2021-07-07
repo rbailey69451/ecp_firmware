@@ -9,7 +9,7 @@
 
 #include "pdb_driver.h"
 
-#define LOW_THREASHOLD 1500
+#define LOW_THREASHOLD 2000
 #define HIGH_THREASHOLD 3500
 #define ERROR_DIF		500
 
