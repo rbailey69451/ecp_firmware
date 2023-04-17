@@ -87,7 +87,14 @@ void valveInit(void)
 	for(uint32_t i = 0; i < TOT_NUM_SOLINOIDS; i++)
 	{
 		//for each in the VEPSING table check if this valve exists in the ECP
-		valveCurrentStates[i].valveState = VALVE_UNKNOWN;
+		if (solenoidMap[i] == 0)
+		{
+			valveCurrentStates[i].valveState = VALVE_Not_Installed;
+		} else
+		{
+			valveCurrentStates[i].valveState = VALVE_UNKNOWN;
+		}
+
 		valveCurrentStates[i].valveTransitionState = VALVE_IDLE;
 		valveCurrentStates[i].controlName = solenoidMap[i];
 	}

@@ -101,38 +101,53 @@ void IMI_NM_can( canMessageType* message)
 //			(DestId < NM_ECP_Receiver_ID && NM_ECP_Receiver_ID < SenderId) ||
 //			(SenderId == DestId))
 //	{
-	if ((DestId < SenderId && SenderId < NM_ECP_Receiver_ID) ||
-			(NM_ECP_Receiver_ID < DestId && DestId < SenderId) ||
-			(SenderId < NM_ECP_Receiver_ID && NM_ECP_Receiver_ID < DestId) ||
+	if (((DestId < SenderId) && (SenderId < NM_ECP_Receiver_ID)) ||
+			((NM_ECP_Receiver_ID < DestId) && (DestId < SenderId)) ||
+			((SenderId < NM_ECP_Receiver_ID) && (NM_ECP_Receiver_ID < DestId)) ||
 			(SenderId == DestId))
 	{
 		DestinationID = NM_ECP_Receiver_ID;
-		SucessorID = NM_ECP_Receiver_ID;
+		SucessorID = DestId;
 		OpCodePt2.NmOpCode2u.NM_Ud_Launch=0;
 		OpCodePt2.NmOpCode2u.NM_Sleep_Ack=0;
 		OpCodePt2.NmOpCode2u.NM_Sleep_Ind=0;
+		vTaskDelay(1);
 		SendNmMessage(Alive,SucessorID,OpCodePt2.NmOpCode2);		// send alive message
 	}
 
 	/*
 	 * New logical successor???
 	 */
-	if ((SenderId < SucessorID && SucessorID < NM_ECP_Receiver_ID) ||
-			(NM_ECP_Receiver_ID < SenderId && SenderId < SucessorID) ||
-			(SucessorID < NM_ECP_Receiver_ID && NM_ECP_Receiver_ID < SenderId)||
+	if (((SenderId < SucessorID) && (SucessorID < NM_ECP_Receiver_ID)) ||
+			((NM_ECP_Receiver_ID < SenderId) && (SenderId < SucessorID)) ||
+			((SucessorID < NM_ECP_Receiver_ID) && (NM_ECP_Receiver_ID < SenderId))||
 			(SucessorID == NM_ECP_Receiver_ID))
 	{
 		SucessorID = SenderId;
+		if (messageStruct.data.data0_32bits.nm_appl_nmt.values.NM_Mode == Alive)
+		{
+			vTaskDelay(1);
+			SendNmMessage(Ring,SucessorID,OpCodePt2.NmOpCode2);		// send alive message
+		}
 	}
 
 
 	if ( DestId == NM_ECP_Receiver_ID)
 	{
+		ready_to_sleep = 0;
+		for(uint32_t j = 0; j < TOT_NUM_SOLINOIDS; j++)
+		{
+			if (valveCurrentStates[j].valveTransitionState) ready_to_sleep=1;
+		}
+
+		ready_to_sleep=ing_switch_status;
+
 		//A keep bus awake while we are awake message
 		if (messageStruct.data.data0_32bits.nm_appl_nmt.values.NM_Mode == Ring
 				&& messageStruct.data.data0_32bits.nm_appl_nmt.values.NM_Sleep_Ack == false
 				&& sleep_flag == AWAKE
-				&& messageStruct.data.data0_32bits.nm_appl_nmt.values.NM_Sleep_Ind == false)
+				&& messageStruct.data.data0_32bits.nm_appl_nmt.values.NM_Sleep_Ind == false
+				&& ready_to_sleep != 0)
 		{
 			OpCodePt2.NmOpCode2u.NM_Ud_Launch=0;
 			OpCodePt2.NmOpCode2u.NM_Sleep_Ack=messageStruct.data.data0_32bits.nm_appl_nmt.values.NM_Sleep_Ack;
@@ -143,12 +158,14 @@ void IMI_NM_can( canMessageType* message)
 		if (messageStruct.data.data0_32bits.nm_appl_nmt.values.NM_Mode == Ring
 				&& messageStruct.data.data0_32bits.nm_appl_nmt.values.NM_Sleep_Ack == false
 				//&& sleep_flag == AWAKE
-				&& messageStruct.data.data0_32bits.nm_appl_nmt.values.NM_Sleep_Ind == true)
+				&& messageStruct.data.data0_32bits.nm_appl_nmt.values.NM_Sleep_Ind == true
+				|| ready_to_sleep == 0)
 		{
 			OpCodePt2.NmOpCode2u.NM_Ud_Launch=0;
 			OpCodePt2.NmOpCode2u.NM_Sleep_Ack=messageStruct.data.data0_32bits.nm_appl_nmt.values.NM_Sleep_Ack;
-			OpCodePt2.NmOpCode2u.NM_Sleep_Ind=messageStruct.data.data0_32bits.nm_appl_nmt.values.NM_Sleep_Ind;
+			OpCodePt2.NmOpCode2u.NM_Sleep_Ind=true;
 			xTimerStart(xOneShotTimer3,1);
+//			vTaskSuspend(can1_send);
 		}
 		//now Go to sleep
 		if (messageStruct.data.data0_32bits.nm_appl_nmt.values.NM_Mode == Ring

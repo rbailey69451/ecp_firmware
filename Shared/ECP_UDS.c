@@ -744,9 +744,27 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 		case ReadDataByIdentifier:
 			{
 				uint16_t DataIdentifier;
+				uint8_t temp,temp1;
 				DataIdentifier = ((uint16_t)data[1]) << 8 | ((uint16_t)data[2]);
 					switch(DataIdentifier)
 				{
+					case CurrentValveStatus:
+					{
+						uint8_t cbuf[9];
+
+						cbuf[0] = (valveCurrentStates[0].valveState & 0x07) | ((valveCurrentStates[1].valveState << 4) & 0x70);
+						cbuf[1] = (valveCurrentStates[2].valveState & 0x07) | ((valveCurrentStates[3].valveState << 4) & 0x70);
+						cbuf[2] = (valveCurrentStates[4].valveState & 0x07) | ((valveCurrentStates[5].valveState << 4) & 0x70);
+						cbuf[3] = (valveCurrentStates[6].valveState & 0x07) | ((valveCurrentStates[7].valveState << 4) & 0x70);
+						cbuf[4] = (valveCurrentStates[8].valveState & 0x07) | ((valveCurrentStates[9].valveState << 4) & 0x70);
+						cbuf[5] = (valveCurrentStates[10].valveState & 0x07) | ((valveCurrentStates[11].valveState << 4) & 0x70);
+						cbuf[6] = (valveCurrentStates[12].valveState & 0x07) | ((valveCurrentStates[13].valveState << 4) & 0x70);
+						cbuf[7] = (valveCurrentStates[14].valveState & 0x07) | ((valveCurrentStates[15].valveState << 4) & 0x70);
+						cbuf[8] = (valveCurrentStates[16].valveState & 0x07) | ((valveCurrentStates[17].valveState << 4) & 0x70);
+
+						PositiveResponseMessageReadDataByIdentifier(DataIdentifier, (uint8_t *)&cbuf, 9);
+						break;
+					}
 					case ReprogrammingAttemptCounter:
 					{
 						uint8_t buf[4];
@@ -777,7 +795,7 @@ void	UDS_parse(uint8_t data[], uint16_t* Msg_Size )
 						uint8_t ECUDSI[4];
 						ECUDSI[0] = utillities_Get_StatusOfECU_states();
 						ECUDSI[1] = 0x00;
-						ECUDSI[2] = 0x05; // This is the diagnostic version??? according to jeremiah.west@daimler.com should be starting at 0x01
+						ECUDSI[2] = 0x06; // This is the diagnostic version??? according to jeremiah.west@daimler.com should be starting at 0x01
 						ECUDSI[3] = ConfigSettings_GetSessionControl();
 						PositiveResponseMessageReadDataByIdentifier(DataIdentifier, ECUDSI, 4);
 						break;

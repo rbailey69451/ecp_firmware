@@ -108,7 +108,7 @@ typedef enum {
 	DiagnosticSpecificationVersionInformationStandardizedDiagnosticData = 0xF1a2,	//done    ????
 	RemoteDiagnosisInformation = 0xF200, //    ????
 
-
+	CurrentValveStatus = 0x1f00,	//
 
 	VESPTable = 0x200,	// EEPROM Solenoid Map
 	MapingTable = 0x201,

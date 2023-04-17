@@ -52,6 +52,8 @@ status_t MCALstatus,retV;
 uint8_t	SenderId_UDS;
 uint8_t	ReeciverId_UDS;
 
+uint8_t		ing_switch_status, ing_switch_status_last,ready_to_sleep;
+
 /* Declare a FLASH config struct which initialized by FlashInit, and will be used by all flash operations */
 flash_ssd_config_t flashSSDConfig;
 
@@ -95,6 +97,7 @@ typedef enum
 	OPEN_VALVE,
 	CLOSE_VALVE
 } valveCommand;
+
 
 /*
 **define structure for ECP_CAL_ID

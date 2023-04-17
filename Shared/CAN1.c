@@ -51,7 +51,7 @@
 #define STATUS1_RX_MB 0	/*Status 1  Message Buffer*/
 
 #define mainONE_SHOT_TIMER_PERIOD pdMS_TO_TICKS( 5000 )
-#define mainONE_SHOT_TIMER_PERIOD2 pdMS_TO_TICKS( 2000 )
+#define mainONE_SHOT_TIMER_PERIOD2 pdMS_TO_TICKS( 250 )
 
 #define SEND_RETRY_COUNTER 200
 /*
@@ -94,7 +94,7 @@ flexcan_data_info_t statData1, statData2, statData3, statData4, statData5, statD
 uint8_t payload1[8], payload2[8], payload3[8];
 
 uint16_t	dtc_odometer;
-uint8_t		ing_switch_status, ing_switch_status_last;
+uint8_t		ing_switch_status, ing_switch_status_last,ready_to_sleep;
 
 
 /*--Prototypes--*/
@@ -400,7 +400,7 @@ void CAN1_Rec_Init(void)
 					.id = PhyCanReqID
 			},
 			{
-					.isRemoteFrame = 0U,
+					.isRemoteFrame = 1U,
 					.isExtendedFrame = true,
 					.id = NM_ECP_RX_ID
 			},
@@ -514,6 +514,7 @@ void CAN1_RecieveMessage(void * parameters)
 	static const flexcan_msgbuff_t emptyData = {0};
 
 		recievedData = emptyData;
+		ing_switch_status = 0x0f; // SNA
 /* Start receive data after a Rx FIFO interrupt occurs */
 		FLEXCAN_DRV_RxFifo(CAN_INST_1, &recievedData);
 

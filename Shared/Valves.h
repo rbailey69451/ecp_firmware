@@ -78,7 +78,8 @@ typedef enum ValveState{
 	VALVE_OPEN = 0x00U,
 	VALVE_CLOSED = 0x01U,
 	VALVE_ERR =  0x02U,
-	VALVE_UNKNOWN = 0x03U       /*Valve is in an unknown state, must read from ADC to detect*/
+	VALVE_UNKNOWN = 0x03U   ,    /*Valve is in an unknown state, must read from ADC to detect*/
+	VALVE_Not_Installed = 0x04U
 }ValveStateTypeDef;
 
 /* defines transition state of a solenoid valve */
