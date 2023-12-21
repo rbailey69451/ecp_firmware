@@ -19,11 +19,11 @@
  * ECP send - non UDS
  */
 
-#define ECP_C01_ID		0x14FF00A2					/*First status message that comes from the ECP*/
-#define ECP_C02_ID		0x14FF01A2					/*Second status message that comes from the ECP*/
-#define ECP_C03_ID		0x14FF02A2					/*Second status message that comes from the ECP*/
-#define NM_ECP_ID		0x18FF80A2					/*NM that comes from the ECP*/
-#define DM1MSG			0x10FECAA2
+#define ECP_C01_ID		0x14FF00DA					/*First status message that comes from the ECP*/
+#define ECP_C02_ID		0x14FF01DA					/*Second status message that comes from the ECP*/
+#define ECP_C03_ID		0x14FF02DA					/*Second status message that comes from the ECP*/
+#define NM_ECP_ID		0x18FF80DA					/*NM that comes from the ECP*/
+#define DM1MSG			0x10FECADA
 
 /*
  * Arbitration IDs
@@ -59,8 +59,8 @@
 #define NM_MUX7			0x18ff8090
 #define NM_EHPS2		0x18ff80A5
 #define NM_EHPS3		0x18ff80A6
-#define NM_ECP_RX_ID	0x18FF80A2
-#define NM_ECP_Receiver_ID		0xA2
+#define NM_ECP_RX_ID	0x18FF80DA
+#define NM_ECP_Receiver_ID		0xDA
 
 /* ECP UDS CAN Identifiers */
 #define FunCanID		0x18DBFFF1					/* CAN identifier for functional requests */

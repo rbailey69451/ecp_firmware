@@ -178,7 +178,7 @@ void IMI_NM_can( canMessageType* message)
 			OpCodePt2.NmOpCode2u.NM_Sleep_Ind=messageStruct.data.data0_32bits.nm_appl_nmt.values.NM_Sleep_Ind;
 			//			SendNmMessage(Ring,SucessorID,OpCodePt2.NmOpCode2);
 			sleep_flag=GO_TO_SLEEP;
-
+			vTaskSuspend(can1_send);
 			// start the sleep delay timer
 			xTimerStart(xOneShotTimer2,0);
 			//send out the sleep message to the childeren!

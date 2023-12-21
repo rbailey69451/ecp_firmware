@@ -671,7 +671,7 @@ status_t FLEXCAN_SetTxMsgBuff(
             flexcan_mb_config |= CAN_CS_IDE_MASK;
 
             /* Clear SRR bit */
-            flexcan_mb_config &= ~CAN_CS_SRR_MASK;
+            flexcan_mb_config |= CAN_CS_SRR_MASK;
         }
         if(cs->msgIdType == FLEXCAN_MSG_ID_STD)
         {
