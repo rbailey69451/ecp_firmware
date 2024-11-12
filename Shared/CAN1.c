@@ -51,7 +51,7 @@
 #define STATUS1_RX_MB 0	/*Status 1  Message Buffer*/
 
 #define mainONE_SHOT_TIMER_PERIOD pdMS_TO_TICKS( 5000 )
-#define mainONE_SHOT_TIMER_PERIOD2 pdMS_TO_TICKS( 250 )
+#define mainONE_SHOT_TIMER_PERIOD2 pdMS_TO_TICKS( 2000 )
 
 #define SEND_RETRY_COUNTER 200
 /*
@@ -400,7 +400,7 @@ void CAN1_Rec_Init(void)
 					.id = PhyCanReqID
 			},
 			{
-					.isRemoteFrame = 1U,
+					.isRemoteFrame = 0U,
 					.isExtendedFrame = true,
 					.id = NM_ECP_RX_ID
 			},

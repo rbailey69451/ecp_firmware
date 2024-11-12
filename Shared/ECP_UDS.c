@@ -41,7 +41,7 @@
 
 // time to wait before reset after reset request
 // Should provide enough time for messages to get sent should be less than time out P2 (10761 figure 15.3-2)
-#define RESET_WAIT pdMS_TO_TICKS(1000)
+#define RESET_WAIT pdMS_TO_TICKS(500)
 #define VersionCheckTimer_PERIOD pdMS_TO_TICKS( 2000 )
 
 /* Function declarations */
@@ -225,6 +225,7 @@ void IMI_UDS(void * argument)
 	 * we may need to send a positive response.
 	 */
 	checkAndSendRestartMessage();
+
 
 	//incase we have rebooted or woken up make sure the sw version is checked
 	enableChildSWVersionCheck();

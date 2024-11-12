@@ -155,6 +155,39 @@ typedef enum
 	SplitShaftEngg_Cmd = 104,
 	SplitShaftDisengg_Cmd = 105,
 	DiffLkFA_Rq_SAM = 106,
+
+
+	LockStr8Sol_Cmd_XMC = 10,
+	LockStr8Sol_Stat_ECP = 11,
+
+	OptAirTEM7_Sol_Cmd_XMC3 = 12,
+	OptAirTEM8_Sol_Cmd_XMC3 = 13,
+	OptAirTEM9_Sol_Cmd_XMC3 = 14,
+	OptAirTEM10_Sol_Cmd_XMC3 = 15,
+	OptAirTEM11_Sol_Cmd_XMC3 = 16,
+	OptAirTEM12_Sol_Cmd_XMC3 = 17,
+	OptAirTEM13_Sol_Cmd_XMC3 = 18,
+	OptAirTEM14_Sol_Cmd_XMC3 = 19,
+	OptAirTEM15_Sol_Cmd_XMC3 = 20,
+	OptAirTEM16_Sol_Cmd_XMC3 = 21,
+	OptAirTEM17_Sol_Cmd_XMC3 = 22,
+	OptAirTEM18_Sol_Cmd_XMC3 = 23,
+
+	OptAirTEM7_XMC3_Sol_Stat_ECP = 24,
+	OptAirTEM8_XMC3_Sol_Stat_ECP = 25,
+	OptAirTEM9_XMC3_Sol_Stat_ECP = 26,
+	OptAirTEM10_XMC3_Sol_Stat_ECP = 27,
+	OptAirTEM11_XMC3_Sol_Stat_ECP = 28,
+	OptAirTEM12_XMC3_Sol_Stat_ECP = 29,
+	OptAirTEM13_XMC3_Sol_Stat_ECP = 30,
+	OptAirTEM14_XMC3_Sol_Stat_ECP = 31,
+	OptAirTEM15_XMC3_Sol_Stat_ECP = 32,
+	OptAirTEM16_XMC3_Sol_Stat_ECP = 33,
+	OptAirTEM17_XMC3_Sol_Stat_ECP = 34,
+	OptAirTEM18_XMC3_Sol_Stat_ECP = 35,
+
+
+
 } controlTypeNames;
 
 

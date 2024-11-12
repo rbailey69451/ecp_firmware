@@ -39,7 +39,7 @@
 
 int			ret, NMrxCount,NMtxCount;
 uint8_t 	DestinationID,SucessorID;
-uint8_t  	SenderId,DestId;
+uint8_t  	SenderId,DestId,Sleep_Ind,Sleep_Ack;
 opcodept21 OpCodePt2;
 
 
@@ -72,6 +72,9 @@ void IMI_NM_Init(void)
 			/* The callback function to be used by the software timer being created. */
 			prvOneShotTimerCallback3);
 
+
+	Sleep_Ind = false;
+	Sleep_Ack = false;
 	NMrxCount = 0;
 	NMtxCount = 0;
 	DestinationID = NM_ECP_Receiver_ID;
@@ -131,7 +134,30 @@ void IMI_NM_can( canMessageType* message)
 		}
 	}
 
+//
+//  process any NM message received
+//
 
+	if (messageStruct.data.data0_32bits.nm_appl_nmt.values.NM_Mode == Ring
+					&& messageStruct.data.data0_32bits.nm_appl_nmt.values.NM_Sleep_Ind == true) Sleep_Ind= true;
+	//now Go to sleep
+	if (messageStruct.data.data0_32bits.nm_appl_nmt.values.NM_Mode == Ring
+			&& messageStruct.data.data0_32bits.nm_appl_nmt.values.NM_Sleep_Ack == true
+			//&& sleep_flag == AWAKE
+			&& messageStruct.data.data0_32bits.nm_appl_nmt.values.NM_Sleep_Ind == true)
+	{
+		sleep_flag=GO_TO_SLEEP;
+
+		// start the sleep delay timer
+		xTimerStart(xOneShotTimer2,0);
+		//send out the sleep message to the childeren!
+		CAN2_SendChildNmMessage(true);
+	}
+
+
+//
+//process message transmitted
+//
 	if ( DestId == NM_ECP_Receiver_ID)
 	{
 		ready_to_sleep = 0;
@@ -165,7 +191,7 @@ void IMI_NM_can( canMessageType* message)
 			OpCodePt2.NmOpCode2u.NM_Sleep_Ack=messageStruct.data.data0_32bits.nm_appl_nmt.values.NM_Sleep_Ack;
 			OpCodePt2.NmOpCode2u.NM_Sleep_Ind=true;
 			xTimerStart(xOneShotTimer3,1);
-//			vTaskSuspend(can1_send);
+
 		}
 		//now Go to sleep
 		if (messageStruct.data.data0_32bits.nm_appl_nmt.values.NM_Mode == Ring
@@ -178,7 +204,7 @@ void IMI_NM_can( canMessageType* message)
 			OpCodePt2.NmOpCode2u.NM_Sleep_Ind=messageStruct.data.data0_32bits.nm_appl_nmt.values.NM_Sleep_Ind;
 			//			SendNmMessage(Ring,SucessorID,OpCodePt2.NmOpCode2);
 			sleep_flag=GO_TO_SLEEP;
-			vTaskSuspend(can1_send);
+//			vTaskSuspend(can1_send);
 			// start the sleep delay timer
 			xTimerStart(xOneShotTimer2,0);
 			//send out the sleep message to the childeren!
