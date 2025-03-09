@@ -30,6 +30,7 @@ void UpdateToChronoStackRAM(int8_t DTCRecordNum);
 void DTC_ClearDiagnosticInformation(const uint8_t payload[], uint16_t size);
 void DTC_ReadDTCInformation(const uint8_t payload[], uint16_t size);
 void DTCUpdateINGCounter(void);
+void GetActiveFaults(uint8_t* msgDTC, uint8_t *MesLen);
 
 /*Value Defines*/
 #define NUM_OF_DTCs	25

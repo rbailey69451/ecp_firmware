@@ -22,7 +22,7 @@
 #define NUM_SOLENOIDS 18
 #define NUM_SOLENOIDS_BOARD 6
 #define NUM_ECPS      3
-#define NUM_Stat_Maps      61
+#define NUM_Stat_Maps      74
 
 
 void initVEPSMap(void);
@@ -185,7 +185,6 @@ typedef enum
 	OptAirTEM16_XMC3_Sol_Stat_ECP = 33,
 	OptAirTEM17_XMC3_Sol_Stat_ECP = 34,
 	OptAirTEM18_XMC3_Sol_Stat_ECP = 35,
-
 
 
 } controlTypeNames;

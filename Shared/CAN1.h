@@ -226,7 +226,8 @@ typedef union
 		uint32_t SplitShaftEnggmtSol_Stat_ECP : 2;
 		uint32_t SplitShaftDisengmSol_Stat_ECP : 2;
 		uint32_t DiffLkFA1_Stat_ECP : 2;
-		uint32_t : 0; //nothing in the most sig for this type
+		uint32_t LockStr8Sol_Stat_ECP : 2;
+//		uint32_t : 0; //nothing in the most sig for this type
 	} values;
 	uint32_t data_reg;
 } ecpcan2_message_32_64;
@@ -251,7 +252,12 @@ typedef union
 		uint32_t OptAirTEM4_XMC4_Sol_Stat_ECP: 2;
 		uint32_t OptAirTEM5_XMC4_Sol_Stat_ECP: 2;
 		uint32_t OptAirTEM6_XMC4_Sol_Stat_ECP: 2;
-		uint32_t : 0; //fill the other bits with the rest
+
+		uint32_t OptAirTEM7_XMC3_Sol_Stat_ECP: 2;
+		uint32_t OptAirTEM8_XMC3_Sol_Stat_ECP: 2;
+		uint32_t OptAirTEM9_XMC3_Sol_Stat_ECP: 2;
+
+//		uint32_t : 0; //fill the other bits with the rest
 	} values;
 	uint32_t data_reg;
 } ecpcan3_message_0_32;
@@ -261,6 +267,17 @@ typedef union
 {
 	struct
 	{
+
+		uint32_t OptAirTEM10_XMC3_Sol_Stat_ECP: 2;
+		uint32_t OptAirTEM11_XMC3_Sol_Stat_ECP: 2;
+		uint32_t OptAirTEM12_XMC3_Sol_Stat_ECP: 2;
+		uint32_t OptAirTEM13_XMC3_Sol_Stat_ECP: 2;
+		uint32_t OptAirTEM14_XMC3_Sol_Stat_ECP: 2;
+		uint32_t OptAirTEM15_XMC3_Sol_Stat_ECP: 2;
+		uint32_t OptAirTEM16_XMC3_Sol_Stat_ECP: 2;
+		uint32_t OptAirTEM17_XMC3_Sol_Stat_ECP: 2;
+		uint32_t OptAirTEM18_XMC3_Sol_Stat_ECP: 2;
+
 		uint32_t : 0; //nothing in the most sig for this type
 	} values;
 	uint32_t data_reg;
@@ -432,7 +449,8 @@ typedef union
 {
 	struct
 	{
-		uint32_t : 12; //fill up to bit 12
+		uint32_t : 10; //fill up to bit 10
+		uint32_t LockStr8Sol_Cmd_XMC : 2;
 		uint32_t TwoSpdAxleSol_Cmd_XMC : 2;
 		uint32_t : 16; //fill up to bit 30
 		uint32_t TGB_FA_Sol_Cmd_XMC : 2;
@@ -473,8 +491,22 @@ typedef union
 {
 	struct
 	{
-		uint32_t : 26; //fill up to bit 26
-		uint32_t WrkBrk_Sol_Cmd_XMC: 2;
+		uint32_t : 26; //fill up to bit 26  2
+
+		uint32_t 	OptAirTEM7_Sol_Cmd_XMC3 : 2;  //4
+		uint32_t	OptAirTEM8_Sol_Cmd_XMC3 : 2;  //6
+		uint32_t 	OptAirTEM9_Sol_Cmd_XMC3 : 2;  //8
+		uint32_t 	OptAirTEM10_Sol_Cmd_XMC3 : 2;  //10
+		uint32_t	OptAirTEM11_Sol_Cmd_XMC3 : 2;  //12
+		uint32_t	OptAirTEM12_Sol_Cmd_XMC3 : 2;  //14
+		uint32_t	OptAirTEM13_Sol_Cmd_XMC3 : 2;  //16
+		uint32_t	OptAirTEM14_Sol_Cmd_XMC3 : 2;  //18
+		uint32_t	OptAirTEM15_Sol_Cmd_XMC3 : 2;  //20
+		uint32_t	OptAirTEM16_Sol_Cmd_XMC3 : 2;  //22
+		uint32_t	OptAirTEM17_Sol_Cmd_XMC3 : 2;  //24
+		uint32_t	OptAirTEM18_Sol_Cmd_XMC3 : 2;  //26
+
+		uint32_t WrkBrk_Sol_Cmd_XMC: 2;   //28
 	} values;
 	uint32_t data_reg;
 } xmc_c15_message_0_32;
@@ -504,6 +536,17 @@ typedef union
 		uint32_t OptAirTEM4_Sol_Cmd_XMC3: 2;
 		uint32_t OptAirTEM5_Sol_Cmd_XMC3: 2;
 		uint32_t OptAirTEM6_Sol_Cmd_XMC3: 2;
+		uint32_t OptAirTEM7_Sol_Cmd_XMC3 : 2;  //14
+		uint32_t OptAirTEM8_Sol_Cmd_XMC3 : 2;  //16
+		uint32_t 	OptAirTEM9_Sol_Cmd_XMC3 : 2;  //18
+		uint32_t 	OptAirTEM10_Sol_Cmd_XMC3 : 2;  //20
+		uint32_t	OptAirTEM11_Sol_Cmd_XMC3 : 2;  //22
+		uint32_t	OptAirTEM12_Sol_Cmd_XMC3 : 2;  //24
+		uint32_t	OptAirTEM13_Sol_Cmd_XMC3 : 2;  //26
+		uint32_t	OptAirTEM14_Sol_Cmd_XMC3 : 2;  //28
+		uint32_t	OptAirTEM15_Sol_Cmd_XMC3 : 2;  //30
+		uint32_t	OptAirTEM16_Sol_Cmd_XMC3 : 2;  //32
+
 	} values;
 	uint32_t data_reg;
 } xmc3_c15_message_0_32;
@@ -513,6 +556,8 @@ typedef union
 {
 	struct
 	{
+		uint32_t	OptAirTEM17_Sol_Cmd_XMC3 : 2;  //24
+		uint32_t	OptAirTEM18_Sol_Cmd_XMC3 : 2;  //26
 		uint32_t : 0; //This half is unused for now
 	} values;
 	uint32_t data_reg;

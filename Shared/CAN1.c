@@ -95,7 +95,7 @@ uint8_t payload1[8], payload2[8], payload3[8];
 
 uint16_t	dtc_odometer;
 uint8_t		ing_switch_status, ing_switch_status_last,ready_to_sleep;
-
+uint8_t msgDTC[100],MesLen,j1939TransmitBusy;
 
 /*--Prototypes--*/
 void checkForValve(uint8_t ,  controlTypeNames );
@@ -631,6 +631,8 @@ void CAN1_RecieveMessage(void * parameters)
 		else if(messageStruct.messageID == XMC_C12_ID)
 		{
 #ifndef FLASHLOADER
+			bitFieldValue = messageStruct.data.data0_32bits.xmc_c12.values.LockStr8Sol_Cmd_XMC;
+			checkForValve(bitFieldValue, LockStr8Sol_Cmd_XMC);
 			bitFieldValue = messageStruct.data.data0_32bits.xmc_c12.values.TwoSpdAxleSol_Cmd_XMC;
 			checkForValve(bitFieldValue, TwoSpdAxleSol_Cmd_XMC);
 
@@ -700,6 +702,31 @@ void CAN1_RecieveMessage(void * parameters)
 			checkForValve(bitFieldValue, OptAirTEM5_Sol_Cmd_XMC3);
 			bitFieldValue = messageStruct.data.data0_32bits.xmc3_c15.values.OptAirTEM6_Sol_Cmd_XMC3;
 			checkForValve(bitFieldValue, OptAirTEM6_Sol_Cmd_XMC3);
+
+			bitFieldValue = messageStruct.data.data0_32bits.xmc3_c15.values.OptAirTEM7_Sol_Cmd_XMC3;
+			checkForValve(bitFieldValue, OptAirTEM7_Sol_Cmd_XMC3);
+			bitFieldValue = messageStruct.data.data0_32bits.xmc3_c15.values.OptAirTEM8_Sol_Cmd_XMC3;
+			checkForValve(bitFieldValue, OptAirTEM8_Sol_Cmd_XMC3);
+			bitFieldValue = messageStruct.data.data0_32bits.xmc3_c15.values.OptAirTEM9_Sol_Cmd_XMC3;
+			checkForValve(bitFieldValue, OptAirTEM9_Sol_Cmd_XMC3);
+			bitFieldValue = messageStruct.data.data0_32bits.xmc3_c15.values.OptAirTEM10_Sol_Cmd_XMC3;
+			checkForValve(bitFieldValue, OptAirTEM10_Sol_Cmd_XMC3);
+			bitFieldValue = messageStruct.data.data0_32bits.xmc3_c15.values.OptAirTEM11_Sol_Cmd_XMC3;
+			checkForValve(bitFieldValue, OptAirTEM11_Sol_Cmd_XMC3);
+			bitFieldValue = messageStruct.data.data0_32bits.xmc3_c15.values.OptAirTEM12_Sol_Cmd_XMC3;
+			checkForValve(bitFieldValue, OptAirTEM12_Sol_Cmd_XMC3);
+			bitFieldValue = messageStruct.data.data0_32bits.xmc3_c15.values.OptAirTEM13_Sol_Cmd_XMC3;
+			checkForValve(bitFieldValue, OptAirTEM13_Sol_Cmd_XMC3);
+			bitFieldValue = messageStruct.data.data0_32bits.xmc3_c15.values.OptAirTEM14_Sol_Cmd_XMC3;
+			checkForValve(bitFieldValue, OptAirTEM14_Sol_Cmd_XMC3);
+			bitFieldValue = messageStruct.data.data0_32bits.xmc3_c15.values.OptAirTEM15_Sol_Cmd_XMC3;
+			checkForValve(bitFieldValue, OptAirTEM15_Sol_Cmd_XMC3);
+			bitFieldValue = messageStruct.data.data0_32bits.xmc3_c15.values.OptAirTEM16_Sol_Cmd_XMC3;
+			checkForValve(bitFieldValue, OptAirTEM16_Sol_Cmd_XMC3);
+			bitFieldValue = messageStruct.data.data32_64bits.xmc3_c15.values.OptAirTEM17_Sol_Cmd_XMC3;
+			checkForValve(bitFieldValue, OptAirTEM17_Sol_Cmd_XMC3);
+			bitFieldValue = messageStruct.data.data32_64bits.xmc3_c15.values.OptAirTEM18_Sol_Cmd_XMC3;
+			checkForValve(bitFieldValue, OptAirTEM18_Sol_Cmd_XMC3);
 
 
 #endif
@@ -980,7 +1007,7 @@ void CAN1_SendStatus(void * argument)
 		//only send the status if we are fully awake, incase the task happens to run when transtioning...
 		if(AWAKE == sleep_flag)
 		{
-			//ECP_C01 Status message
+			//ECP_C01 Status message  TGB_RA_Sol_Cmd_XMC
 		epc_c01.data.data0_32bits.ecpcan1.values.WnchBRKSol_Stat_ECP = get_status(WnchBrkSol_Stat_ECP);
 		epc_c01.data.data0_32bits.ecpcan1.values.TrlrHldSol_Stat_ECP = get_status(TrlrHldSol_Stat_ECP);
 		epc_c01.data.data0_32bits.ecpcan1.values.SuspDmpApplySol_Stat_ECP = get_status(SuspDmpApplySol_Stat_ECP);
@@ -1035,6 +1062,7 @@ void CAN1_SendStatus(void * argument)
 		epc_c02.data.data32_64bits.ecpcan2.values.SplitShaftEnggmtSol_Stat_ECP = get_status(SplitShaftEnggmtSol_Stat_ECP);
 		epc_c02.data.data32_64bits.ecpcan2.values.SplitShaftDisengmSol_Stat_ECP = get_status(SplitShaftDisengmSol_Stat_ECP);
 		epc_c02.data.data32_64bits.ecpcan2.values.DiffLkFA1_Stat_ECP = get_status(DiffLkFA1_Stat_ECP);
+		epc_c02.data.data32_64bits.ecpcan2.values.LockStr8Sol_Stat_ECP = get_status(LockStr8Sol_Stat_ECP);
 
 		// ECP_C03 Status message
 
@@ -1046,6 +1074,19 @@ void CAN1_SendStatus(void * argument)
 		epc_c03.data.data0_32bits.ecpcan3.values.OptAirTEM4_XMC3_Sol_Stat_ECP = get_status(OptAirTEM4_XMC3_Sol_Stat_ECP );
 		epc_c03.data.data0_32bits.ecpcan3.values.OptAirTEM5_XMC3_Sol_Stat_ECP = get_status(OptAirTEM5_XMC3_Sol_Stat_ECP );
 		epc_c03.data.data0_32bits.ecpcan3.values.OptAirTEM6_XMC3_Sol_Stat_ECP = get_status(OptAirTEM6_XMC3_Sol_Stat_ECP );
+
+		epc_c03.data.data0_32bits.ecpcan3.values.OptAirTEM7_XMC3_Sol_Stat_ECP = get_status(OptAirTEM7_XMC3_Sol_Stat_ECP );
+		epc_c03.data.data0_32bits.ecpcan3.values.OptAirTEM8_XMC3_Sol_Stat_ECP = get_status(OptAirTEM8_XMC3_Sol_Stat_ECP );
+		epc_c03.data.data0_32bits.ecpcan3.values.OptAirTEM9_XMC3_Sol_Stat_ECP = get_status(OptAirTEM9_XMC3_Sol_Stat_ECP );
+		epc_c03.data.data32_64bits.ecpcan3.values.OptAirTEM10_XMC3_Sol_Stat_ECP = get_status(OptAirTEM10_XMC3_Sol_Stat_ECP );
+		epc_c03.data.data32_64bits.ecpcan3.values.OptAirTEM11_XMC3_Sol_Stat_ECP = get_status(OptAirTEM11_XMC3_Sol_Stat_ECP );
+		epc_c03.data.data32_64bits.ecpcan3.values.OptAirTEM12_XMC3_Sol_Stat_ECP = get_status(OptAirTEM12_XMC3_Sol_Stat_ECP );
+		epc_c03.data.data32_64bits.ecpcan3.values.OptAirTEM13_XMC3_Sol_Stat_ECP = get_status(OptAirTEM13_XMC3_Sol_Stat_ECP );
+		epc_c03.data.data32_64bits.ecpcan3.values.OptAirTEM14_XMC3_Sol_Stat_ECP = get_status(OptAirTEM14_XMC3_Sol_Stat_ECP );
+		epc_c03.data.data32_64bits.ecpcan3.values.OptAirTEM15_XMC3_Sol_Stat_ECP = get_status(OptAirTEM15_XMC3_Sol_Stat_ECP );
+		epc_c03.data.data32_64bits.ecpcan3.values.OptAirTEM16_XMC3_Sol_Stat_ECP = get_status(OptAirTEM16_XMC3_Sol_Stat_ECP );
+		epc_c03.data.data32_64bits.ecpcan3.values.OptAirTEM17_XMC3_Sol_Stat_ECP = get_status(OptAirTEM17_XMC3_Sol_Stat_ECP );
+		epc_c03.data.data32_64bits.ecpcan3.values.OptAirTEM18_XMC3_Sol_Stat_ECP = get_status(OptAirTEM18_XMC3_Sol_Stat_ECP );
 
 		epc_c03.data.data0_32bits.ecpcan3.values.OptAirTEM1_XMC4_Sol_Stat_ECP = get_status(OptAirTEM1_XMC4_Sol_Stat_ECP );
 		epc_c03.data.data0_32bits.ecpcan3.values.OptAirTEM2_XMC4_Sol_Stat_ECP = get_status(OptAirTEM2_XMC4_Sol_Stat_ECP );
@@ -1076,29 +1117,35 @@ void CAN1_SendStatus(void * argument)
 		i++;
 		if (i>9)
 		{
-//			result = STATUS_BUSY;
-			i=0;
-			/*send DM1 message*/
-			payloadChild[0] = 0;
-			payloadChild[1] = 0xff;
-			payloadChild[2] = ChronoStackRAM[i].DTCLowByte;
-			payloadChild[3] = ChronoStackRAM[i].DTCMiddleByte;
-			payloadChild[4] = ChronoStackRAM[i].DTCHighByte;
-			payloadChild[5] = ChronoStackRAM[i].FrequencyCounter;
-			payloadChild[6] = 0;
-			payloadChild[7] = 0;
 
-//					result =
-							sendCan1Message(
-							CAN_INST_1,
-							STATUS2_TX_MB,
-						    &statData4,
-							DM1MSG,
-							payloadChild);
+/*
+ * DM1 message generation
+ */
+			memset(msgDTC,0xff,100);
+			GetActiveFaults(msgDTC, &MesLen);
+
+			payloadChild[0] = msgDTC[0];
+			payloadChild[1] = msgDTC[1];
+			payloadChild[2] = msgDTC[2];
+			payloadChild[3] = msgDTC[3];
+			payloadChild[4] = msgDTC[4];
+			payloadChild[5] = msgDTC[5];
+			payloadChild[6] = 0xff;
+			payloadChild[7] = 0xff;
+
+			sendCan1Message(
+					CAN_INST_1,
+					STATUS4_TX_MB,
+					&statData4,
+					DM1MSG,
+					(uint8_t*)payloadChild);
+
 
 
 		}
 		}
+
+
 //	Wait for 100ms ish to send next status messages
 		vTaskDelay(STATUS1_CYCLE_TIME);
 #ifndef FLASHLOADER
@@ -1213,3 +1260,51 @@ status_t sendCan1Message(uint8_t instance, uint8_t mailBoxId, const flexcan_data
 	return result;
 }
 
+
+void j1939Transmit(uint32_t DestinationADD , uint8_t* Message, uint8_t MSGLen, uint16_t PGN)
+{
+	uint8_t	NumMsg = MSGLen/7;
+	uint8_t	NumMsgRe = MSGLen%7;
+	uint8_t loopCtr,payload[8],ii;
+	status_t result;
+	j1939TransmitBusy = 1;
+
+	if (NumMsgRe>0) NumMsg++;
+
+	/*
+	 *  BAM Header
+	 */
+	payload[0] = 32;
+	payload[1] = MSGLen;
+	payload[2] = 0;
+	payload[3] = NumMsg;
+	payload[4] = 0xff;
+	payload[5] = (uint8_t) PGN;
+	payload[6] = (uint8_t) (PGN>>8);
+	payload[7] = 0x0;
+
+	result = sendCan1Message(
+			CAN_INST_1,
+			STATUS4_TX_MB,
+			&statData4,
+			DM1MSG,
+			(uint8_t*)payload);
+
+
+	for (loopCtr = 1; loopCtr <= NumMsg; loopCtr++)
+	{
+		payload[0] = loopCtr;
+		memcpy(&payload[1], &Message[(loopCtr-1)*7], 7);
+
+		vTaskDelay(50);
+		result = sendCan1Message(
+				CAN_INST_1,
+				STATUS4_TX_MB,
+				&statData4,
+				DM1MSG,
+				(uint8_t*)payload);
+
+
+	} // end for
+	j1939TransmitBusy = 0;
+}

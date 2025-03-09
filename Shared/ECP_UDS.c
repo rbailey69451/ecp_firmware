@@ -44,6 +44,8 @@
 #define RESET_WAIT pdMS_TO_TICKS(500)
 #define VersionCheckTimer_PERIOD pdMS_TO_TICKS( 2000 )
 
+
+
 /* Function declarations */
 void	UDS_parse (uint8_t *, uint16_t *);
 void	UDS_parse_response (uint8_t * data, uint16_t *Msg_Size, WhatAmI_states child);
@@ -139,14 +141,14 @@ static void VersionCheckTimerCallback( TimerHandle_t xTimer )
 	{
 	if(SwPartNumberAggregator.numberOfPositiveResponses == SwPartNumberAggregator.requiredNumberOfPositiveResponses)
 	{
-//		bool mismatch = false; //Assume everything is good.
+		bool mismatch = false; //Assume everything is good.
 			//Alright we have received the correct number of responses. Do the responses from the children match "main"?
 			if(Child1Present == true)
 			{
 				if(memcmp(SwPartNumberAggregator.Child1Version, SwPartNumberAggregator.mainVersion,13) != 0)
 				{
 					//They do not match!
-//					mismatch = true;
+					mismatch = true;
 					ECP2VerFaultStatus(false);
 				}
 				else
@@ -159,7 +161,7 @@ static void VersionCheckTimerCallback( TimerHandle_t xTimer )
 				if(memcmp(SwPartNumberAggregator.Child2Version, SwPartNumberAggregator.mainVersion,13) != 0)
 				{
 					//They do not match!
-//					mismatch = true;
+					mismatch = true;
 					ECP3VerFaultStatus(false);
 				}
 				else
@@ -1800,9 +1802,27 @@ void RoutineControlRoutineCheckCompatibilityDependencies( uint8_t * data, uint16
  */
 void NegativeResponseMessageSoftwarePartNumber()
 {
+
 	uint16_t DataIdentifier = FreightlinerECUIdentificationSWPartNumber;
 	uint8_t ECUDSI[13];
-	memset(ECUDSI,0xFF,13);
+
+	ECUDSI[0] = '9';
+	ECUDSI[1] = '9';
+	ECUDSI[2] = '9';
+	ECUDSI[3] = '4';
+	ECUDSI[4] = '4';
+	ECUDSI[5] = '8';
+	ECUDSI[6] = '9';
+	ECUDSI[7] = '9';
+	ECUDSI[8] = '7';
+	ECUDSI[9] = '8';
+	ECUDSI[10] = '0';
+	ECUDSI[11] = '0';
+	ECUDSI[12] = '1';
+
+#define SW_PART_NUMBER1 {'9','9','9','4','4','8','9','9','7','8','0','0','1'}
+//	memset(ECUDSI,SW_PART_NUMBER1,13);
+
 	PositiveResponseMessageReadDataByIdentifier(DataIdentifier, ECUDSI, 13);
 }
 

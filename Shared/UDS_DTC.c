@@ -41,7 +41,7 @@ DTCRecord	ChronoStackRAM[8];
 void DTCUpdateINGCounter(void)
 {
 	uint8_t i;
-	for (i=0; i<=20; i++)
+	for (i=0; i<=24; i++)
 	{
 		if (DTCRAMRecord[i].DTCStatus.values.ConfirmedDTC == true &&
 				DTCRAMRecord[i].DTCStatus.values.TestFailed == false)
@@ -73,7 +73,7 @@ void DTC_ClearDiagnosticInformation(const uint8_t payload[], uint16_t size)
 	if ((DTCHighByte == 0x0ff) && (DTCMiddleByte == 0x0ff) && (DTCLowByte == 0x0ff))
 	{
 		memset(ChronoStackRAM,0,sizeof (ChronoStackRAM));
-		for (i=0; i<=20; i++)
+		for (i=0; i<=24; i++)
 		{
 			DTCRAMRecord[i].DTCStatus.data_reg = 0;
 			DTCRAMRecord[i].EnhancedDTCInformation.data_reg=0;
@@ -135,6 +135,22 @@ void DTC_ClearDiagnosticInformation(const uint8_t payload[], uint16_t size)
 	PositiveResponseMessageSuperSimple();
 }
 
+
+
+void	GetActiveFaults(uint8_t* msgDTC, uint8_t *MesLen)
+{
+	uint8_t	MsgIndex=0,i;
+	*MesLen=2;
+	msgDTC[0] = 0x00;
+	msgDTC[1] = 0x00;
+	msgDTC[2] = ChronoStackRAM[0].DTCLowByte;
+	msgDTC[3] = ChronoStackRAM[0].DTCMiddleByte;
+	msgDTC[4] = ChronoStackRAM[0].DTCHighByte;
+	msgDTC[5] = ChronoStackRAM[0].FrequencyCounter;
+
+}
+
+
 void DTC_ReadDTCInformation(const uint8_t data[], uint16_t size)
 {
 
@@ -145,7 +161,7 @@ void DTC_ReadDTCInformation(const uint8_t data[], uint16_t size)
 	switch (data[1])
 	{
 		case DTCReportNumberOfDTCByStatusMask:
-			for (i=0; i<=20; i++)
+			for (i=0; i<=24; i++)
 			{
 				if ((DTCRAMRecord[i].DTCStatus.data_reg & data[2]) != 0)
 						{
@@ -155,7 +171,7 @@ void DTC_ReadDTCInformation(const uint8_t data[], uint16_t size)
 			PositiveResponseMessageReportNumberOfDTCByStatusMask(data[2], DTC_count);
 			break;
 		case DTCReportDTCByStatusMask:
-			for (i=0; i<=20; i++)
+			for (i=0; i<=24; i++)
 			{
 				if ((DTCRAMRecord[i].DTCStatus.data_reg & data[2]) != 0)
 					{
@@ -184,7 +200,7 @@ void DTC_ReadDTCInformation(const uint8_t data[], uint16_t size)
 			PositiveResponseMessageReportExtendedDataRecordByDTCNumber(&ChronoStackRAM[i].DTCHighByte);
 			break;
 		case DTCReportSupportedDTCs:
-			for (i=0; i<=20; i++)
+			for (i=0; i<=24; i++)
 			{
 				DTCRAMReportRecord[DTC_count].DTCHighByte = DTCRAMRecord[i].DTCHighByte;
 				DTCRAMReportRecord[DTC_count].DTCLowByte = DTCRAMRecord[i].DTCLowByte;

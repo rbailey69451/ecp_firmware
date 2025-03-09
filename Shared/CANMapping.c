@@ -149,4 +149,32 @@ solenoidIndexMap[59].ECPName = SplitShaftDisengmSol_Stat_ECP;
 solenoidIndexMap[60].controlName = DiffLkFA_Rq_SAM;
 solenoidIndexMap[60].ECPName = DiffLkFA1_Stat_ECP;
 
+solenoidIndexMap[61].controlName = OptAirTEM7_Sol_Cmd_XMC3 ;
+solenoidIndexMap[61].ECPName = OptAirTEM7_XMC3_Sol_Stat_ECP ;
+solenoidIndexMap[62].controlName = OptAirTEM8_Sol_Cmd_XMC3 ;
+solenoidIndexMap[62].ECPName = OptAirTEM8_XMC3_Sol_Stat_ECP ;
+solenoidIndexMap[63].controlName = OptAirTEM9_Sol_Cmd_XMC3 ;
+solenoidIndexMap[63].ECPName = OptAirTEM9_XMC3_Sol_Stat_ECP ;
+solenoidIndexMap[64].controlName = OptAirTEM10_Sol_Cmd_XMC3 ;
+solenoidIndexMap[64].ECPName = OptAirTEM10_XMC3_Sol_Stat_ECP ;
+solenoidIndexMap[65].controlName = OptAirTEM11_Sol_Cmd_XMC3 ;
+solenoidIndexMap[65].ECPName = OptAirTEM11_XMC3_Sol_Stat_ECP ;
+solenoidIndexMap[66].controlName = OptAirTEM12_Sol_Cmd_XMC3 ;
+solenoidIndexMap[66].ECPName = OptAirTEM12_XMC3_Sol_Stat_ECP ;
+solenoidIndexMap[67].controlName = OptAirTEM13_Sol_Cmd_XMC3 ;
+solenoidIndexMap[67].ECPName = OptAirTEM13_XMC3_Sol_Stat_ECP ;
+solenoidIndexMap[68].controlName = OptAirTEM14_Sol_Cmd_XMC3 ;
+solenoidIndexMap[68].ECPName = OptAirTEM14_XMC3_Sol_Stat_ECP ;
+solenoidIndexMap[69].controlName = OptAirTEM15_Sol_Cmd_XMC3 ;
+solenoidIndexMap[69].ECPName = OptAirTEM15_XMC3_Sol_Stat_ECP ;
+solenoidIndexMap[70].controlName = OptAirTEM16_Sol_Cmd_XMC3 ;
+solenoidIndexMap[70].ECPName = OptAirTEM16_XMC3_Sol_Stat_ECP ;
+solenoidIndexMap[71].controlName = OptAirTEM17_Sol_Cmd_XMC3 ;
+solenoidIndexMap[71].ECPName = OptAirTEM17_XMC3_Sol_Stat_ECP ;
+solenoidIndexMap[72].controlName = OptAirTEM18_Sol_Cmd_XMC3 ;
+solenoidIndexMap[72].ECPName = OptAirTEM18_XMC3_Sol_Stat_ECP ;
+
+solenoidIndexMap[73].controlName = LockStr8Sol_Cmd_XMC  ;
+solenoidIndexMap[73].ECPName = LockStr8Sol_Stat_ECP  ;
+
 }
