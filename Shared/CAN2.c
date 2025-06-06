@@ -92,11 +92,11 @@ static void DTCCAN2TimerTimerCallback( TimerHandle_t xTimer )
 	{
 		if (Child1CAN2ComCounter == 0)
 		{
-			ECP2ComFaultStatus(1);
+			ECP2ComFaultStatus(0);
 		}
 		else
 		{
-			ECP2ComFaultStatus(0);
+			ECP2ComFaultStatus(1);
 		}
 	}
 
@@ -108,11 +108,11 @@ static void DTCCAN2TimerTimerCallback( TimerHandle_t xTimer )
 	{
 		if (Child2CAN2ComCounter == 0)
 		{
-			ECP3ComFaultStatus(1);
+			ECP3ComFaultStatus(0);
 		}
 		else
 		{
-			ECP3ComFaultStatus(0);
+			ECP3ComFaultStatus(1);
 		}
 	}
 

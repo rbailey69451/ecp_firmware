@@ -493,20 +493,9 @@ typedef union
 	{
 		uint32_t : 26; //fill up to bit 26  2
 
-		uint32_t 	OptAirTEM7_Sol_Cmd_XMC3 : 2;  //4
-		uint32_t	OptAirTEM8_Sol_Cmd_XMC3 : 2;  //6
-		uint32_t 	OptAirTEM9_Sol_Cmd_XMC3 : 2;  //8
-		uint32_t 	OptAirTEM10_Sol_Cmd_XMC3 : 2;  //10
-		uint32_t	OptAirTEM11_Sol_Cmd_XMC3 : 2;  //12
-		uint32_t	OptAirTEM12_Sol_Cmd_XMC3 : 2;  //14
-		uint32_t	OptAirTEM13_Sol_Cmd_XMC3 : 2;  //16
-		uint32_t	OptAirTEM14_Sol_Cmd_XMC3 : 2;  //18
-		uint32_t	OptAirTEM15_Sol_Cmd_XMC3 : 2;  //20
-		uint32_t	OptAirTEM16_Sol_Cmd_XMC3 : 2;  //22
-		uint32_t	OptAirTEM17_Sol_Cmd_XMC3 : 2;  //24
-		uint32_t	OptAirTEM18_Sol_Cmd_XMC3 : 2;  //26
 
-		uint32_t WrkBrk_Sol_Cmd_XMC: 2;   //28
+
+		uint32_t WrkBrk_Sol_Cmd_XMC: 2;   //26
 	} values;
 	uint32_t data_reg;
 } xmc_c15_message_0_32;
